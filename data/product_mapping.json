@@ -1,0 +1,584 @@
+{
+  "models": {
+    "NS3300-28M-SI-24T": {
+      "major": "接入交换机",
+      "minor": "智感接入交换机"
+    },
+    "NS5320-54X-SI-48T": {
+      "major": "接入交换机",
+      "minor": "智感接入交换机"
+    },
+    "NS3300-28M-PWR-SI-24T": {
+      "major": "接入PoE交换机",
+      "minor": "智感接入PoE交换机"
+    },
+    "NS5320-54X-EI-48T": {
+      "major": "接入交换机",
+      "minor": "国产化交换机"
+    },
+    "NS5360-54X-EI-48S": {
+      "major": "汇聚交换机",
+      "minor": "国产化交换机"
+    },
+    "NS5320-54X-PWR-EI-48T": {
+      "major": "接入PoE交换机",
+      "minor": "国产化交换机"
+    },
+    "NS5320-30X-PWR-EI-24T": {
+      "major": "接入PoE交换机",
+      "minor": "国产化交换机"
+    },
+    "NS6320-26V-EI-12T6X8V": {
+      "major": "汇聚交换机",
+      "minor": "国产化交换机"
+    },
+    "NS6320-26CQ-EI-24X": {
+      "major": "汇聚交换机",
+      "minor": "国产化交换机"
+    },
+    "NS6320-50V-EI-24T18X": {
+      "major": "汇聚交换机",
+      "minor": "国产化交换机"
+    },
+    "RS3320-12M-LI": {
+      "major": "接入交换机",
+      "minor": "安视接入交换机"
+    },
+    "RS3320-28M-SI-24T": {
+      "major": "接入交换机",
+      "minor": "安视接入交换机"
+    },
+    "RS3320-28M-SI-24T-V2": {
+      "major": "接入交换机",
+      "minor": "安视接入交换机"
+    },
+    "RS3300-28T-4F": {
+      "major": "接入交换机",
+      "minor": "安视接入交换机"
+    },
+    "RS3300-52T-4F": {
+      "major": "接入交换机",
+      "minor": "安视接入交换机"
+    },
+    "RS5300-28T-4F": {
+      "major": "接入交换机",
+      "minor": "安视接入交换机"
+    },
+    "RS5300-52T-4F": {
+      "major": "接入交换机",
+      "minor": "安视接入交换机"
+    },
+    "RS3320-12M-PWR-LI": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS3320-28M-PWR-LI": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS3300-28M-PWR-SI-24T": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS3320-28M-4MT-PWR-LI": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS2300F-10S-PWR-LI-8T": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS2300F-18S-PWR-LI-16T": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS5300-28X-PWR-SI": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS5300-52X-PWR-SI": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS5300-30Q-PWR-EI-24M4X": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS5320-30Q-PWR-SI-24HM4V": {
+      "major": "接入PoE交换机",
+      "minor": "安视接入PoE交换机"
+    },
+    "RS5300-28X-SI-24S": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS5300-52X-SI-48S": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS5300-28X-EI-24S": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS5320C-36X-EI-8T24S": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS5320C-52X-EI-48S": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "S2700F-12X-LI-8T": {
+      "major": "接入交换机",
+      "minor": "标准接入交换机"
+    },
+    "S2700F-12X-PWR-LI-8T": {
+      "major": "接入PoE交换机",
+      "minor": "标准接入PoE交换机"
+    },
+    "RS6300-20X-LI-12X": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS6300-24X-LI-12X": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS6300-24X-LI-15X": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS6300-26Q-EI-24X": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS6300-50Q-EI-24X": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS6500-54Q-EI-48X": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS6520-54Q-EI-48X": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS6800-56CQ-EI-48X": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "RS6800-56CQ-EI-48V": {
+      "major": "汇聚交换机",
+      "minor": "安视汇聚交换机"
+    },
+    "HS2300-10S-LI-8T": {
+      "major": "接入交换机",
+      "minor": "蜂速接入交换机"
+    },
+    "HS2300-28S-LI-24T": {
+      "major": "接入交换机",
+      "minor": "蜂速接入交换机"
+    },
+    "HS3100-10M-SI-8T": {
+      "major": "接入交换机",
+      "minor": "蜂速接入交换机"
+    },
+    "HS3100-28M-SI-24T": {
+      "major": "接入交换机",
+      "minor": "蜂速接入交换机"
+    },
+    "HS5100-28X-SI-24T": {
+      "major": "接入交换机",
+      "minor": "蜂速接入交换机"
+    },
+    "HS5100-52X-SI-48T": {
+      "major": "接入交换机",
+      "minor": "蜂速接入交换机"
+    },
+    "HS2300-10S-PWR-LI-8T": {
+      "major": "接入PoE交换机",
+      "minor": "蜂速接入PoE交换机"
+    },
+    "HS2300-28S-PWR-LI-24T": {
+      "major": "接入PoE交换机",
+      "minor": "蜂速接入PoE交换机"
+    },
+    "HS3100-10M-PWR-SI-8T": {
+      "major": "接入PoE交换机",
+      "minor": "蜂速接入PoE交换机"
+    },
+    "HS3100-28M-PWR-SI-24T": {
+      "major": "接入PoE交换机",
+      "minor": "蜂速接入PoE交换机"
+    },
+    "HS5100-28X-PWR-SI-24T": {
+      "major": "接入PoE交换机",
+      "minor": "蜂速接入PoE交换机"
+    },
+    "HS5100-52X-PWR-SI-48T": {
+      "major": "接入PoE交换机",
+      "minor": "蜂速接入PoE交换机"
+    },
+    "HS5120-30X-PWR-SI-24M": {
+      "major": "接入PoE交换机",
+      "minor": "蜂速接入PoE交换机"
+    },
+    "S3200G-28S-SI-24T": {
+      "major": "接入交换机",
+      "minor": "国产化交换机"
+    },
+    "S5300G-52X-EI-48T": {
+      "major": "接入交换机",
+      "minor": "国产化交换机"
+    },
+    "S3200G-28S-PWR-SI-24T": {
+      "major": "接入PoE交换机",
+      "minor": "国产化交换机"
+    },
+    "S5300G-52X-EI-48S": {
+      "major": "汇聚交换机",
+      "minor": "国产化交换机"
+    },
+    "S6300G-34Q-EI-16T8X8V": {
+      "major": "汇聚交换机",
+      "minor": "国产化交换机"
+    },
+    "TS7914": {
+      "major": "核心交换机",
+      "minor": "澎湃核心交换机"
+    },
+    "TS7908": {
+      "major": "核心交换机",
+      "minor": "澎湃核心交换机"
+    },
+    "TS7905": {
+      "major": "核心交换机",
+      "minor": "澎湃核心交换机"
+    },
+    "S7510E": {
+      "major": "核心交换机",
+      "minor": "核心交换机"
+    },
+    "S7506E": {
+      "major": "核心交换机",
+      "minor": "核心交换机"
+    },
+    "S7503E": {
+      "major": "核心交换机",
+      "minor": "核心交换机"
+    },
+    "NAP-5937(SR)": {
+      "major": "Wi-Fi 7放装AP",
+      "minor": "Wi-Fi 7智感吸顶AP"
+    },
+    "NAP-5737(SR)": {
+      "major": "Wi-Fi 7放装AP",
+      "minor": "Wi-Fi 7智感吸顶AP"
+    },
+    "NAP-3927(SR)": {
+      "major": "Wi-Fi 7放装AP",
+      "minor": "Wi-Fi 7智感吸顶AP"
+    },
+    "NAP-3827(SR)": {
+      "major": "Wi-Fi 7放装AP",
+      "minor": "Wi-Fi 7智感吸顶AP"
+    },
+    "NAP-5636-X(SR)": {
+      "major": "Wi-Fi 6放装AP",
+      "minor": "Wi-Fi 6智感吸顶AP"
+    },
+    "NAP-3825-X(SR)": {
+      "major": "Wi-Fi 6放装AP",
+      "minor": "Wi-Fi 6智感吸顶AP"
+    },
+    "NAP-3625-X(SR)-V2": {
+      "major": "Wi-Fi 6放装AP",
+      "minor": "Wi-Fi 6智感吸顶AP"
+    },
+    "NAP-3726F-X(SR)": {
+      "major": "Wi-Fi 6放装AP",
+      "minor": "Wi-Fi 6智感全光AP"
+    },
+    "NAP-3826-X": {
+      "major": "Wi-Fi 6放装AP",
+      "minor": "Wi-Fi 6信创吸顶AP"
+    },
+    "NAP-5820-X": {
+      "major": "Wi-Fi 6放装AP",
+      "minor": "Wi-Fi 6吸顶AP"
+    },
+    "NAP-3520-X": {
+      "major": "Wi-Fi 6放装AP",
+      "minor": "Wi-Fi 6吸顶AP"
+    },
+    "NAP-3827PF(SR)": {
+      "major": "Wi-Fi 7面板AP",
+      "minor": "Wi-Fi 7智感全光AP"
+    },
+    "NAP-3727P": {
+      "major": "Wi-Fi 7面板AP",
+      "minor": "Wi-Fi 7面板AP"
+    },
+    "UAP-750PF": {
+      "major": "Wi-Fi 7面板AP",
+      "minor": "Wi-Fi 7高教全光AP"
+    },
+    "NAP-3825P-X(SR)": {
+      "major": "Wi-Fi 6面板AP",
+      "minor": "Wi-Fi 6智感面板AP"
+    },
+    "NAP-3826P-X": {
+      "major": "Wi-Fi 6面板AP",
+      "minor": "Wi-Fi 6信创面板AP"
+    },
+    "NAP-3625P-X": {
+      "major": "Wi-Fi 6面板AP",
+      "minor": "Wi-Fi 7面板AP"
+    },
+    "UAP-650PF": {
+      "major": "Wi-Fi 6面板AP",
+      "minor": "Wi-Fi 6高教全光AP"
+    },
+    "UAP-625P": {
+      "major": "Wi-Fi 6面板AP",
+      "minor": "Wi-Fi 6高教面板AP"
+    },
+    "UAP-615P": {
+      "major": "Wi-Fi 6面板AP",
+      "minor": "Wi-Fi 6高教面板AP"
+    },
+    "NAP-8530-X": {
+      "major": "Wi-Fi 6室外AP",
+      "minor": "Wi-Fi 6室外AP"
+    },
+    "NAP-8220-X": {
+      "major": "Wi-Fi 6室外AP",
+      "minor": "Wi-Fi 6室外AP"
+    },
+    "NAP-8220-X(EA)": {
+      "major": "Wi-Fi 6室外AP",
+      "minor": "Wi-Fi 6室外AP"
+    },
+    "NAP-8537(SR)": {
+      "major": "Wi-Fi 7室外AP",
+      "minor": "Wi-Fi 7智感室外AP"
+    },
+    "NAP-8227(SR)": {
+      "major": "Wi-Fi 7室外AP",
+      "minor": "Wi-Fi 7智感室外AP"
+    },
+    "NAP-8227EA(SR)": {
+      "major": "Wi-Fi 7室外AP",
+      "minor": "Wi-Fi 7智感室外AP"
+    },
+    "NAP-3825HD-X(SR)": {
+      "major": "场景化无线",
+      "minor": "Wi-Fi 6内置定向智感AP"
+    },
+    "NAP-3822E-X": {
+      "major": "场景化无线",
+      "minor": "Wi-Fi 6物联融合AP"
+    },
+    "智联星": {
+      "major": "场景化无线",
+      "minor": "Wi-Fi 6零漫游"
+    },
+    "TIG-330": {
+      "major": "工业网关",
+      "minor": "工业网关"
+    },
+    "SIG-5100": {
+      "major": "出口安全网关",
+      "minor": "极智安全融合网关"
+    },
+    "SIG-5200": {
+      "major": "出口安全网关",
+      "minor": "极智安全融合网关"
+    },
+    "SIG-5300": {
+      "major": "出口安全网关",
+      "minor": "极智安全融合网关"
+    },
+    "NAC-7600H": {
+      "major": "无线控制器",
+      "minor": "网络控制器"
+    },
+    "NAC-7300H": {
+      "major": "无线控制器",
+      "minor": "网络控制器"
+    },
+    "NAC-7200H": {
+      "major": "无线控制器",
+      "minor": "网络控制器"
+    },
+    "NAC-7100H": {
+      "major": "无线控制器",
+      "minor": "网络控制器"
+    },
+    "NAC-6600H": {
+      "major": "无线控制器",
+      "minor": "网络控制器"
+    },
+    "NAC-6300H": {
+      "major": "无线控制器",
+      "minor": "网络控制器"
+    },
+    "NAC-6200H": {
+      "major": "无线控制器",
+      "minor": "网络控制器"
+    },
+    "NAC-6100H": {
+      "major": "无线控制器",
+      "minor": "网络控制器"
+    },
+    "NMC-8860": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    },
+    "NMC-8850": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    },
+    "NMC-8836": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    },
+    "NMC-8830": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    },
+    "NMC-8820": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    },
+    "NMC-8660": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    },
+    "NMC-8656": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    },
+    "NMC-8650": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    },
+    "NMC-8630": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    },
+    "NMC-8620": {
+      "major": "无线控制器",
+      "minor": "iBrian NMC智能网络管理中心"
+    }
+  },
+  "tree": [
+    {
+      "label": "Wi-Fi 6室外AP",
+      "children": [
+        "Wi-Fi 6室外AP"
+      ]
+    },
+    {
+      "label": "Wi-Fi 6放装AP",
+      "children": [
+        "Wi-Fi 6信创吸顶AP",
+        "Wi-Fi 6吸顶AP",
+        "Wi-Fi 6智感全光AP",
+        "Wi-Fi 6智感吸顶AP"
+      ]
+    },
+    {
+      "label": "Wi-Fi 6面板AP",
+      "children": [
+        "Wi-Fi 6信创面板AP",
+        "Wi-Fi 6智感面板AP",
+        "Wi-Fi 6高教全光AP",
+        "Wi-Fi 6高教面板AP",
+        "Wi-Fi 7面板AP"
+      ]
+    },
+    {
+      "label": "Wi-Fi 7室外AP",
+      "children": [
+        "Wi-Fi 7智感室外AP"
+      ]
+    },
+    {
+      "label": "Wi-Fi 7放装AP",
+      "children": [
+        "Wi-Fi 7智感吸顶AP"
+      ]
+    },
+    {
+      "label": "Wi-Fi 7面板AP",
+      "children": [
+        "Wi-Fi 7智感全光AP",
+        "Wi-Fi 7面板AP",
+        "Wi-Fi 7高教全光AP"
+      ]
+    },
+    {
+      "label": "出口安全网关",
+      "children": [
+        "极智安全融合网关"
+      ]
+    },
+    {
+      "label": "场景化无线",
+      "children": [
+        "Wi-Fi 6内置定向智感AP",
+        "Wi-Fi 6物联融合AP",
+        "Wi-Fi 6零漫游"
+      ]
+    },
+    {
+      "label": "工业网关",
+      "children": [
+        "工业网关"
+      ]
+    },
+    {
+      "label": "接入PoE交换机",
+      "children": [
+        "国产化交换机",
+        "安视接入PoE交换机",
+        "智感接入PoE交换机",
+        "标准接入PoE交换机",
+        "蜂速接入PoE交换机"
+      ]
+    },
+    {
+      "label": "接入交换机",
+      "children": [
+        "国产化交换机",
+        "安视接入交换机",
+        "智感接入交换机",
+        "标准接入交换机",
+        "蜂速接入交换机"
+      ]
+    },
+    {
+      "label": "无线控制器",
+      "children": [
+        "iBrian NMC智能网络管理中心",
+        "网络控制器"
+      ]
+    },
+    {
+      "label": "核心交换机",
+      "children": [
+        "核心交换机",
+        "澎湃核心交换机"
+      ]
+    },
+    {
+      "label": "汇聚交换机",
+      "children": [
+        "国产化交换机",
+        "安视汇聚交换机"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,446 @@
+from __future__ import annotations
+
+import json
+import math
+import re
+from typing import Any
+
+from app.config import settings
+from app.services.product_affiliation import parse_product_affiliation
+from app.services.region_resolver import resolve_display_region
+from app.db.models import NonStandardSalesCase, SalesCase
+from app.schemas.case import CaseItem, CaseType
+
+ADMIN_SUFFIXES = ("特别行政区", "维吾尔自治区", "壮族自治区", "回族自治区", "自治区", "省", "市")
+
+PROVINCE_COORDS: dict[str, tuple[float, float]] = {
+    "北京": (39.9042, 116.4074),
+    "天津": (39.0842, 117.2009),
+    "河北": (38.0428, 114.5149),
+    "山西": (37.8706, 112.5489),
+    "内蒙古": (40.8424, 111.7519),
+    "辽宁": (41.8057, 123.4315),
+    "吉林": (43.8868, 125.3245),
+    "黑龙江": (45.8038, 126.535),
+    "上海": (31.2304, 121.4737),
+    "江苏": (32.0603, 118.7969),
+    "浙江": (30.2741, 120.1551),
+    "安徽": (31.8206, 117.2272),
+    "福建": (26.0745, 119.2965),
+    "江西": (28.682, 115.8579),
+    "山东": (36.6512, 117.1201),
+    "河南": (34.7466, 113.6254),
+    "湖北": (30.5928, 114.3055),
+    "湖南": (28.2282, 112.9388),
+    "广东": (23.1291, 113.2644),
+    "广西": (22.817, 108.3665),
+    "海南": (20.044, 110.1999),
+    "重庆": (29.563, 106.5516),
+    "四川": (30.5728, 104.0668),
+    "贵州": (26.647, 106.6302),
+    "云南": (25.0406, 102.7123),
+    "西藏": (29.652, 91.1721),
+    "陕西": (34.3416, 108.9398),
+    "甘肃": (36.0611, 103.8343),
+    "青海": (36.6171, 101.7782),
+    "宁夏": (38.4872, 106.2309),
+    "新疆": (43.8256, 87.6168),
+    "香港": (22.3193, 114.1694),
+    "澳门": (22.1987, 113.5439),
+    "台湾": (25.033, 121.5654),
+}
+
+CITY_COORDS: dict[str, tuple[float, float]] = {
+    "北京市": (39.9042, 116.4074),
+    "天津市": (39.0842, 117.2009),
+    "上海市": (31.2304, 121.4737),
+    "重庆市": (29.563, 106.5516),
+    "广州市": (23.1291, 113.2644),
+    "深圳市": (22.5431, 114.0579),
+    "杭州市": (30.2741, 120.1551),
+    "南京市": (32.0603, 118.7969),
+    "武汉市": (30.5928, 114.3055),
+    "成都市": (30.5728, 104.0668),
+    "西安市": (34.3416, 108.9398),
+    "郑州市": (34.7466, 113.6254),
+    "青岛市": (36.0671, 120.3826),
+    "厦门市": (24.4798, 118.0894),
+    "福州市": (26.0745, 119.2965),
+    "南宁市": (22.817, 108.3665),
+    "昆明市": (25.0406, 102.7123),
+    "贵阳市": (26.647, 106.6302),
+    "海口市": (20.044, 110.1999),
+    "乌鲁木齐市": (43.8256, 87.6168),
+    "哈尔滨市": (45.8038, 126.535),
+    "太原市": (37.8706, 112.5489),
+    "合肥市": (31.8206, 117.2272),
+    "长沙市": (28.2282, 112.9388),
+    "大连市": (38.914, 121.6147),
+    "长春市": (43.8171, 125.3235),
+    "马鞍山市": (31.6707, 118.506),
+    "芜湖市": (31.3529, 118.4329),
+}
+
+DEFAULT_REFERENCE = (22.5431, 114.0579)
+
+
+def strip_admin_suffix(name: str | None) -> str:
+    if not name:
+        return ""
+    value = name.strip()
+    for suffix in ADMIN_SUFFIXES:
+        if value.endswith(suffix):
+            return value[: -len(suffix)]
+    return value
+
+
+def normalize_query(value: str) -> str:
+    return (
+        value.replace("？", "")
+        .replace("?", "")
+        .replace("公司", "")
+        .replace("有哪些", "")
+        .replace("有无", "")
+        .replace("案例", "")
+        .replace("以上", "")
+        .strip()
+    )
+
+
+def approximate_scale(scale_number: int | None, fallback: str = "") -> str:
+    if scale_number is None or not math.isfinite(scale_number):
+        return fallback
+    if scale_number < 100:
+        return "100以下"
+    return f"{int(scale_number // 100) * 100}+"
+
+
+def parse_raw_json(raw: Any) -> dict[str, Any]:
+    if raw is None:
+        return {}
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, str):
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            return {}
+    return {}
+
+
+def format_industry(major: str | None, minor: str | None, detail: str | None = None) -> str:
+    if detail and "\\" in detail:
+        parts = detail.replace("\\", "/").split("/")
+        return " / ".join(part.strip() for part in parts if part.strip())
+    if major and minor:
+        return f"{major} / {minor}"
+    return major or minor or detail or "未分类"
+
+
+def extract_product(raw: dict[str, Any]) -> str:
+    products = raw.get("products")
+    if not isinstance(products, dict):
+        return "未标注产品"
+    lines = products.get("product_lines") or []
+    if isinstance(lines, list) and lines:
+        names = [str(item.get("product_line", "")).strip() for item in lines if isinstance(item, dict)]
+        names = [name for name in names if name]
+        if names:
+            return "、".join(names[:3])
+    models = products.get("product_models") or []
+    if isinstance(models, list) and models:
+        names = [str(item.get("model", "")).strip() for item in models if isinstance(item, dict)]
+        names = [name for name in names if name]
+        if names:
+            return "、".join(names[:3])
+    return "未标注产品"
+
+
+def _clean_prestige_labels(items: list[Any]) -> list[str]:
+    labels: list[str] = []
+    for item in items:
+        if isinstance(item, dict):
+            nested = item.get("tags")
+            if isinstance(nested, list):
+                labels.extend(str(x).strip() for x in nested if str(x).strip())
+            continue
+        text = str(item).strip()
+        if not text or text.startswith("{"):
+            continue
+        labels.append(text)
+    return labels
+
+
+def _parse_prestige_value(prestige: Any) -> list[str]:
+    if prestige is None:
+        return []
+    if isinstance(prestige, dict):
+        nested = prestige.get("tags")
+        if isinstance(nested, list):
+            return _clean_prestige_labels(nested)
+        return []
+    text = str(prestige).strip()
+    if not text:
+        return []
+    if text.startswith("{"):
+        try:
+            parsed = json.loads(text.replace("'", '"'))
+            if isinstance(parsed, dict):
+                return _parse_prestige_value(parsed)
+        except json.JSONDecodeError:
+            pass
+    return [part.strip() for part in text.replace("，", "、").split("、") if part.strip()]
+
+
+def _prestige_labels(raw: dict[str, Any], prestige: str | None) -> list[str]:
+    tags = raw.get("prestige_tags_l2")
+    if isinstance(tags, dict):
+        nested = tags.get("tags")
+        if isinstance(nested, list):
+            labels = _clean_prestige_labels(nested)
+            if labels:
+                return labels
+    if isinstance(tags, list):
+        labels = _clean_prestige_labels(tags)
+        if labels:
+            return labels
+    for key in ("industry_prestige",):
+        labels = _parse_prestige_value(raw.get(key))
+        if labels:
+            return labels
+    return _parse_prestige_value(prestige)
+
+
+def extract_tags(raw: dict[str, Any], case_type: CaseType, industry: str) -> list[str]:
+    tags: list[str] = []
+    if case_type == "standard":
+        tags.append("标准案例")
+    else:
+        tags.extend(["非标准", "线索记录"])
+    labels = _prestige_labels(raw, raw.get("industry_prestige"))
+    tags.extend(labels[:2])
+    major = industry.split(" / ")[0].strip()
+    if major and major not in tags:
+        tags.append(major)
+    return tags[:4]
+
+
+def extract_fame(raw: dict[str, Any], prestige: str | None) -> str:
+    labels = _prestige_labels(raw, prestige)
+    if labels:
+        return labels[0]
+    return "未标注"
+
+
+def public_id(case_type: CaseType, db_id: int) -> int:
+    if case_type == "nonstandard":
+        return settings.non_standard_id_offset + db_id
+    return db_id
+
+
+def decode_public_id(public: int) -> tuple[CaseType, int]:
+    if public >= settings.non_standard_id_offset:
+        return "nonstandard", public - settings.non_standard_id_offset
+    return "standard", public
+
+
+def format_datetime(value: Any) -> str:
+    if value is None:
+        return ""
+    text = str(value)
+    return text[:10] if len(text) >= 10 else text
+
+
+def map_sales_case(row: SalesCase) -> CaseItem:
+    raw = parse_raw_json(row.raw_json)
+    scale_number = row.device_count or int(raw.get("device_count") or 0)
+    industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
+    product = extract_product(raw)
+    summary = (row.project_scene or raw.get("project_scene") or row.pain_points or "").strip()
+    value = (row.solution or raw.get("solution") or row.pain_points or summary or "").strip()
+    province, city, region = resolve_display_region(
+        province=row.province,
+        city=row.city,
+        district=row.district,
+        source_collection=row.source_collection,
+        raw=raw,
+    )
+    fame = extract_fame(raw, row.industry_prestige)
+    scale_display = approximate_scale(scale_number, str(scale_number))
+
+    return CaseItem(
+        id=public_id("standard", row.id),
+        name=row.customer_name,
+        type="standard",
+        province=province,
+        city=city,
+        region=region,
+        industry=industry,
+        product=product,
+        scale_number=scale_number,
+        scale=f"{scale_number}台" if scale_number else "未标注",
+        scale_display=scale_display,
+        fame=fame,
+        image_ready=bool(row.attachment_key),
+        summary=summary,
+        value=value,
+        tags=extract_tags(raw, "standard", industry),
+        source=row.source_collection or "案例库",
+        updated_at=format_datetime(row.updated_at),
+        project_background=summary,
+        requirements=row.requirements or raw.get("requirements"),
+        solution=row.solution or raw.get("solution"),
+        image_path=None,
+        product_affiliation=parse_product_affiliation(row.product_affiliation),
+    )
+
+
+def map_non_standard_case(row: NonStandardSalesCase) -> CaseItem:
+    raw = row.order_raw_json or {}
+    ai_raw = row.ai_raw_json or {}
+    merged = {**raw, **(ai_raw if isinstance(ai_raw, dict) else {})}
+    scale_number = row.device_count or 0
+    industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
+    product = extract_product(merged) if isinstance(merged, dict) else "未标注产品"
+    summary = (row.project_scene or row.customer_query or "").strip()
+    province, city, region = resolve_display_region(
+        province=row.province,
+        city=row.city,
+        district=row.district,
+        source_collection=row.order_api_source,
+        raw=merged if isinstance(merged, dict) else {},
+    )
+    fame = extract_fame(merged if isinstance(merged, dict) else {}, row.industry_prestige)
+
+    return CaseItem(
+        id=public_id("nonstandard", row.id),
+        name=row.customer_name or row.customer_query,
+        type="nonstandard",
+        province=province,
+        city=city,
+        region=region,
+        industry=industry,
+        product=product,
+        scale_number=scale_number,
+        scale=f"{scale_number}台" if scale_number else "未标注",
+        scale_display=approximate_scale(scale_number, str(scale_number)),
+        fame=fame,
+        image_ready=False,
+        summary=summary or f"线索记录：客户关注{product}在{industry}场景中的落地。",
+        value="当前作为非标准案例保留，等待补充完整案例内容后升级为标准案例。",
+        tags=extract_tags(merged if isinstance(merged, dict) else {}, "nonstandard", industry),
+        source=row.order_api_source or "订单线索",
+        updated_at=format_datetime(row.updated_at),
+        project_background=summary,
+        requirements=row.requirements,
+        solution=row.solution,
+        image_path=None,
+        product_affiliation=parse_product_affiliation(row.product_affiliation),
+    )
+
+
+def region_match(province: str | None, city: str | None, provinces: list[str], cities: list[str]) -> bool:
+    if not provinces and not cities:
+        return True
+    norm_province = strip_admin_suffix(province)
+    norm_city = (city or "").strip()
+    if cities and norm_city:
+        for selected in cities:
+            if selected == norm_city or selected in norm_city or norm_city in selected:
+                return True
+    if provinces and norm_province:
+        for selected in provinces:
+            selected_norm = strip_admin_suffix(selected)
+            if selected_norm == norm_province or selected in (province or "") or (province or "").startswith(selected):
+                return True
+    return False
+
+
+def scale_match(
+    scale_number: int | None,
+    selected: list[str],
+    *,
+    scale_min: int | None = None,
+    scale_max: int | None = None,
+) -> bool:
+    count = scale_number or 0
+    if scale_min is not None and count < scale_min:
+        return False
+    if scale_max is not None and count > scale_max:
+        return False
+    if scale_min is not None or scale_max is not None:
+        return True
+    if not selected:
+        return True
+    checks = {
+        "100个以下": count < 100,
+        "100-500个": 100 <= count <= 500,
+        "500-1000个": 500 < count <= 1000,
+        "1000个以上": count > 1000,
+    }
+    return any(checks.get(item, False) for item in selected)
+
+
+def text_match(value: str | None, selected: list[str]) -> bool:
+    if not selected:
+        return True
+    target = value or ""
+    return any(item and item in target for item in selected)
+
+
+def query_match(item: CaseItem, normalized_query: str) -> bool:
+    if not normalized_query:
+        return True
+    query_text = " ".join(
+        [
+            item.name,
+            item.province,
+            item.city,
+            item.industry,
+            item.product,
+            item.scale,
+            item.fame,
+            " ".join(item.tags),
+            "非标准线索" if item.type == "nonstandard" else "标准案例",
+        ]
+    )
+    if normalized_query in query_text:
+        return True
+    if "1000" in normalized_query and item.scale_number > 1000:
+        return True
+    return False
+
+
+def get_city_coords(city: str, province: str) -> tuple[float, float]:
+    if city in CITY_COORDS:
+        return CITY_COORDS[city]
+    province_key = strip_admin_suffix(province)
+    return PROVINCE_COORDS.get(province_key, DEFAULT_REFERENCE)
+
+
+def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lat1, lon1 = a
+    lat2, lon2 = b
+    r = 6371.0
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    d_phi = math.radians(lat2 - lat1)
+    d_lambda = math.radians(lon2 - lon1)
+    x = math.sin(d_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2) ** 2
+    return 2 * r * math.atan2(math.sqrt(x), math.sqrt(1 - x))
+
+
+def resolve_sort_reference(
+    sort_reference: dict[str, float] | None,
+    filters: dict[str, list[str]],
+) -> tuple[float, float]:
+    if sort_reference and "lat" in sort_reference and "lng" in sort_reference:
+        return sort_reference["lat"], sort_reference["lng"]
+    cities = filters.get("cities") or []
+    if cities:
+        city = cities[0]
+        return CITY_COORDS.get(city, DEFAULT_REFERENCE)
+    provinces = filters.get("provinces") or []
+    if provinces:
+        key = strip_admin_suffix(provinces[0])
+        return PROVINCE_COORDS.get(key, DEFAULT_REFERENCE)
+    return DEFAULT_REFERENCE
