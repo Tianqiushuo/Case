@@ -1,0 +1,2119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI案例搜索工作台</title>
+  <style>
+    :root {
+      --bg: #f5f8fc;
+      --panel: #fff;
+      --text: #09234a;
+      --muted: #697d93;
+      --line: #dbe7f5;
+      --line-strong: #a9d0ff;
+      --blue: #2f8cff;
+      --blue-soft: #eef6ff;
+      --green-soft: #edfbf5;
+      --green: #157a57;
+      --orange-soft: #fff8e9;
+      --orange: #9a5b00;
+      --shadow: 0 10px 28px rgba(33, 95, 163, .12);
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-size: 14px;
+      overflow-x: hidden;
+      zoom: .67;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .page { min-height: 100vh; padding: 24px 36px 36px; }
+    .shell { width: 100%; max-width: 1824px; margin: 0 auto; }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: var(--radius);
+      color: #fff;
+      font-weight: 700;
+      background: linear-gradient(135deg, #1f6fff, #35b9c7);
+      box-shadow: 0 8px 18px rgba(47, 140, 255, .25);
+    }
+    .brand h1 { margin: 0; font-size: 22px; line-height: 1.25; }
+    .brand p { margin: 4px 0 0; color: var(--muted); }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      min-width: 0;
+    }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+    .compact-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .mini-stat {
+      display: inline-flex;
+      min-height: 30px;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: #31506f;
+      background: #fff;
+      cursor: pointer;
+    }
+    .mini-stat.active {
+      border-color: var(--blue);
+      color: #126cbe;
+      background: var(--blue-soft);
+    }
+    .mini-stat strong {
+      color: var(--text);
+      font-size: 16px;
+    }
+    .ghost-button, .plain-button, .primary-button, .page-button {
+      min-height: 34px;
+      border-radius: var(--radius);
+      white-space: nowrap;
+    }
+    .ghost-button {
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      color: #31506f;
+      background: #fff;
+    }
+    .plain-button {
+      min-height: 40px;
+      padding: 0 18px;
+      border: 1px solid var(--line);
+      color: #334960;
+      background: #fff;
+    }
+    .primary-button {
+      min-height: 40px;
+      padding: 0 24px;
+      border: 1px solid var(--blue);
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 8px 18px rgba(47, 140, 255, .2);
+    }
+
+    .panel {
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .filter-panel { position: relative; z-index: 4; margin-bottom: 16px; overflow: visible; }
+    .filter-panel.collapsed .filters { display: none; }
+    .filter-panel.collapsed .panel-title { border-bottom: 0; }
+    .panel-title {
+      display: flex;
+      min-height: 74px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      color: var(--text);
+    }
+    .search-title {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .panel-title strong { display: block; font-size: 22px; line-height: 1.25; }
+    .panel-title p { margin: 6px 0 0; color: var(--muted); font-size: 14px; font-weight: 500; }
+    .collapse {
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: #31506f;
+      background: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px 20px;
+      padding: 18px 24px 20px;
+    }
+    .field {
+      position: relative;
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr);
+      grid-column: span 4;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .field label { color: #394c62; font-size: 15px; text-align: right; white-space: nowrap; }
+    .control, .multi-trigger, .query {
+      width: 100%;
+      min-width: 0;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid #d5dfeb;
+      border-radius: var(--radius);
+      color: #2f4055;
+      background: #fff;
+      outline: none;
+    }
+    .multi-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+    .multi-trigger::after { content: "⌄"; color: #8a9aac; font-size: 16px; }
+    .control:focus, .multi-trigger:focus, .query:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(47, 140, 255, .12);
+    }
+
+    .tree-menu {
+      position: absolute;
+      top: 44px;
+      left: 92px;
+      right: 0;
+      z-index: 30;
+      display: none;
+      width: auto;
+      max-height: 390px;
+      overflow: auto;
+      padding: 10px 12px 12px;
+      border: 1px solid #b9d8fb;
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: 0 14px 34px rgba(23, 58, 105, .18);
+    }
+    .tree-menu.open { display: block; }
+    .tree-list, .tree-list ul { margin: 0; padding: 0; list-style: none; }
+    .tree-list ul { margin-left: 18px; padding-left: 13px; border-left: 1px solid #c9cfd8; }
+    .tree-node { position: relative; min-height: 30px; }
+    .tree-node::before {
+      content: "";
+      position: absolute;
+      top: 15px;
+      left: -13px;
+      width: 12px;
+      border-top: 1px solid #c9cfd8;
+    }
+    .tree-list > .tree-node::before { display: none; }
+    .tree-item {
+      display: flex;
+      width: 100%;
+      min-height: 30px;
+      align-items: center;
+      gap: 8px;
+      color: #1f2f45;
+      background: transparent;
+      text-align: left;
+    }
+    .tree-item:hover { color: #126cbe; background: #f2f8ff; }
+    .tree-toggle {
+      display: grid;
+      width: 14px;
+      height: 14px;
+      flex: 0 0 14px;
+      place-items: center;
+      border: 1px solid #b7c1cc;
+      border-radius: 3px;
+      color: #6f7f91;
+      background: #fff;
+      font-size: 12px;
+    }
+    .tree-spacer { width: 14px; flex: 0 0 14px; }
+    .tree-node.collapsed > ul { display: none; }
+    .tree-node.collapsed > .tree-item .tree-toggle::before { content: "+"; }
+    .tree-node:not(.collapsed) > .tree-item .tree-toggle::before { content: "-"; }
+    .check-line {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      cursor: pointer;
+    }
+    .check-line input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--blue);
+    }
+    .check-line span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .option-menu {
+      display: none;
+      max-height: 260px;
+    }
+    .tree-menu.open,
+    .option-menu.open {
+      display: block;
+    }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) 150px;
+      grid-column: 1 / -1;
+      gap: 14px;
+      align-items: center;
+      padding: 14px;
+      border: 1px solid #c7dcf5;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #f7fbff, #eef6ff);
+    }
+    .query {
+      min-height: 58px;
+      padding: 0 18px;
+      border: 1px solid #d5dfeb;
+      border-radius: 8px;
+      color: #1d2b3a;
+      background: #fff;
+      font-size: 17px;
+      box-shadow: 0 8px 18px rgba(47, 140, 255, .08);
+    }
+    .search-row .primary-button {
+      min-height: 58px;
+      border-color: var(--blue);
+      background: var(--blue);
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(47, 140, 255, .2);
+    }
+    .search-row .plain-button { display: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; padding-left: 0; }
+    .chip {
+      min-height: 32px;
+      padding: 0 12px;
+      border: 1px solid #b8dcff;
+      border-radius: 999px;
+      color: #126cbe;
+      background: #f2f8ff;
+      font-weight: 700;
+    }
+    .chip:hover {
+      border-color: var(--blue);
+      background: #e8f3ff;
+    }
+    .chip.active { border-color: var(--blue); color: #126cbe; background: var(--blue-soft); }
+
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .results { overflow: hidden; }
+    .results-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .results-head-main { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .result-tabs { display: inline-flex; gap: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: #f7fbff; }
+    .result-tab {
+      min-height: 34px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 6px;
+      color: #31506f;
+      background: transparent;
+      font-weight: 700;
+    }
+    .result-tab.active { color: #fff; background: var(--blue); }
+    .results-head h2 { margin: 0; font-size: 18px; }
+    .results-head p { margin: 6px 0 0; color: var(--muted); }
+    .sort-bar { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+    .sort-bar .control { min-width: 160px; }
+
+    .case-list { display: grid; gap: 12px; padding: 16px 20px 10px; }
+    .case-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      width: 100%;
+      padding: 16px;
+      border: 1px solid #dce7f3;
+      border-radius: 8px;
+      color: inherit;
+      text-align: left;
+      background: #fff;
+      transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    }
+    .case-card:hover, .case-card.active {
+      border-color: #83bdff;
+      box-shadow: 0 8px 22px rgba(47, 140, 255, .16);
+      transform: translateY(-1px);
+    }
+    .case-card[aria-disabled="true"] { cursor: default; }
+    .case-card[aria-disabled="true"]:hover {
+      border-color: #dce7f3;
+      box-shadow: none;
+      transform: none;
+    }
+    .rank {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: var(--radius);
+      color: #fff;
+      font-weight: 700;
+      background: linear-gradient(135deg, #2f8cff, #35b9c7);
+    }
+    .case-main { min-width: 0; }
+    .case-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
+    .case-title-row h3 { margin: 0; font-size: 18px; line-height: 1.35; }
+    .case-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 13px; }
+    .case-meta > span {
+      display: inline-flex;
+      max-width: 100%;
+      min-height: 26px;
+      align-items: center;
+      padding: 0 8px;
+      border: 1px solid #d7e6f6;
+      border-radius: var(--radius);
+      color: #31506f;
+      background: #f8fbff;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .case-desc { margin: 0; color: #304255; line-height: 1.7; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .tag {
+      padding: 4px 8px;
+      border: 1px solid #d7e9f8;
+      border-radius: var(--radius);
+      color: #286b8f;
+      background: #f3fbff;
+      font-size: 12px;
+    }
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 0 8px;
+      border-radius: var(--radius);
+      border: 1px solid #b9e5d4;
+      color: var(--green);
+      background: var(--green-soft);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .type-badge.simple { border-color: #f5d59b; color: var(--orange); background: var(--orange-soft); }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 20px 18px;
+      border-top: 1px solid var(--line);
+    }
+    .page-info { margin-right: 8px; color: var(--muted); }
+    .page-button {
+      min-width: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      color: #334960;
+      background: #fff;
+    }
+    .page-button.active { border-color: var(--blue); color: #fff; background: var(--blue); }
+    .page-button:disabled { color: #a7b3c0; cursor: not-allowed; background: #f6f8fb; }
+    .page-jump {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 6px;
+      color: var(--muted);
+    }
+    .page-jump input {
+      width: 56px;
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      text-align: center;
+      outline: none;
+    }
+    .page-jump input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(47, 140, 255, .12);
+    }
+
+    .drawer-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      visibility: hidden;
+      background: rgba(7, 25, 50, 0);
+      transition: background .2s ease, visibility .2s ease;
+    }
+    .drawer-mask.open { visibility: visible; background: rgba(7, 25, 50, .24); }
+    .drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: flex;
+      width: min(720px, 100vw);
+      height: 100%;
+      flex-direction: column;
+      background: #fff;
+      box-shadow: -14px 0 34px rgba(6, 33, 71, .18);
+      transform: translateX(100%);
+      transition: transform .24s ease;
+    }
+    .drawer-mask.open .drawer { transform: translateX(0); }
+    .drawer-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 24px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .drawer-head h2 { margin: 0 0 8px; font-size: 22px; }
+    .drawer-head p { margin: 0; color: var(--muted); }
+    .close {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: #53667a;
+      background: #fff;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .drawer-body { overflow: auto; padding: 18px 24px 28px; }
+    .hero-card {
+      min-height: 142px;
+      padding: 22px;
+      border: 1px solid #b9dcff;
+      border-radius: 8px;
+      color: #fff;
+      background:
+        linear-gradient(135deg, rgba(31, 111, 255, .92), rgba(53, 185, 199, .9)),
+        repeating-linear-gradient(156deg, rgba(255, 255, 255, .18) 0 1px, transparent 1px 54px);
+    }
+    .hero-card h3 { margin: 0 0 8px; font-size: 22px; }
+    .hero-card p { margin: 0; opacity: .92; }
+    .section { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .section h3 { margin: 0 0 12px; font-size: 17px; }
+    .section-note { margin-top: 12px; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .solution-block {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    .solution-image {
+      display: grid;
+      min-height: 150px;
+      place-items: center;
+      border: 1px solid #cfe2f8;
+      border-radius: 8px;
+      color: #1e5b8f;
+      background:
+        linear-gradient(135deg, rgba(232, 243, 255, .96), rgba(235, 252, 255, .96)),
+        repeating-linear-gradient(150deg, rgba(47, 140, 255, .18) 0 1px, transparent 1px 28px);
+      text-align: center;
+      line-height: 1.7;
+      padding: 14px;
+      overflow: hidden;
+    }
+    .solution-image.has-image {
+      display: block;
+      padding: 0;
+      background: #f8fbff;
+    }
+    .solution-image img {
+      display: block;
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      object-position: top center;
+    }
+    .solution-copy {
+      padding: 14px 16px;
+      border: 1px solid #e1e9f3;
+      border-radius: 8px;
+      background: #fbfdff;
+      line-height: 1.75;
+      color: #304255;
+    }
+    .solution-copy p { margin: 0; }
+    .solution-copy p + p { margin-top: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .form-field {
+      display: grid;
+      gap: 6px;
+    }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .form-field input,
+    .form-field textarea {
+      width: 100%;
+      min-height: 38px;
+      padding: 9px 10px;
+      border: 1px solid #d5dfeb;
+      border-radius: var(--radius);
+      color: #263b53;
+      background: #fbfdff;
+      resize: vertical;
+    }
+    .form-field textarea { min-height: 84px; line-height: 1.6; }
+    .upload-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .upload-card {
+      padding: 14px;
+      border: 1px dashed #bcd8f5;
+      border-radius: 8px;
+      background: #f8fbff;
+    }
+    .upload-card strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .upload-card p {
+      margin: 0 0 10px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .upload-card input {
+      width: 100%;
+    }
+    .info {
+      min-height: 72px;
+      padding: 12px;
+      border: 1px solid #e1e9f3;
+      border-radius: var(--radius);
+      background: #fbfdff;
+    }
+    .info span { display: block; color: var(--muted); font-size: 12px; }
+    .info strong { display: block; margin-top: 8px; color: var(--text); }
+    .empty-visual {
+      padding: 18px;
+      border: 1px dashed #ccd9e8;
+      border-radius: 8px;
+      color: #596d82;
+      background: #f9fbfe;
+      line-height: 1.7;
+    }
+    .quote {
+      margin: 0;
+      padding: 14px 16px;
+      border-left: 4px solid var(--blue);
+      color: #31465c;
+      background: #f4f9ff;
+      line-height: 1.7;
+    }
+    .drawer-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+    .preview-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      background: rgba(7, 25, 50, .32);
+      overflow: auto;
+      padding: 28px;
+    }
+    .preview-mask.open { display: block; }
+    .preview-page {
+      width: min(980px, 100%);
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 18px 42px rgba(6, 33, 71, .24);
+      overflow: hidden;
+    }
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: #f8fbff;
+    }
+    .preview-toolbar strong { font-size: 17px; }
+    .preview-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+    .preview-content {
+      padding: 30px 36px 36px;
+      background:
+        linear-gradient(180deg, #f7fbff 0, #fff 160px),
+        #fff;
+    }
+    .preview-hero {
+      position: relative;
+      padding: 30px;
+      border-radius: 8px;
+      color: #fff;
+      background:
+        linear-gradient(135deg, rgba(20, 90, 181, .96), rgba(53, 185, 199, .94)),
+        repeating-linear-gradient(150deg, rgba(255, 255, 255, .16) 0 1px, transparent 1px 42px);
+      overflow: hidden;
+    }
+    .preview-hero::after {
+      content: "AI CASE";
+      position: absolute;
+      right: 24px;
+      bottom: 18px;
+      color: rgba(255, 255, 255, .14);
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+    .preview-hero h1 { margin: 0 0 10px; font-size: 28px; }
+    .preview-hero p { margin: 0; opacity: .92; line-height: 1.7; }
+    .preview-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .preview-meta span {
+      display: inline-flex;
+      min-height: 28px;
+      align-items: center;
+      padding: 0 10px;
+      border-radius: var(--radius);
+      color: #1d5e8f;
+      background: #eaf6ff;
+      border: 1px solid #cce6fb;
+      font-size: 13px;
+    }
+    .preview-section {
+      margin-top: 18px;
+      padding: 18px 20px;
+      border: 1px solid #e0eaf5;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .92);
+    }
+    .preview-section h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 12px;
+      font-size: 19px;
+      color: var(--text);
+    }
+    .preview-section h2::before {
+      content: "";
+      width: 6px;
+      height: 18px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, var(--blue), var(--cyan));
+    }
+    .preview-section p { margin: 0; line-height: 1.85; color: #304255; }
+    .preview-image {
+      margin-top: 12px;
+      border: 1px solid #dbe7f5;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f8fbff;
+    }
+    .preview-image img {
+      display: block;
+      width: 100%;
+      max-height: 620px;
+      object-fit: contain;
+      object-position: top center;
+      background: #fff;
+    }
+    .preview-value {
+      border-color: #b9e5d4;
+      background: linear-gradient(180deg, #f3fff9, #fff);
+    }
+    .preview-value h2::before {
+      background: linear-gradient(180deg, #36b37e, #35b9c7);
+    }
+    .preview-footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid #e5edf6;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      .preview-mask,
+      .preview-mask * { visibility: visible; }
+      .preview-mask {
+        position: static;
+        display: block;
+        padding: 0;
+        background: #fff;
+      }
+      .preview-page {
+        width: 100%;
+        margin: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .preview-toolbar { display: none; }
+      .preview-content { padding: 0; }
+      .preview-section { break-inside: avoid; }
+    }
+
+    @media (max-width: 1200px) {
+      .field { grid-column: span 6; }
+      .content { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 1024px) {
+      .page { padding: 20px; }
+      .header { align-items: flex-start; flex-direction: column; }
+      .header-right { align-items: flex-start; width: 100%; }
+      .top-actions { justify-content: flex-start; }
+      .compact-metrics { justify-content: flex-start; }
+      .results-head { align-items: flex-start; flex-direction: column; }
+      .results-head-main { align-items: flex-start; flex-direction: column; }
+      .sort-bar { width: 100%; }
+      .sort-bar .control { flex: 1; }
+    }
+    @media (max-width: 760px) {
+      .page { padding: 14px; }
+      .filters { grid-template-columns: 1fr; padding: 14px; }
+      .field { grid-template-columns: 1fr; grid-column: 1; }
+      .field label { text-align: left; }
+      .tree-menu { left: 0; right: auto; width: 100%; }
+      .search-row { grid-template-columns: 1fr; }
+      .chips { padding-left: 0; }
+      .case-card { grid-template-columns: auto minmax(0, 1fr); }
+      .pagination { justify-content: flex-start; }
+      .drawer-head, .drawer-body { padding-left: 16px; padding-right: 16px; }
+      .info-grid { grid-template-columns: 1fr; }
+      .solution-block { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .upload-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .brand h1 { font-size: 19px; }
+      .brand p { font-size: 13px; }
+      .top-actions, .drawer-actions { width: 100%; }
+      .top-actions .ghost-button, .drawer-actions .plain-button, .drawer-actions .primary-button { flex: 1 1 100%; }
+      .panel-title, .results-head { padding-left: 14px; padding-right: 14px; }
+      .preview-mask { padding: 12px; }
+      .preview-content { padding: 18px; }
+      .preview-hero h1 { font-size: 22px; }
+      .case-list { padding: 12px; }
+      .case-card { gap: 10px; padding: 12px; }
+      .rank { width: 30px; height: 30px; }
+      .case-main h3 { font-size: 16px; }
+      .case-meta > span, .tag { font-size: 12px; }
+      .page-info { flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="shell">
+      <section class="panel filter-panel" aria-label="案例筛选">
+        <div class="panel-title">
+          <div class="search-title">
+            <div class="brand-mark">AI</div>
+            <div>
+              <strong>用一句话找到可引用客户案例</strong>
+              <p>输入行业、区域、产品或规模条件，快速定位 Top 5 公司案例，并查看客户详情与可转发案例卡片。</p>
+            </div>
+          </div>
+          <button class="collapse" type="button" id="resetButton">重置筛选</button>
+        </div>
+        <div class="filters">
+          <div class="search-row">
+            <input class="query" id="query" value="超过1000个以上AP的金融案例有哪些？" data-example="超过1000个以上AP的金融案例有哪些？" aria-label="自然语言搜索">
+            <button class="primary-button" type="button" id="searchButton">智能搜索</button>
+          </div>
+          <div class="chips" aria-label="搜索提示词">
+            <button class="chip" type="button" data-quick="公司白酒行业有哪些案例？">公司白酒行业有哪些案例？</button>
+            <button class="chip" type="button" data-quick="公司有无芯片封装公司案例？">公司有无芯片封装公司案例？</button>
+            <button class="chip" type="button" data-quick="超过1000个以上AP的金融案例有哪些？">超过1000个以上AP的金融案例有哪些？</button>
+            <button class="chip" type="button" data-quick="医疗行业高密无线案例有哪些？">医疗行业高密无线案例有哪些？</button>
+            <button class="chip" type="button" data-quick="非标准线索">非标准线索</button>
+          </div>
+          <div class="field tree-field">
+            <label>省份/地市</label>
+            <button class="multi-trigger" type="button" data-multi-trigger="area">全部省份 / 地市</button>
+            <div class="tree-menu" id="areaTree"></div>
+          </div>
+          <div class="field tree-field">
+            <label>行业</label>
+            <button class="multi-trigger" type="button" data-multi-trigger="industry">全部行业 / 细分行业</button>
+            <div class="tree-menu" id="industryTree"></div>
+          </div>
+          <div class="field tree-field">
+            <label>产品</label>
+            <button class="multi-trigger" type="button" data-multi-trigger="product">全部产品线 / 型号</button>
+            <div class="tree-menu" id="productTree"></div>
+          </div>
+          <div class="field tree-field">
+            <label>规模</label>
+            <button class="multi-trigger" type="button" data-multi-trigger="scale">全部规模</button>
+            <div class="tree-menu option-menu" id="scaleMenu"></div>
+          </div>
+          <div class="field tree-field">
+            <label>知名度</label>
+            <button class="multi-trigger" type="button" data-multi-trigger="fame">全部知名度</button>
+            <div class="tree-menu option-menu" id="fameMenu"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="content">
+        <section class="panel results" aria-label="搜索结果">
+          <div class="results-head">
+            <div class="results-head-main">
+              <div class="result-tabs" aria-label="案例类型">
+                <button class="result-tab active" type="button" data-type-filter="standard">标准案例</button>
+                <button class="result-tab" type="button" data-type-filter="nonstandard">非标准案例</button>
+              </div>
+              <p id="resultMeta">每页展示 10 条，点击标准案例查看详情。</p>
+            </div>
+            <div class="sort-bar">
+              <span>排序</span>
+              <select class="control" id="sort">
+                <option>综合推荐</option>
+                <option>规模从高到低</option>
+                <option>最新更新时间</option>
+              </select>
+            </div>
+          </div>
+          <div class="case-list" id="caseList"></div>
+          <div class="pagination" id="pagination"></div>
+        </section>
+
+      </section>
+    </div>
+  </main>
+
+  <div class="drawer-mask" id="drawerMask" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-head">
+        <div>
+          <h2 id="drawerTitle">案例详情</h2>
+          <p id="drawerSubtitle"></p>
+        </div>
+        <button class="close" type="button" id="closeDrawer" aria-label="关闭">×</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+  </div>
+
+  <div class="preview-mask" id="previewMask" aria-hidden="true">
+    <article class="preview-page" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+      <div class="preview-toolbar">
+        <strong id="previewTitle">案例预览</strong>
+        <div class="preview-actions">
+          <button class="plain-button" type="button" id="closePreview">关闭</button>
+          <button class="primary-button" type="button" id="sharePreview">导出PDF/分享</button>
+        </div>
+      </div>
+      <div class="preview-content" id="previewContent"></div>
+    </article>
+  </div>
+
+  <script>
+    const pageSize = 10;
+    let currentPage = 1;
+    let queryActive = false;
+    let activeTypeFilter = "standard";
+    const selectedFilters = {
+      provinces: new Set(),
+      cities: new Set(),
+      industry: new Set(),
+      product: new Set(),
+      scale: new Set(),
+      fame: new Set()
+    };
+    const filterDefaults = {
+      area: "全部省份 / 地市",
+      industry: "全部行业 / 细分行业",
+      product: "全部产品线 / 型号",
+      scale: "全部规模",
+      fame: "全部知名度"
+    };
+    const scaleOptions = ["100个以下", "100-500个", "500-1000个", "1000个以上"];
+    const fameOptions = ["头部客户", "区域标杆", "集团客户", "潜力客户"];
+    const fameOrder = { "头部客户": 0, "区域标杆": 1, "集团客户": 2, "潜力客户": 3 };
+
+    const provinceCities = {
+      "北京": ["北京市"],
+      "天津": ["天津市"],
+      "河北": ["石家庄市", "唐山市", "秦皇岛市", "邯郸市", "邢台市", "保定市", "张家口市", "承德市", "沧州市", "廊坊市", "衡水市"],
+      "山西": ["太原市", "大同市", "阳泉市", "长治市", "晋城市", "朔州市", "晋中市", "运城市", "忻州市", "临汾市", "吕梁市"],
+      "内蒙古": ["呼和浩特市", "包头市", "乌海市", "赤峰市", "通辽市", "鄂尔多斯市", "呼伦贝尔市", "巴彦淖尔市", "乌兰察布市", "兴安盟", "锡林郭勒盟", "阿拉善盟"],
+      "辽宁": ["沈阳市", "大连市", "鞍山市", "抚顺市", "本溪市", "丹东市", "锦州市", "营口市", "阜新市", "辽阳市", "盘锦市", "铁岭市", "朝阳市", "葫芦岛市"],
+      "吉林": ["长春市", "吉林市", "四平市", "辽源市", "通化市", "白山市", "松原市", "白城市", "延边朝鲜族自治州"],
+      "黑龙江": ["哈尔滨市", "齐齐哈尔市", "鸡西市", "鹤岗市", "双鸭山市", "大庆市", "伊春市", "佳木斯市", "七台河市", "牡丹江市", "黑河市", "绥化市", "大兴安岭地区"],
+      "上海": ["上海市"],
+      "江苏": ["南京市", "无锡市", "徐州市", "常州市", "苏州市", "南通市", "连云港市", "淮安市", "盐城市", "扬州市", "镇江市", "泰州市", "宿迁市"],
+      "浙江": ["杭州市", "宁波市", "温州市", "嘉兴市", "湖州市", "绍兴市", "金华市", "衢州市", "舟山市", "台州市", "丽水市"],
+      "安徽": ["合肥市", "芜湖市", "蚌埠市", "淮南市", "马鞍山市", "淮北市", "铜陵市", "安庆市", "黄山市", "滁州市", "阜阳市", "宿州市", "六安市", "亳州市", "池州市", "宣城市"],
+      "福建": ["福州市", "厦门市", "莆田市", "三明市", "泉州市", "漳州市", "南平市", "龙岩市", "宁德市"],
+      "江西": ["南昌市", "景德镇市", "萍乡市", "九江市", "新余市", "鹰潭市", "赣州市", "吉安市", "宜春市", "抚州市", "上饶市"],
+      "山东": ["济南市", "青岛市", "淄博市", "枣庄市", "东营市", "烟台市", "潍坊市", "济宁市", "泰安市", "威海市", "日照市", "临沂市", "德州市", "聊城市", "滨州市", "菏泽市"],
+      "河南": ["郑州市", "开封市", "洛阳市", "平顶山市", "安阳市", "鹤壁市", "新乡市", "焦作市", "濮阳市", "许昌市", "漯河市", "三门峡市", "南阳市", "商丘市", "信阳市", "周口市", "驻马店市", "济源市"],
+      "湖北": ["武汉市", "黄石市", "十堰市", "宜昌市", "襄阳市", "鄂州市", "荆门市", "孝感市", "荆州市", "黄冈市", "咸宁市", "随州市", "恩施土家族苗族自治州", "仙桃市", "潜江市", "天门市", "神农架林区"],
+      "湖南": ["长沙市", "株洲市", "湘潭市", "衡阳市", "邵阳市", "岳阳市", "常德市", "张家界市", "益阳市", "郴州市", "永州市", "怀化市", "娄底市", "湘西土家族苗族自治州"],
+      "广东": ["广州市", "韶关市", "深圳市", "珠海市", "汕头市", "佛山市", "江门市", "湛江市", "茂名市", "肇庆市", "惠州市", "梅州市", "汕尾市", "河源市", "阳江市", "清远市", "东莞市", "中山市", "潮州市", "揭阳市", "云浮市"],
+      "广西": ["南宁市", "柳州市", "桂林市", "梧州市", "北海市", "防城港市", "钦州市", "贵港市", "玉林市", "百色市", "贺州市", "河池市", "来宾市", "崇左市"],
+      "海南": ["海口市", "三亚市", "三沙市", "儋州市"],
+      "重庆": ["重庆市"],
+      "四川": ["成都市", "自贡市", "攀枝花市", "泸州市", "德阳市", "绵阳市", "广元市", "遂宁市", "内江市", "乐山市", "南充市", "眉山市", "宜宾市", "广安市", "达州市", "雅安市", "巴中市", "资阳市"],
+      "贵州": ["贵阳市", "六盘水市", "遵义市", "安顺市", "毕节市", "铜仁市"],
+      "云南": ["昆明市", "曲靖市", "玉溪市", "保山市", "昭通市", "丽江市", "普洱市", "临沧市"],
+      "西藏": ["拉萨市", "日喀则市", "昌都市", "林芝市", "山南市", "那曲市", "阿里地区"],
+      "陕西": ["西安市", "铜川市", "宝鸡市", "咸阳市", "渭南市", "延安市", "汉中市", "榆林市", "安康市", "商洛市"],
+      "甘肃": ["兰州市", "嘉峪关市", "金昌市", "白银市", "天水市", "武威市", "张掖市", "平凉市", "酒泉市", "庆阳市", "定西市", "陇南市"],
+      "青海": ["西宁市", "海东市"],
+      "宁夏": ["银川市", "石嘴山市", "吴忠市", "固原市", "中卫市"],
+      "新疆": ["乌鲁木齐市", "克拉玛依市", "吐鲁番市", "哈密市", "昌吉回族自治州", "喀什地区", "和田地区", "伊犁哈萨克自治州"],
+      "香港": ["香港特别行政区"],
+      "澳门": ["澳门特别行政区"],
+      "台湾": ["台北市", "新北市", "桃园市", "台中市", "台南市", "高雄市"]
+    };
+
+    const industryTreeData = [
+      { label: "信锐市场部", children: [
+        { label: "金融行业", children: ["银行", "证券保险", "城商行", "农商行", "金融科技"] },
+        { label: "政府与公共服务", children: ["政务大厅", "公安司法", "园区管委会", "教育主管单位"] },
+        { label: "制造业", children: ["高端电子制造", "汽车零部件", "食品饮料", "装备制造", "新能源"] },
+        { label: "医疗健康", children: ["三甲医院", "专科医院", "连锁诊所", "医共体"] },
+        { label: "教育科研", children: ["高校", "中小学", "职业院校", "科研院所"] },
+        { label: "文旅商业", children: ["景区", "酒店", "商业综合体", "会展中心"] }
+      ] }
+    ];
+
+    const productTreeData = [
+      { label: "产品中心", children: [
+        { label: "无线网络产品线", children: ["无线AP / AP-高密", "无线AP / 室外型", "AC控制器 / AC系列", "云管平台 / SaaS版"] },
+        { label: "交换网络产品线", children: ["交换机 / S系列", "交换机 / PoE系列", "核心交换 / C系列", "园区网关 / G系列"] },
+        { label: "安全与准入产品线", children: ["准入认证 / NAC", "安全网关 / SG系列", "终端识别 / IoT探针", "访客系统 / Portal"] },
+        { label: "AI应用产品线", children: ["AI质检 / 云端版", "AI客流分析 / 标准版", "AI运维助手 / 企业版", "AI案例生成 / 订阅图片"] }
+      ] }
+    ];
+
+    function collectTreeLabels(node) {
+      if (typeof node === "string") return [node];
+      return [node.label, ...node.children.flatMap(collectTreeLabels)];
+    }
+
+    function buildTreeMatchMap(nodes) {
+      const map = new Map();
+      const walk = node => {
+        if (typeof node === "string") {
+          map.set(node, [node]);
+          return;
+        }
+        map.set(node.label, collectTreeLabels(node));
+        node.children.forEach(walk);
+      };
+      nodes.forEach(walk);
+      return map;
+    }
+
+    const industryMatchMap = buildTreeMatchMap(industryTreeData);
+    const productMatchMap = buildTreeMatchMap(productTreeData);
+
+    function approximateScale(scaleNumber, fallback = "") {
+      if (!Number.isFinite(scaleNumber)) return fallback;
+      if (scaleNumber < 100) return "100以下";
+      return `${Math.floor(scaleNumber / 100) * 100}+`;
+    }
+
+    function displayScale(item) {
+      return item.scaleDisplay || approximateScale(item.scaleNumber, item.scale);
+    }
+
+    const originalBaseCases = [
+      ["招商银行重庆分行", "重庆", "重庆市", "金融 / 银行", "无线AP / AP-高密", 1280, "个AP", "区域标杆"],
+      ["成都高新电子制造园", "四川", "成都市", "制造业 / 高端电子制造", "交换机 / S系列", 760, "个网络点位", "集团客户"],
+      ["华南某连锁医院", "广东", "深圳市", "医疗健康 / 专科医院", "无线AP / AP-高密", 420, "个AP", "潜力客户"],
+      ["南京文旅综合体", "江苏", "南京市", "文旅商业 / 商业综合体", "AI客流分析 / 标准版", 1100, "个终端容量", "头部客户"],
+      ["西南城商行网点改造", "重庆", "重庆市", "金融 / 城商行", "AC控制器 / AC系列", 300, "个网点设备", "区域标杆"],
+      ["北京政务云服务中心", "北京", "北京市", "政府与公共服务 / 政务大厅", "准入认证 / NAC", 980, "个终端", "头部客户"],
+      ["上海证券数据办公区", "上海", "上海市", "金融 / 证券保险", "交换机 / PoE系列", 1500, "个端口", "头部客户"],
+      ["杭州未来科技城高校", "浙江", "杭州市", "教育科研 / 高校", "云管平台 / SaaS版", 2600, "个AP", "集团客户"],
+      ["苏州新能源工厂", "江苏", "苏州市", "制造业 / 新能源", "终端识别 / IoT探针", 880, "个工位终端", "集团客户"],
+      ["广州汽车零部件集团", "广东", "广州市", "制造业 / 汽车零部件", "核心交换 / C系列", 1900, "个网络点位", "头部客户"],
+      ["武汉三甲医院新院区", "湖北", "武汉市", "医疗健康 / 三甲医院", "无线AP / AP-高密", 1350, "个AP", "区域标杆"],
+      ["青岛啤酒园区访客网", "山东", "青岛市", "制造业 / 食品饮料", "访客系统 / Portal", 6, "个园区入口", "头部客户"],
+      ["天津港物流调度中心", "天津", "天津市", "政府与公共服务 / 园区管委会", "园区网关 / G系列", 720, "个接入点", "区域标杆"],
+      ["西安职业院校智慧校园", "陕西", "西安市", "教育科研 / 职业院校", "AI运维助手 / 企业版", 2100, "个终端", "区域标杆"],
+      ["郑州农商行营业网点", "河南", "郑州市", "金融 / 农商行", "安全网关 / SG系列", 560, "台设备", "区域标杆"],
+      ["长沙商业广场客流分析", "湖南", "长沙市", "文旅商业 / 商业综合体", "AI客流分析 / 标准版", 36, "个重点区域", "潜力客户"],
+      ["厦门会展中心无线改造", "福建", "厦门市", "文旅商业 / 会展中心", "无线AP / 室外型", 680, "个AP", "区域标杆"],
+      ["合肥科研院所准入改造", "安徽", "合肥市", "教育科研 / 科研院所", "准入认证 / NAC", 900, "台终端", "集团客户"],
+      ["昆明文旅景区游客网络", "云南", "昆明市", "文旅商业 / 景区", "无线AP / 室外型", 1200, "个并发容量", "区域标杆"],
+      ["南宁医共体网络统一纳管", "广西", "南宁市", "医疗健康 / 医共体", "云管平台 / SaaS版", 18, "家成员单位", "区域标杆"],
+      ["太原装备制造基地", "山西", "太原市", "制造业 / 装备制造", "交换机 / S系列", 1040, "个点位", "集团客户"],
+      ["哈尔滨中小学集团校", "黑龙江", "哈尔滨市", "教育科研 / 中小学", "AC控制器 / AC系列", 520, "个AP", "区域标杆"],
+      ["乌鲁木齐能源企业办公网", "新疆", "乌鲁木齐市", "制造业 / 新能源", "安全网关 / SG系列", 260, "台终端", "潜力客户"],
+      ["贵阳公安业务大厅", "贵州", "贵阳市", "政府与公共服务 / 公安司法", "终端识别 / IoT探针", 640, "个终端", "区域标杆"],
+      ["海口酒店集团无线体验", "海南", "海口市", "文旅商业 / 酒店", "无线AP / AP-高密", 860, "个AP", "集团客户"]
+    ];
+
+    const originalCaseSuffix = ["一期", "二期", "扩容", "样板", "标杆", "复盘", "升级", "复制", "重点", "年度"];
+    const originalCases = Array.from({ length: 50 }, (_, index) => {
+      const seed = originalBaseCases[index % originalBaseCases.length];
+      const id = index + 1;
+      const isNonstandard = id % 6 === 0 || id % 11 === 0;
+      const scaleNumber = seed[5] + Math.floor(index / originalBaseCases.length) * 180;
+      const scaleDisplay = approximateScale(scaleNumber);
+      return {
+        id,
+        name: index < originalBaseCases.length ? seed[0] : `${seed[0]}${originalCaseSuffix[index % originalCaseSuffix.length]}`,
+        type: isNonstandard ? "nonstandard" : "standard",
+        province: seed[1],
+        city: seed[2],
+        industry: seed[3],
+        product: seed[4],
+        scaleNumber,
+        scale: `${scaleNumber}${seed[6]}`,
+        scaleDisplay,
+        fame: seed[7],
+        imageReady: !isNonstandard,
+        summary: isNonstandard
+          ? `线索记录：客户关注${seed[4]}在${seed[3]}场景中的落地，当前只有需求描述和规模信息。`
+          : `该客户属于${seed[3]}典型场景，围绕${seed[4]}完成网络能力建设，项目规模约为${scaleDisplay}。`,
+        value: isNonstandard
+          ? "当前作为非标准案例保留，等待补充客户背景、实施过程和效果数据后升级为标准案例。"
+          : "通过统一设计、分批实施和集中运维，降低多点位管理复杂度，并沉淀可复用行业案例素材。",
+        tags: isNonstandard ? ["非标准", "线索记录", seed[3].split(" / ")[0]] : ["标准案例", seed[4].split(" / ")[0], seed[3].split(" / ")[0], "可生成图片"],
+        source: isNonstandard ? "订单线索明细" : "演示样例",
+        updatedAt: `2026-05-${String((id % 28) + 1).padStart(2, "0")}`
+      };
+    });
+
+    const detailedCases = [
+      {
+        name: "杭州师范大学附属医院",
+        city: "杭州市",
+        hospitalType: "三甲综合医院",
+        product: "核心交换组网、内网零漫游、外网WiFi7覆盖",
+        scale: "全院无线覆盖",
+        scaleNumber: 1200,
+        imagePath: "assets/zhejiang-medical-page-06.png",
+        projectBackground: "杭州师范大学附属医院（杭州市第二人民医院）是一所融医疗、教学、科研、预防保健为一体的浙江省三级甲等综合医院，始建于1949年。",
+        requirements: "全院门诊楼、住院楼、室内区域及室外区域需要无线覆盖；医护终端在不同场所移动时要快速、平滑漫游；内外网需要安全准入策略；无线 AP 需要一体化管控。",
+        solution: "采用核心交换组网，建设高端核心交换机、全光汇聚和 PoE 接入；通过 AP 虚拟化技术将医院内网模拟成一个 AP，实现内网零漫游覆盖；外网使用 WiFi7 高密 AP 覆盖门诊、急诊等高密场景。",
+        value: "实现双网同时覆盖、网络运维智感2.0、物联网扩展和安全合规，降低漫游丢包风险并提升医疗业务网络稳定性。"
+      },
+      {
+        name: "德清县中医院",
+        city: "湖州市",
+        hospitalType: "二级甲等中医医院",
+        product: "40G骨干、WiFi7、智联星零漫游",
+        scale: "核定床位250张 / 开放床位286张",
+        scaleNumber: 286,
+        imagePath: "assets/zhejiang-medical-page-07.png",
+        projectBackground: "德清县中医院创建于1980年，是集中医药医疗、康复、预防、保健、教育、科研为一体的二级甲等中医医院。",
+        requirements: "医院需要建设高速、稳定的有线和无线网络，满足未来十年信息化发展和扩展；网络需要统一运维管理，并满足网络安全合规要求。",
+        solution: "采用40G骨干、万兆到接入、千兆到桌面的三层网络架构，核心双机堆叠，全 WiFi7 无线覆盖；住院部部署零漫游智联星方案，实现内外网隔离和终端移动不丢包。",
+        value: "通过 Web 界面统管、网络质量自主检测、非法流量识别阻断和物联网协议扩展，提升网络稳定性、安全性和运维效率。"
+      },
+      {
+        name: "杭州市中医院",
+        city: "杭州市",
+        hospitalType: "三甲中医院",
+        product: "智联星零漫游、物联网扩展、SDN管理",
+        scale: "三大院区 / 开放床位1560张",
+        scaleNumber: 1560,
+        imagePath: "assets/zhejiang-medical-page-08.png",
+        projectBackground: "杭州市中医院创建于1952年，是华东地区较早建立的中医医院之一，现有武林、丁桥、淳安三大院区以及国医馆、制剂中心。",
+        requirements: "病区需要全覆盖、零漫游的无线网络，移动护理 PDA 等业务需要连续不中断；医院还需要兼顾网络安全、物联网扩展和统一运维管理。",
+        solution: "采用智联星方案实现信号入室全覆盖，将中心基站 AP 下的智分模块和天线虚拟成一个大 AP；配合接入认证、权限管控、上网行为审计、无线安全防御和 SDN 可视化管理。",
+        value: "实现病区全覆盖、零漫游，提升移动护理体验；支持物联网灵活扩展，降低未来重复布线和扩展成本，并提升运维人员排障效率。"
+      },
+      {
+        name: "宁波市第六医院",
+        city: "宁波市",
+        hospitalType: "三甲骨科医院",
+        product: "智联星零漫游、物联网扩展、可视化运维",
+        scale: "开放床位900张",
+        scaleNumber: 900,
+        imagePath: "assets/zhejiang-medical-page-09.png",
+        projectBackground: "宁波市第六医院创建于2001年，是集医疗、教学、科研、康复、预防、保健为一体的三级甲等骨科医院。",
+        requirements: "医院存在住院病区零漫游、内外网物理隔离、物联网应用扩展和可视化极简运维需求，移动护理和移动查房等业务要求连续不中断。",
+        solution: "采用移动医护零漫游馈线方案，一颗基站 AP 最大覆盖64个病房；通过 VLAN 内用户隔离、东西向流量安全、准入控制和物联网网关扩展实现 Wi-Fi+IoT 一体化部署。",
+        value: "保障移动医护业务不中断，提升医护人员使用体验；降低物联网建设成本，并通过多维度智能感知提升网络运维效率。"
+      },
+      {
+        name: "宁波市眼科医院",
+        city: "宁波市",
+        hospitalType: "三级眼科医院",
+        product: "WiFi6无线改造、准入认证、统一管理",
+        scale: "开放床位150张",
+        scaleNumber: 150,
+        imagePath: "assets/zhejiang-medical-page-10.png",
+        projectBackground: "宁波市眼科医院为温州医科大学宁波市眼科医院、宁波市红十字眼科医院，年手术量及门诊总量位于浙江省眼科前三位。",
+        requirements: "医院需要将内外网无线网络从 WiFi4 升级到 WiFi6，满足 PAS、HIS 等服务器及移动终端访问；同时要实现有线内外网准入实名和上网行为管理。",
+        solution: "建设零漫游无线网络，配套准入机制、统一管理和业务感知能力，支持无线 AP 灾备逃生、无线漫游优化、黑洞补偿、射频自动优化和可视化管理。",
+        value: "提升医护人员使用体验和医护效率，保障业务终端安全接入，并通过统一管理平台降低大量网络设备的运维复杂度。"
+      },
+      {
+        name: "宁波市第六医院 IPSIP动环感知",
+        city: "宁波市",
+        hospitalType: "三甲骨科医院",
+        product: "IPSIP基础设施物理安全感知平台",
+        scale: "中心机房动环感知",
+        scaleNumber: 470,
+        imagePath: "assets/zhejiang-medical-page-11.png",
+        projectBackground: "宁波市第六医院扩建工程总投资6.03亿元，新增床位470张，对机房动力、环境和安防状态可视化提出要求。",
+        requirements: "医院需要对蓄电池、UPS、精密空调、温湿度、烟感、漏水、市电等状态统一监测，并支持及时告警和直观运维。",
+        solution: "在中心机房部署 IPSIP 基础设施物理安全感知平台，对动力系统、环境系统、安防系统统一监测；采用3D建模和数字孪生呈现物理安全状态，并通过 Web、APP、微信、语音、声光、云守护等方式告警。",
+        value: "实现机房动环感知更全面、运维更直观、告警及时送达，帮助信息科实时掌握物理安全状态。"
+      }
+    ];
+
+    const landingCases = [
+      ["浙江省肿瘤医院", "浙江", "杭州市", "三甲"],
+      ["浙江省荣军医院", "浙江", "嘉兴市", "三级"],
+      ["瑞安中医院", "浙江", "温州市", "三级"],
+      ["瑞安妇幼保健院", "浙江", "温州市", "三级"],
+      ["龙泉中医院", "浙江", "丽水市", "三级"],
+      ["北京大学深圳医院", "广东", "深圳市", "三甲"],
+      ["广西医科大学第一附属医院", "广西", "南宁市", "三甲"],
+      ["华中科技大学附属协和医院", "湖北", "武汉市", "三甲"],
+      ["四川大学华西第四医院", "四川", "成都市", "三甲"],
+      ["北京大学第三医院", "北京", "北京市", "三甲"],
+      ["上海交大附属第九人民医院", "上海", "上海市", "三甲"],
+      ["复旦大学附属中山医院", "上海", "上海市", "三甲"],
+      ["复旦大学附属妇产科医院", "上海", "上海市", "三甲"],
+      ["中山大学孙逸仙纪念医院", "广东", "广州市", "三甲"],
+      ["广东省妇幼保健院", "广东", "广州市", "三甲"],
+      ["中南大学湘雅二医院", "湖南", "长沙市", "三甲"],
+      ["山东大学第二医院", "山东", "济南市", "三甲"],
+      ["浙江大学医学院附属第一医院", "浙江", "杭州市", "三甲"],
+      ["解放军联勤保障部队第903医院", "浙江", "杭州市", "三甲"],
+      ["武汉市第三医院", "湖北", "武汉市", "三甲"],
+      ["南方医科大学南方医院", "广东", "广州市", "三甲"],
+      ["广东省第二人民医院", "广东", "广州市", "三甲"],
+      ["中山大学附属第七医院", "广东", "深圳市", "三甲"],
+      ["广西医科大学附属第一医院", "广西", "南宁市", "三甲"],
+      ["郑州市中心医院", "河南", "郑州市", "三甲"],
+      ["郑州大学第三附属医院", "河南", "郑州市", "三甲"],
+      ["河南省中医院北院区", "河南", "郑州市", "三甲"],
+      ["开封市中医院", "河南", "开封市", "三甲"],
+      ["新乡第一附属医院", "河南", "新乡市", "三甲"],
+      ["阜外华中心血管病医院", "河南", "郑州市", "三甲"],
+      ["焦作市妇幼保健院", "河南", "焦作市", "三甲"],
+      ["河南省儿童医院", "河南", "郑州市", "三甲"],
+      ["天津市第四中心医院", "天津", "天津市", "三甲"],
+      ["济南市第四人民医院", "山东", "济南市", "三甲"],
+      ["河北医科大学第四医院", "河北", "石家庄市", "三甲"],
+      ["河北医科大学第二医院", "河北", "石家庄市", "三甲"],
+      ["陕西省西安中医脑病医院", "陕西", "西安市", "三甲"],
+      ["山东第一医科大学第一附属医院", "山东", "济南市", "三甲"],
+      ["福建莆田医学院附属医院", "福建", "莆田市", "三甲"]
+    ];
+
+    const cases = [
+      ...originalCases,
+      ...detailedCases.map((item, index) => ({
+        id: originalCases.length + index + 1,
+        name: item.name,
+        type: "standard",
+        province: "浙江",
+        city: item.city,
+        industry: `医疗健康 / ${item.hospitalType}`,
+        product: item.product,
+        scaleNumber: item.scaleNumber,
+        scale: item.scale,
+        scaleDisplay: approximateScale(item.scaleNumber, item.scale),
+        fame: item.hospitalType.includes("三甲") ? "头部客户" : "区域标杆",
+        imageReady: true,
+        summary: item.projectBackground,
+        projectBackground: item.projectBackground,
+        requirements: item.requirements,
+        solution: item.solution,
+        imagePath: item.imagePath,
+        value: item.value,
+        tags: ["浙江医疗案例集", item.hospitalType, item.product.split("、")[0], "标准案例"],
+        source: "浙江医疗案例集V2.0",
+        updatedAt: "2026-06-04"
+      })),
+      ...landingCases.map((item, index) => ({
+        id: originalCases.length + detailedCases.length + index + 1,
+        name: item[0],
+        type: "nonstandard",
+        province: item[1],
+        city: item[2],
+        industry: `医疗健康 / ${item[3]}医院`,
+        product: "医疗行业网络与物联网方案",
+        scaleNumber: item[3] === "三甲" ? 300 : 100,
+        scale: item[3],
+        scaleDisplay: item[3] === "三甲" ? "300+" : "100+",
+        fame: item[3] === "三甲" ? "头部客户" : "区域标杆",
+        imageReady: false,
+        summary: `《浙江医疗案例集V2.0》落地案例名单收录客户，PDF 中仅提供客户名称和医院类型。`,
+        value: "仅作为基础客户线索展示，缺少项目背景、需求分析、解决方案和方案价值等标准案例内容。",
+        tags: ["非标准", "落地名单", item[3], "医疗健康"],
+        source: "浙江医疗案例集V2.0落地案例名单",
+        updatedAt: "2026-06-04"
+      }))
+    ];
+
+    const list = document.querySelector("#caseList");
+    const pagination = document.querySelector("#pagination");
+    const resultMeta = document.querySelector("#resultMeta");
+    const drawerMask = document.querySelector("#drawerMask");
+    const drawerTitle = document.querySelector("#drawerTitle");
+    const drawerSubtitle = document.querySelector("#drawerSubtitle");
+    const drawerBody = document.querySelector("#drawerBody");
+    const closeDrawer = document.querySelector("#closeDrawer");
+    const previewMask = document.querySelector("#previewMask");
+    const previewContent = document.querySelector("#previewContent");
+    const closePreview = document.querySelector("#closePreview");
+    const sharePreview = document.querySelector("#sharePreview");
+    let currentDrawerCase = null;
+
+    function treeNode(node, group, root) {
+      if (typeof node === "string") {
+        return `<li class="tree-node">
+          <div class="tree-item">
+            <span class="tree-spacer"></span>
+            <label class="check-line"><input type="checkbox" data-filter-group="${group}" value="${node}"><span>${node}</span></label>
+          </div>
+        </li>`;
+      }
+      return `<li class="tree-node ${root ? "" : "collapsed"}">
+        <div class="tree-item">
+          <button class="tree-toggle" type="button" data-tree-toggle aria-label="展开或收起"></button>
+          <label class="check-line"><input type="checkbox" data-filter-group="${group}" value="${node.label}"><span>${node.label}</span></label>
+        </div>
+        <ul>${node.children.map(child => treeNode(child, group, false)).join("")}</ul>
+      </li>`;
+    }
+
+    function renderTree(nodes, target, group) {
+      target.innerHTML = `<ul class="tree-list">${nodes.map(node => treeNode(node, group, true)).join("")}</ul>`;
+    }
+
+    function areaTreeNode(province, cities) {
+      return `<li class="tree-node collapsed">
+        <div class="tree-item">
+          <button class="tree-toggle" type="button" data-tree-toggle aria-label="展开或收起"></button>
+          <label class="check-line"><input type="checkbox" data-filter-group="provinces" value="${province}"><span>${province}</span></label>
+        </div>
+        <ul>${cities.map(city => `<li class="tree-node">
+          <div class="tree-item">
+            <span class="tree-spacer"></span>
+            <label class="check-line"><input type="checkbox" data-filter-group="cities" value="${city}" data-province="${province}"><span>${city}</span></label>
+          </div>
+        </li>`).join("")}</ul>
+      </li>`;
+    }
+
+    function renderOptions(options, target, group) {
+      target.innerHTML = `<ul class="tree-list">${options.map(option => `<li class="tree-node">
+        <div class="tree-item">
+          <span class="tree-spacer"></span>
+          <label class="check-line"><input type="checkbox" data-filter-group="${group}" value="${option}"><span>${option}</span></label>
+        </div>
+      </li>`).join("")}</ul>`;
+    }
+
+    function initFilters() {
+      document.querySelector("#areaTree").innerHTML = `<ul class="tree-list">${Object.entries(provinceCities).map(([province, cities]) => areaTreeNode(province, cities)).join("")}</ul>`;
+      renderTree(industryTreeData, document.querySelector("#industryTree"), "industry");
+      renderTree(productTreeData, document.querySelector("#productTree"), "product");
+      renderOptions(scaleOptions, document.querySelector("#scaleMenu"), "scale");
+      renderOptions(fameOptions, document.querySelector("#fameMenu"), "fame");
+
+      document.querySelectorAll("[data-multi-trigger]").forEach(trigger => {
+        trigger.addEventListener("click", event => {
+          event.stopPropagation();
+          const menu = trigger.nextElementSibling;
+          document.querySelectorAll(".tree-menu").forEach(item => {
+            if (item !== menu) item.classList.remove("open");
+          });
+          menu.classList.toggle("open");
+        });
+      });
+      document.addEventListener("click", event => {
+        const toggle = event.target.closest("[data-tree-toggle]");
+        if (toggle) {
+          toggle.closest(".tree-node").classList.toggle("collapsed");
+          return;
+        }
+        if (!event.target.closest(".tree-field")) {
+          document.querySelectorAll(".tree-menu").forEach(menu => menu.classList.remove("open"));
+        }
+      });
+      document.addEventListener("change", event => {
+        const checkbox = event.target.closest("[data-filter-group]");
+        if (!checkbox) return;
+        syncFilterState(checkbox);
+        currentPage = 1;
+        render();
+      });
+    }
+
+    function syncFilterState(checkbox) {
+      const group = checkbox.dataset.filterGroup;
+      if (!selectedFilters[group]) return;
+      if (checkbox.checked) selectedFilters[group].add(checkbox.value);
+      else selectedFilters[group].delete(checkbox.value);
+      updateFilterLabels();
+    }
+
+    function labelFromValues(values, fallback) {
+      if (!values.length) return fallback;
+      if (values.length <= 2) return values.join("、");
+      return `${values.slice(0, 2).join("、")}等${values.length}项`;
+    }
+
+    function updateFilterLabels() {
+      const areaValues = [...selectedFilters.provinces, ...selectedFilters.cities];
+      document.querySelector('[data-multi-trigger="area"]').textContent = labelFromValues(areaValues, filterDefaults.area);
+      document.querySelector('[data-multi-trigger="industry"]').textContent = labelFromValues([...selectedFilters.industry], filterDefaults.industry);
+      document.querySelector('[data-multi-trigger="product"]').textContent = labelFromValues([...selectedFilters.product], filterDefaults.product);
+      document.querySelector('[data-multi-trigger="scale"]').textContent = labelFromValues([...selectedFilters.scale], filterDefaults.scale);
+      document.querySelector('[data-multi-trigger="fame"]').textContent = labelFromValues([...selectedFilters.fame], filterDefaults.fame);
+    }
+
+    function clearFilterSelections() {
+      Object.values(selectedFilters).forEach(values => values.clear());
+      document.querySelectorAll("[data-filter-group]").forEach(checkbox => {
+        checkbox.checked = false;
+      });
+      updateFilterLabels();
+    }
+
+    function normalizeQuery(value) {
+      return value
+        .replace(/[？?]/g, "")
+        .replace(/公司/g, "")
+        .replace(/有哪些/g, "")
+        .replace(/有无/g, "")
+        .replace(/案例/g, "")
+        .replace(/以上/g, "")
+        .trim();
+    }
+
+    function filteredCases(options = {}) {
+      const includeTypeFilter = options.includeTypeFilter !== false;
+      const query = queryActive ? normalizeQuery(document.querySelector("#query").value) : "";
+      return cases.filter(item => {
+        const areaMatch =
+          (!selectedFilters.provinces.size && !selectedFilters.cities.size) ||
+          selectedFilters.provinces.has(item.province) ||
+          selectedFilters.cities.has(item.city);
+        const scaleMatch =
+          !selectedFilters.scale.size ||
+          (selectedFilters.scale.has("100个以下") && item.scaleNumber < 100) ||
+          (selectedFilters.scale.has("100-500个") && item.scaleNumber >= 100 && item.scaleNumber <= 500) ||
+          (selectedFilters.scale.has("500-1000个") && item.scaleNumber > 500 && item.scaleNumber <= 1000) ||
+          (selectedFilters.scale.has("1000个以上") && item.scaleNumber > 1000);
+        const queryText = [item.name, item.province, item.city, item.industry, item.product, item.scale, item.fame, item.tags.join(" "), item.type === "nonstandard" ? "非标准线索" : "标准案例"].join(" ");
+        const queryMatch = !query || queryText.includes(query) || (query.includes("1000") && item.scaleNumber > 1000);
+        return areaMatch &&
+          treeFilterMatch(selectedFilters.industry, industryMatchMap, item.industry) &&
+          treeFilterMatch(selectedFilters.product, productMatchMap, item.product) &&
+          (!selectedFilters.fame.size || selectedFilters.fame.has(item.fame)) &&
+          scaleMatch &&
+          queryMatch &&
+          (!includeTypeFilter || activeTypeFilter === "all" || item.type === activeTypeFilter);
+      });
+    }
+
+    function treeFilterMatch(selectedValues, matchMap, targetValue) {
+      if (!selectedValues.size) return true;
+      return [...selectedValues].some(value =>
+        (matchMap.get(value) || [value]).some(matchValue => targetValue.includes(matchValue))
+      );
+    }
+
+    function sortCases(items) {
+      const sort = document.querySelector("#sort").value;
+      if (sort === "规模从高到低") return [...items].sort((a, b) => b.scaleNumber - a.scaleNumber);
+      if (sort === "最新更新时间") return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      return [...items].sort((a, b) => {
+        const typeRank = (a.type === "nonstandard") - (b.type === "nonstandard");
+        if (typeRank !== 0) return typeRank;
+        const fameRank = (fameOrder[a.fame] ?? 9) - (fameOrder[b.fame] ?? 9);
+        if (fameRank !== 0) return fameRank;
+        return b.scaleNumber - a.scaleNumber;
+      });
+    }
+
+    function badge(item) {
+      return item.type === "standard"
+        ? '<span class="type-badge">标准案例</span>'
+        : '<span class="type-badge simple">非标准案例</span>';
+    }
+
+    function renderList(items) {
+      if (!items.length) {
+        list.innerHTML = `<div class="empty-visual">暂无匹配案例，请调整筛选条件。</div>`;
+        return;
+      }
+      const startRank = (currentPage - 1) * pageSize;
+      list.innerHTML = items.map((item, index) => {
+        const tag = item.type === "standard" ? "button" : "article";
+        const attributes = item.type === "standard" ? `type="button" data-id="${item.id}"` : `aria-disabled="true"`;
+        return `
+        <${tag} class="case-card" ${attributes}>
+          <span class="rank">${startRank + index + 1}</span>
+          <span class="case-main">
+            <span class="case-title-row">
+              ${badge(item)}
+              <h3>${item.name}</h3>
+              <span class="case-meta">
+                <span>${item.province} / ${item.city}</span>
+                <span>${item.industry}</span>
+                <span>${displayScale(item)}</span>
+                <span>${item.fame}</span>
+              </span>
+            </span>
+            <p class="case-desc">${item.summary}</p>
+          </span>
+        </${tag}>
+      `;
+      }).join("");
+    }
+
+    function renderPagination(total) {
+      const pageCount = Math.max(1, Math.ceil(total / pageSize));
+      currentPage = Math.min(currentPage, pageCount);
+      const buttons = Array.from({ length: pageCount }, (_, index) => index + 1).map(page =>
+        `<button class="page-button ${page === currentPage ? "active" : ""}" type="button" data-page="${page}">${page}</button>`
+      ).join("");
+      pagination.innerHTML = `
+        <span class="page-info">共 ${total} 条 / ${pageCount} 页</span>
+        <button class="page-button" type="button" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>上一页</button>
+        ${buttons}
+        <button class="page-button" type="button" data-page="${currentPage + 1}" ${currentPage === pageCount ? "disabled" : ""}>下一页</button>
+        <span class="page-jump">
+          前往第 <input type="number" min="1" max="${pageCount}" value="${currentPage}" data-page-jump-input> 页
+          <button class="page-button" type="button" data-page-jump="${pageCount}">确定</button>
+        </span>
+      `;
+    }
+
+    function renderMetrics(items) {
+      document.querySelectorAll("[data-type-filter]").forEach(button => {
+        button.classList.toggle("active", button.dataset.typeFilter === activeTypeFilter);
+      });
+    }
+
+    function render() {
+      const items = sortCases(filteredCases());
+      const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+      currentPage = Math.min(currentPage, pageCount);
+      const pageItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+      renderList(pageItems);
+      renderPagination(items.length);
+      renderMetrics();
+      const typeLabel = activeTypeFilter === "standard" ? "标准案例" : "非标准案例";
+      const actionText = activeTypeFilter === "standard" ? "点击卡片查看详情。" : "仅展示信息，无详情入口。";
+      resultMeta.textContent = `当前${typeLabel}匹配 ${items.length} 条，每页 10 条，当前第 ${currentPage} 页，${actionText}`;
+    }
+
+    function standardDetail(item) {
+      return `
+        <div class="hero-card">
+          <h3>${item.name}</h3>
+          <p>${item.industry} · ${displayScale(item)} · ${item.product}</p>
+        </div>
+        <div class="section">
+          <h3>项目背景</h3>
+          <div class="info-grid">
+            <div class="info"><span>客户区域</span><strong>${item.province} / ${item.city}</strong></div>
+            <div class="info"><span>知名度</span><strong>${item.fame}</strong></div>
+            <div class="info"><span>使用产品</span><strong>${item.product}</strong></div>
+            <div class="info"><span>项目规模</span><strong>${displayScale(item)}</strong></div>
+          </div>
+          <p class="case-desc section-note">${item.summary}</p>
+        </div>
+        <div class="section">
+          <h3>需求分析</h3>
+          <p class="case-desc">${item.requirements || "客户需要支撑多点位接入、统一策略管理和稳定运维，同时兼顾终端体验、安全准入与后续扩展。"}</p>
+        </div>
+        <div class="section">
+          <h3>解决方案</h3>
+          <div class="solution-block">
+            ${item.imagePath
+              ? `<div class="solution-image has-image"><img src="${item.imagePath}" alt="${item.name}解决方案页面"></div>`
+              : `<div class="solution-image"><strong>方案拓扑示意</strong><span>${item.product}<br>${displayScale(item)}</span></div>`}
+            <div class="solution-copy">
+              <p>${item.solution || `围绕${item.product}构建统一接入与集中管理方案，按院区、楼宇或病区分层部署。`}</p>
+              <p>该部分在标准案例中可承载 PDF 中的方案拓扑图、网络架构图或产品部署示意。</p>
+            </div>
+          </div>
+        </div>
+        <div class="section"><h3>方案价值</h3><blockquote class="quote">${item.value}</blockquote></div>
+        <div class="drawer-actions">
+          <button class="plain-button" type="button">查看原始资料</button>
+          <button class="primary-button" type="button" data-share-case>分享</button>
+        </div>
+      `;
+    }
+
+    function nonstandardDetail(item) {
+      return `
+        <div class="section">
+          <h3>基础信息</h3>
+          <div class="form-grid">
+            <div class="form-field"><label>客户名称</label><input readonly value="${item.name}"></div>
+            <div class="form-field"><label>客户区域</label><input readonly value="${item.province} / ${item.city}"></div>
+            <div class="form-field"><label>行业</label><input readonly value="${item.industry}"></div>
+            <div class="form-field"><label>产品</label><input readonly value="${item.product}"></div>
+            <div class="form-field"><label>规模</label><input readonly value="${displayScale(item)}"></div>
+            <div class="form-field"><label>来源</label><input readonly value="${item.source || "线索池"}"></div>
+            <div class="form-field"><label>更新时间</label><input readonly value="${item.updatedAt}"></div>
+            <div class="form-field full"><label>线索描述</label><textarea readonly>${item.summary}</textarea></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function previewDetail(item) {
+      return `
+        <div class="preview-hero">
+          <h1>${item.name}</h1>
+          <p>${item.province} / ${item.city} · ${item.industry} · ${displayScale(item)}</p>
+        </div>
+        <div class="preview-meta">
+          <span>客户区域：${item.province} / ${item.city}</span>
+          <span>客户类型：${item.fame}</span>
+          <span>使用产品：${item.product}</span>
+          <span>项目规模：${displayScale(item)}</span>
+        </div>
+        <section class="preview-section">
+          <h2>项目背景</h2>
+          <p>${item.projectBackground || item.summary}</p>
+        </section>
+        <section class="preview-section">
+          <h2>需求分析</h2>
+          <p>${item.requirements || "客户需要支撑多点位接入、统一策略管理和稳定运维，同时兼顾终端体验、安全准入与后续扩展。"}</p>
+        </section>
+        <section class="preview-section">
+          <h2>解决方案</h2>
+          <p>${item.solution || `围绕${item.product}构建统一接入与集中管理方案，按院区、楼宇或病区分层部署。`}</p>
+          ${item.imagePath ? `<div class="preview-image"><img src="${item.imagePath}" alt="${item.name}解决方案页面"></div>` : ""}
+        </section>
+        <section class="preview-section preview-value">
+          <h2>方案价值</h2>
+          <p>${item.value}</p>
+        </section>
+        <div class="preview-footer">来源：${item.source || "AI案例搜索工作台"} · 生成时间：2026-06-04</div>
+      `;
+    }
+
+    function openPreview(item) {
+      if (!item || item.type !== "standard") return;
+      previewContent.innerHTML = previewDetail(item);
+      previewMask.classList.add("open");
+      previewMask.setAttribute("aria-hidden", "false");
+    }
+
+    function hidePreview() {
+      previewMask.classList.remove("open");
+      previewMask.setAttribute("aria-hidden", "true");
+    }
+
+    function waitForImage(img) {
+      if (img.complete && img.naturalWidth) return Promise.resolve();
+      return new Promise(resolve => {
+        img.onload = resolve;
+        img.onerror = resolve;
+      });
+    }
+
+    function imageToDataUrl(img) {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const context = canvas.getContext("2d");
+        context.drawImage(img, 0, 0);
+        return canvas.toDataURL("image/jpeg", 0.9);
+      } catch (error) {
+        return img.src;
+      }
+    }
+
+    async function renderPreviewToCanvas() {
+      await Promise.all(Array.from(previewContent.querySelectorAll("img")).map(waitForImage));
+      const width = Math.ceil(previewContent.scrollWidth);
+      const height = Math.ceil(previewContent.scrollHeight);
+      const clone = previewContent.cloneNode(true);
+      const sourceImages = Array.from(previewContent.querySelectorAll("img"));
+      Array.from(clone.querySelectorAll("img")).forEach((img, index) => {
+        img.src = imageToDataUrl(sourceImages[index]);
+      });
+
+      const styleText = Array.from(document.querySelectorAll("style")).map(style => style.textContent).join("\n");
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+          <foreignObject width="100%" height="100%">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;background:#fff;">
+              <style>${styleText}</style>
+              ${clone.outerHTML}
+            </div>
+          </foreignObject>
+        </svg>
+      `;
+
+      const image = new Image();
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
+        image.src = url;
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image, 0, 0);
+      URL.revokeObjectURL(url);
+      return canvas;
+    }
+
+    function asciiBytes(text) {
+      return new TextEncoder().encode(text);
+    }
+
+    function binaryStringToBytes(text) {
+      const bytes = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i += 1) bytes[i] = text.charCodeAt(i);
+      return bytes;
+    }
+
+    function concatBytes(parts) {
+      const total = parts.reduce((sum, part) => sum + part.length, 0);
+      const merged = new Uint8Array(total);
+      let offset = 0;
+      parts.forEach(part => {
+        merged.set(part, offset);
+        offset += part.length;
+      });
+      return merged;
+    }
+
+    function createImagePdfBlob(jpegDataUrl, imageWidth, imageHeight) {
+      const jpegBytes = binaryStringToBytes(atob(jpegDataUrl.split(",")[1]));
+      const pageWidth = 595.28;
+      const pageHeight = pageWidth * imageHeight / imageWidth;
+      const objects = [];
+      objects.push(asciiBytes("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"));
+      objects.push(asciiBytes("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"));
+      objects.push(asciiBytes(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth.toFixed(2)} ${pageHeight.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`));
+      objects.push(concatBytes([
+        asciiBytes(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imageWidth} /Height ${imageHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`),
+        jpegBytes,
+        asciiBytes("\nendstream\nendobj\n")
+      ]));
+      const content = `q\n${pageWidth.toFixed(2)} 0 0 ${pageHeight.toFixed(2)} 0 0 cm\n/Im0 Do\nQ\n`;
+      objects.push(asciiBytes(`5 0 obj\n<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`));
+
+      const header = asciiBytes("%PDF-1.4\n");
+      let offset = header.length;
+      const offsets = [0];
+      objects.forEach(object => {
+        offsets.push(offset);
+        offset += object.length;
+      });
+      const xrefOffset = offset;
+      const xref = [
+        "xref",
+        `0 ${objects.length + 1}`,
+        "0000000000 65535 f ",
+        ...offsets.slice(1).map(value => `${String(value).padStart(10, "0")} 00000 n `),
+        "trailer",
+        `<< /Size ${objects.length + 1} /Root 1 0 R >>`,
+        "startxref",
+        String(xrefOffset),
+        "%%EOF"
+      ].join("\n");
+
+      return new Blob([header, ...objects, asciiBytes(xref)], { type: "application/pdf" });
+    }
+
+    function drawRoundedRect(context, x, y, width, height, radius) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.lineTo(x + width - radius, y);
+      context.quadraticCurveTo(x + width, y, x + width, y + radius);
+      context.lineTo(x + width, y + height - radius);
+      context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      context.lineTo(x + radius, y + height);
+      context.quadraticCurveTo(x, y + height, x, y + height - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+    }
+
+    function wrapCanvasText(context, text, maxWidth) {
+      const lines = [];
+      let current = "";
+      String(text || "").split("").forEach(char => {
+        const next = current + char;
+        if (context.measureText(next).width > maxWidth && current) {
+          lines.push(current);
+          current = char;
+        } else {
+          current = next;
+        }
+      });
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    function drawWrappedText(context, text, x, y, maxWidth, lineHeight) {
+      const lines = wrapCanvasText(context, text, maxWidth);
+      lines.forEach((line, index) => context.fillText(line, x, y + index * lineHeight));
+      return y + lines.length * lineHeight;
+    }
+
+    function loadCanvasImage(src) {
+      return new Promise(resolve => {
+        if (!src) {
+          resolve(null);
+          return;
+        }
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => resolve(null);
+        image.src = src;
+      });
+    }
+
+    async function renderCaseCanvas(item, includeImage = true) {
+      const width = 1200;
+      const margin = 64;
+      const contentWidth = width - margin * 2;
+      const image = includeImage ? await loadCanvasImage(item.imagePath) : null;
+      const measure = document.createElement("canvas").getContext("2d");
+      measure.font = "30px Microsoft YaHei, Arial";
+
+      const sections = [
+        ["项目背景", item.projectBackground || item.summary],
+        ["需求分析", item.requirements || "客户需要支撑多点位接入、统一策略管理和稳定运维，同时兼顾终端体验、安全准入与后续扩展。"],
+        ["解决方案", item.solution || `围绕${item.product}构建统一接入与集中管理方案，按院区、楼宇或病区分层部署。`],
+        ["方案价值", item.value]
+      ];
+
+      let estimatedHeight = 360;
+      sections.forEach(section => {
+        measure.font = "30px Microsoft YaHei, Arial";
+        estimatedHeight += 72;
+        measure.font = "24px Microsoft YaHei, Arial";
+        estimatedHeight += wrapCanvasText(measure, section[1], contentWidth - 48).length * 40 + 34;
+      });
+      if (image) estimatedHeight += 420;
+      estimatedHeight += 90;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = Math.max(estimatedHeight, 1400);
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      const gradient = context.createLinearGradient(margin, 40, width - margin, 250);
+      gradient.addColorStop(0, "#145ab5");
+      gradient.addColorStop(1, "#35b9c7");
+      context.fillStyle = gradient;
+      drawRoundedRect(context, margin, 46, contentWidth, 250, 16);
+      context.fill();
+      context.fillStyle = "rgba(255,255,255,.14)";
+      context.font = "bold 76px Arial";
+      context.fillText("AI CASE", width - 390, 245);
+      context.fillStyle = "#ffffff";
+      context.font = "bold 46px Microsoft YaHei, Arial";
+      context.fillText(item.name, margin + 36, 132);
+      context.font = "24px Microsoft YaHei, Arial";
+      drawWrappedText(context, `${item.province} / ${item.city} · ${item.industry} · ${displayScale(item)}`, margin + 36, 180, contentWidth - 72, 34);
+
+      let y = 330;
+      const meta = [`客户区域：${item.province} / ${item.city}`, `客户类型：${item.fame}`, `使用产品：${item.product}`, `项目规模：${displayScale(item)}`];
+      context.font = "22px Microsoft YaHei, Arial";
+      let tagX = margin;
+      meta.forEach(tag => {
+        const tagWidth = Math.min(context.measureText(tag).width + 28, contentWidth);
+        if (tagX + tagWidth > width - margin) {
+          tagX = margin;
+          y += 42;
+        }
+        context.fillStyle = "#eaf6ff";
+        drawRoundedRect(context, tagX, y, tagWidth, 34, 6);
+        context.fill();
+        context.strokeStyle = "#cce6fb";
+        context.stroke();
+        context.fillStyle = "#1d5e8f";
+        context.fillText(tag, tagX + 14, y + 24);
+        tagX += tagWidth + 10;
+      });
+      y += 70;
+
+      sections.forEach(section => {
+        context.fillStyle = section[0] === "方案价值" ? "#f3fff9" : "#fbfdff";
+        drawRoundedRect(context, margin, y, contentWidth, 78, 10);
+        context.fill();
+        context.strokeStyle = section[0] === "方案价值" ? "#b9e5d4" : "#e0eaf5";
+        context.stroke();
+        context.fillStyle = section[0] === "方案价值" ? "#36b37e" : "#2f8cff";
+        drawRoundedRect(context, margin + 22, y + 24, 8, 28, 6);
+        context.fill();
+        context.fillStyle = "#09234a";
+        context.font = "bold 30px Microsoft YaHei, Arial";
+        context.fillText(section[0], margin + 44, y + 52);
+        y += 98;
+
+        context.fillStyle = "#304255";
+        context.font = "24px Microsoft YaHei, Arial";
+        y = drawWrappedText(context, section[1], margin + 24, y, contentWidth - 48, 40) + 26;
+
+        if (section[0] === "解决方案" && image) {
+          const boxHeight = 380;
+          context.fillStyle = "#ffffff";
+          drawRoundedRect(context, margin + 24, y, contentWidth - 48, boxHeight, 10);
+          context.fill();
+          context.strokeStyle = "#dbe7f5";
+          context.stroke();
+          const imgMaxWidth = contentWidth - 72;
+          const imgMaxHeight = boxHeight - 28;
+          const ratio = Math.min(imgMaxWidth / image.naturalWidth, imgMaxHeight / image.naturalHeight);
+          const imgWidth = image.naturalWidth * ratio;
+          const imgHeight = image.naturalHeight * ratio;
+          context.drawImage(image, margin + 36 + (imgMaxWidth - imgWidth) / 2, y + 14, imgWidth, imgHeight);
+          y += boxHeight + 24;
+        }
+      });
+
+      context.strokeStyle = "#e5edf6";
+      context.beginPath();
+      context.moveTo(margin, y + 12);
+      context.lineTo(width - margin, y + 12);
+      context.stroke();
+      context.fillStyle = "#697d93";
+      context.font = "18px Microsoft YaHei, Arial";
+      context.textAlign = "right";
+      context.fillText(`来源：${item.source || "AI案例搜索工作台"} · 生成时间：2026-06-04`, width - margin, y + 46);
+      context.textAlign = "left";
+      return canvas;
+    }
+
+    async function downloadPreviewPdf(triggerButton = sharePreview) {
+      const originalText = triggerButton.textContent;
+      triggerButton.textContent = "生成中...";
+      triggerButton.disabled = true;
+      try {
+        let canvas = await renderCaseCanvas(currentDrawerCase, true);
+        let jpegDataUrl;
+        try {
+          jpegDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        } catch (error) {
+          canvas = await renderCaseCanvas(currentDrawerCase, false);
+          jpegDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        }
+        const blob = createImagePdfBlob(jpegDataUrl, canvas.width, canvas.height);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${currentDrawerCase?.name || "案例预览"}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        alert("PDF生成失败，请稍后重试。");
+      } finally {
+        triggerButton.textContent = originalText;
+        triggerButton.disabled = false;
+      }
+    }
+
+    function openDrawer(id) {
+      const item = cases.find(caseItem => caseItem.id === Number(id));
+      if (!item) return;
+      currentDrawerCase = item;
+      document.querySelectorAll(".case-card").forEach(card => {
+        card.classList.toggle("active", card.dataset.id === String(id));
+      });
+      drawerTitle.textContent = item.name;
+      drawerSubtitle.textContent = `${item.province} / ${item.city} · ${item.industry} · ${displayScale(item)}`;
+      drawerBody.innerHTML = item.type === "standard" ? standardDetail(item) : nonstandardDetail(item);
+      drawerMask.classList.add("open");
+      drawerMask.setAttribute("aria-hidden", "false");
+    }
+
+    function hideDrawer() {
+      drawerMask.classList.remove("open");
+      drawerMask.setAttribute("aria-hidden", "true");
+    }
+
+    initFilters();
+    render();
+
+    list.addEventListener("click", event => {
+      const card = event.target.closest(".case-card[data-id]");
+      if (card) openDrawer(card.dataset.id);
+    });
+
+    drawerBody.addEventListener("click", event => {
+      const shareButton = event.target.closest("[data-share-case]");
+      if (shareButton && currentDrawerCase?.type === "standard") {
+        downloadPreviewPdf(shareButton);
+      }
+    });
+
+    pagination.addEventListener("click", event => {
+      const jumpButton = event.target.closest("[data-page-jump]");
+      if (jumpButton) {
+        const input = pagination.querySelector("[data-page-jump-input]");
+        const maxPage = Number(jumpButton.dataset.pageJump);
+        const targetPage = Math.min(Math.max(Number(input.value) || 1, 1), maxPage);
+        currentPage = targetPage;
+        render();
+        return;
+      }
+      const button = event.target.closest("[data-page]");
+      if (!button || button.disabled) return;
+      currentPage = Number(button.dataset.page);
+      render();
+    });
+
+    pagination.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || !event.target.matches("[data-page-jump-input]")) return;
+      const maxPage = Number(pagination.querySelector("[data-page-jump]").dataset.pageJump);
+      currentPage = Math.min(Math.max(Number(event.target.value) || 1, 1), maxPage);
+      render();
+    });
+
+    document.querySelector("#sort").addEventListener("change", () => {
+      currentPage = 1;
+      render();
+    });
+
+    document.querySelector("#searchButton").addEventListener("click", () => {
+      queryActive = document.querySelector("#query").value.trim() !== "";
+      currentPage = 1;
+      render();
+    });
+
+    document.querySelectorAll("[data-quick]").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        document.querySelector("#query").value = button.dataset.quick;
+        queryActive = button.dataset.quick !== "";
+        if (button.dataset.quick === "非标准线索") {
+          activeTypeFilter = "nonstandard";
+          queryActive = false;
+        } else {
+          activeTypeFilter = "standard";
+        }
+        currentPage = 1;
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-type-filter]").forEach(button => {
+      button.addEventListener("click", () => {
+        activeTypeFilter = button.dataset.typeFilter;
+        currentPage = 1;
+        render();
+      });
+    });
+
+    document.querySelector("#query").addEventListener("focus", event => {
+      if (!queryActive && event.target.value === event.target.dataset.example) {
+        event.target.value = "";
+      }
+    });
+
+    document.querySelector("#query").addEventListener("input", () => {
+      queryActive = true;
+    });
+
+    document.querySelector("#resetButton").addEventListener("click", () => {
+      clearFilterSelections();
+      const queryInput = document.querySelector("#query");
+      queryInput.value = queryInput.dataset.example;
+      queryActive = false;
+      activeTypeFilter = "standard";
+      document.querySelectorAll(".chip").forEach(item => item.classList.remove("active"));
+      currentPage = 1;
+      render();
+    });
+
+    closeDrawer.addEventListener("click", hideDrawer);
+    closePreview.addEventListener("click", hidePreview);
+    sharePreview.addEventListener("click", downloadPreviewPdf);
+    previewMask.addEventListener("click", event => {
+      if (event.target === previewMask) hidePreview();
+    });
+    drawerMask.addEventListener("click", event => {
+      if (event.target === drawerMask) hideDrawer();
+    });
+    window.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        hidePreview();
+        hideDrawer();
+      }
+    });
+  </script>
+</body>
+</html>
