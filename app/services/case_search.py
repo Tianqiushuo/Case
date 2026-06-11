@@ -2,27 +2,23 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from sqlalchemy import select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models import NonStandardSalesCase, SalesCase
 from app.schemas.case import CaseItem, CaseSearchRequest, CaseSearchResponse, TaxonomyFiltersResponse, TreeNode
 from app.services.case_mapper import (
     decode_public_id,
-    get_city_coords,
-    haversine_km,
     map_non_standard_case,
+    map_non_standard_case_list,
     map_sales_case,
+    map_sales_case_list,
     normalize_query,
     parse_raw_json,
-    query_match,
-    region_match,
-    resolve_sort_reference,
-    scale_match,
-    text_match,
 )
-from app.services.product_affiliation import parse_product_affiliation, product_affiliation_match
+from app.services.product_affiliation import parse_product_affiliation
 from app.services.product_mapping_loader import load_product_tree_from_mapping
+from app.services.prefecture_cities import canonical_city_display
 from app.services.region_resolver import resolve_display_region
 
 SCALE_OPTIONS = ["100个以下", "100-500个", "500-1000个", "1000个以上"]
@@ -46,62 +42,188 @@ def _product_tree_from_db(db: Session) -> list[TreeNode]:
     ]
 
 
-def load_standard_cases(db: Session) -> list[CaseItem]:
-    rows = db.scalars(select(SalesCase).order_by(SalesCase.id)).all()
-    return [map_sales_case(row) for row in rows]
+def _like(col, token: str):
+    return col.ilike(f"%{token}%")
 
 
-def load_non_standard_cases(db: Session) -> list[CaseItem]:
-    rows = db.scalars(
-        select(NonStandardSalesCase).where(NonStandardSalesCase.status == "active").order_by(NonStandardSalesCase.id)
-    ).all()
-    return [map_non_standard_case(row) for row in rows]
+def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
+    clauses = []
+    if filters.provinces:
+        prov_clauses = [
+            or_(_like(SalesCase.province, p), _like(SalesCase.region, p)) for p in filters.provinces if p
+        ]
+        if prov_clauses:
+            clauses.append(or_(*prov_clauses))
+    if filters.cities:
+        city_clauses = []
+        for c in filters.cities:
+            if not c:
+                continue
+            core = canonical_city_display(c) or c
+            city_clauses.append(or_(_like(SalesCase.city, core), _like(SalesCase.city, c)))
+        if city_clauses:
+            clauses.append(or_(*city_clauses))
+    if filters.industry:
+        ind_clauses = []
+        for token in filters.industry:
+            if not token:
+                continue
+            ind_clauses.append(
+                or_(
+                    _like(SalesCase.industry_major, token),
+                    _like(SalesCase.industry_minor, token),
+                    _like(SalesCase.industry_detail, token),
+                )
+            )
+        if ind_clauses:
+            clauses.append(or_(*ind_clauses))
+    if filters.product:
+        prod_clauses = []
+        aff_text = cast(SalesCase.product_affiliation, String)
+        for token in filters.product:
+            if token:
+                prod_clauses.append(aff_text.ilike(f"%{token}%"))
+        if prod_clauses:
+            clauses.append(or_(*prod_clauses))
+    if filters.scale_min is not None:
+        clauses.append(func.coalesce(SalesCase.device_count, 0) >= filters.scale_min)
+    if filters.scale_max is not None:
+        clauses.append(func.coalesce(SalesCase.device_count, 0) <= filters.scale_max)
+    if filters.scale and filters.scale_min is None and filters.scale_max is None:
+        scale_clauses = []
+        for item in filters.scale:
+            if item == "100个以下":
+                scale_clauses.append(func.coalesce(SalesCase.device_count, 0) < 100)
+            elif item == "100-500个":
+                scale_clauses.append(func.coalesce(SalesCase.device_count, 0).between(100, 500))
+            elif item == "500-1000个":
+                scale_clauses.append(func.coalesce(SalesCase.device_count, 0).between(501, 1000))
+            elif item == "1000个以上":
+                scale_clauses.append(func.coalesce(SalesCase.device_count, 0) > 1000)
+        if scale_clauses:
+            clauses.append(or_(*scale_clauses))
+    if normalized_query:
+        q = f"%{normalized_query}%"
+        clauses.append(
+            or_(
+                SalesCase.customer_name.ilike(q),
+                SalesCase.project_scene.ilike(q),
+                SalesCase.industry_major.ilike(q),
+                SalesCase.industry_minor.ilike(q),
+                SalesCase.requirements.ilike(q),
+                SalesCase.solution.ilike(q),
+            )
+        )
+    if clauses:
+        stmt = stmt.where(*clauses)
+    return stmt
+
+
+def _apply_nonstandard_sql_filters(stmt, filters, normalized_query: str):
+    clauses = [NonStandardSalesCase.status == "active"]
+    if filters.provinces:
+        prov_clauses = [
+            or_(_like(NonStandardSalesCase.province, p), _like(NonStandardSalesCase.region, p))
+            for p in filters.provinces
+            if p
+        ]
+        if prov_clauses:
+            clauses.append(or_(*prov_clauses))
+    if filters.cities:
+        city_clauses = []
+        for c in filters.cities:
+            if not c:
+                continue
+            core = canonical_city_display(c) or c
+            city_clauses.append(or_(_like(NonStandardSalesCase.city, core), _like(NonStandardSalesCase.city, c)))
+        if city_clauses:
+            clauses.append(or_(*city_clauses))
+    if filters.industry:
+        ind_clauses = []
+        for token in filters.industry:
+            if not token:
+                continue
+            ind_clauses.append(
+                or_(
+                    _like(NonStandardSalesCase.industry_major, token),
+                    _like(NonStandardSalesCase.industry_minor, token),
+                    _like(NonStandardSalesCase.industry_detail, token),
+                )
+            )
+        if ind_clauses:
+            clauses.append(or_(*ind_clauses))
+    if filters.product:
+        prod_clauses = []
+        aff_text = cast(NonStandardSalesCase.product_affiliation, String)
+        for token in filters.product:
+            if token:
+                prod_clauses.append(aff_text.ilike(f"%{token}%"))
+        if prod_clauses:
+            clauses.append(or_(*prod_clauses))
+    if filters.scale_min is not None:
+        clauses.append(func.coalesce(NonStandardSalesCase.device_count, 0) >= filters.scale_min)
+    if filters.scale_max is not None:
+        clauses.append(func.coalesce(NonStandardSalesCase.device_count, 0) <= filters.scale_max)
+    if filters.scale and filters.scale_min is None and filters.scale_max is None:
+        scale_clauses = []
+        for item in filters.scale:
+            if item == "100个以下":
+                scale_clauses.append(func.coalesce(NonStandardSalesCase.device_count, 0) < 100)
+            elif item == "100-500个":
+                scale_clauses.append(func.coalesce(NonStandardSalesCase.device_count, 0).between(100, 500))
+            elif item == "500-1000个":
+                scale_clauses.append(func.coalesce(NonStandardSalesCase.device_count, 0).between(501, 1000))
+            elif item == "1000个以上":
+                scale_clauses.append(func.coalesce(NonStandardSalesCase.device_count, 0) > 1000)
+        if scale_clauses:
+            clauses.append(or_(*scale_clauses))
+    if normalized_query:
+        q = f"%{normalized_query}%"
+        clauses.append(
+            or_(
+                NonStandardSalesCase.customer_name.ilike(q),
+                NonStandardSalesCase.customer_query.ilike(q),
+                NonStandardSalesCase.project_scene.ilike(q),
+                NonStandardSalesCase.industry_major.ilike(q),
+                NonStandardSalesCase.industry_minor.ilike(q),
+            )
+        )
+    return stmt.where(*clauses)
 
 
 def search_cases(db: Session, payload: CaseSearchRequest) -> CaseSearchResponse:
-    if payload.type == "standard":
-        items = load_standard_cases(db)
-    else:
-        items = load_non_standard_cases(db)
-
     filters = payload.filters
     normalized = normalize_query(payload.query) if payload.query_active else ""
-
-    filtered = [
-        item
-        for item in items
-        if region_match(item.province, item.city, filters.provinces, filters.cities)
-        and text_match(item.industry, filters.industry)
-        and product_affiliation_match(item.product_affiliation, filters.product)
-        and scale_match(
-            item.scale_number,
-            filters.scale,
-            scale_min=filters.scale_min,
-            scale_max=filters.scale_max,
-        )
-        and query_match(item, normalized)
-    ]
-
-    if payload.sort == "按照规模排序":
-        filtered.sort(key=lambda item: item.scale_number, reverse=True)
-    elif payload.sort == "按照距离排序":
-        ref = resolve_sort_reference(
-            payload.sort_reference.model_dump() if payload.sort_reference else None,
-            filters.model_dump(),
-        )
-
-        def distance_key(item: CaseItem) -> tuple[float, int]:
-            coords = get_city_coords(item.city, item.province)
-            return (haversine_km(coords, ref), -item.scale_number)
-
-        filtered.sort(key=distance_key)
-
-    total = len(filtered)
     page_size = max(payload.page_size, 1)
-    page_count = max(1, (total + page_size - 1) // page_size)
-    page = min(max(payload.page, 1), page_count)
-    start = (page - 1) * page_size
-    page_items = filtered[start : start + page_size]
+
+    if payload.type == "standard":
+        base = select(SalesCase)
+        base = _apply_standard_sql_filters(base, filters, normalized)
+        if payload.sort == "按照规模排序":
+            base = base.order_by(func.coalesce(SalesCase.device_count, 0).desc(), SalesCase.id.asc())
+        else:
+            base = base.order_by(SalesCase.id.asc())
+
+        total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+        page_count = max(1, (total + page_size - 1) // page_size)
+        page = min(max(payload.page, 1), page_count)
+        offset = (page - 1) * page_size
+        rows = db.scalars(base.limit(page_size).offset(offset)).all()
+        page_items = [map_sales_case_list(row) for row in rows]
+    else:
+        base = select(NonStandardSalesCase)
+        base = _apply_nonstandard_sql_filters(base, filters, normalized)
+        if payload.sort == "按照规模排序":
+            base = base.order_by(func.coalesce(NonStandardSalesCase.device_count, 0).desc(), NonStandardSalesCase.id.asc())
+        else:
+            base = base.order_by(NonStandardSalesCase.id.asc())
+
+        total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+        page_count = max(1, (total + page_size - 1) // page_size)
+        page = min(max(payload.page, 1), page_count)
+        offset = (page - 1) * page_size
+        rows = db.scalars(base.limit(page_size).offset(offset)).all()
+        page_items = [map_non_standard_case_list(row) for row in rows]
 
     type_label = "标准案例" if payload.type == "standard" else "非标准案例"
     action_text = "点击卡片查看详情。" if payload.type == "standard" else "仅展示信息，无详情入口。"

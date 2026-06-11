@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.services.prefecture_cities import admin_city_prefix, build_city_province_key, canonical_city_display
+
 MUNICIPALITIES = frozenset({"北京市", "上海市", "天津市", "重庆市"})
 
 PROVINCE_CAPITALS: dict[str, str] = {
@@ -69,6 +71,9 @@ _CITY_PROVINCE_KEY: dict[str, str] = {
     "拉萨": "西藏",
     "海口": "海南",
 }
+_CITY_PROVINCE_KEY.update(build_city_province_key())
+
+_CUSTOMER_PREFIX_CITY = re.compile(r"^([\u4e00-\u9fff]{2,8}市)")
 
 _COLLECTION_PROVINCE_HINTS: tuple[tuple[str, str], ...] = (
     ("黑龙江", "黑龙江省"),
@@ -220,7 +225,9 @@ def _province_key(province: str) -> str:
     return p
 
 
-def city_matches_province(city: str | None, province: str | None) -> bool:
+def city_matches_province(
+    city: str | None, province: str | None, *, customer: str = ""
+) -> bool:
     if not province:
         return True
     if not city or not str(city).strip():
@@ -228,12 +235,23 @@ def city_matches_province(city: str | None, province: str | None) -> bool:
     city_text = str(city).strip()
     if province in MUNICIPALITIES:
         return city_text == province
-    prefix = city_text.rstrip("市州盟")
+    prefix = admin_city_prefix(city_text)
     pk = _province_key(province)
     capital = PROVINCE_CAPITALS.get(province, "")
-    if capital and (city_text == capital or prefix == capital.rstrip("市")):
+    if capital and (city_text == capital or prefix == admin_city_prefix(capital)):
         return True
-    for city_prefix, prov_key in _CITY_PROVINCE_KEY.items():
+
+    if customer:
+        cust = customer.strip()
+        ct = str(city).strip()
+        c = admin_city_prefix(ct)
+        if cust.startswith(ct) or cust.startswith(f"{c}市"):
+            for city_prefix, prov_key in sorted(_CITY_PROVINCE_KEY.items(), key=lambda x: len(x[0]), reverse=True):
+                if prefix.startswith(city_prefix) and prov_key in province:
+                    return True
+            return True
+
+    for city_prefix, prov_key in sorted(_CITY_PROVINCE_KEY.items(), key=lambda x: len(x[0]), reverse=True):
         if prefix.startswith(city_prefix) and prov_key in province:
             return True
     if len(prefix) >= 2 and pk.startswith(prefix[:2]):
@@ -251,8 +269,10 @@ def _province_from_collection(source_collection: str | None) -> str | None:
     return None
 
 
-def _coerce_city(province: str, city: str | None, source_collection: str | None) -> str:
-    if city and city_matches_province(city, province):
+def _coerce_city(
+    province: str, city: str | None, source_collection: str | None, *, customer: str = ""
+) -> str:
+    if city and city_matches_province(city, province, customer=customer):
         return city.strip()
     from_collection = _province_from_collection(source_collection)
     if from_collection == province:
@@ -273,16 +293,28 @@ def resolve_display_region(
     仅用案例所在地 province/city，district 不参与展示。
     """
     raw = raw or {}
+    customer = (raw.get("customer_name") or "").strip()
     raw_province = (province or raw.get("province") or "").strip()
     raw_city = (city or raw.get("city") or "").strip()
     cleaned_province, cleaned_city = _sanitize_polluted_location(raw_province, raw_city)
     province_full = _normalize_province_name(cleaned_province)
     if not province_full:
         province_full = _normalize_province_name(_province_from_collection(source_collection or raw.get("source_collection")))
+    prefix_match = _CUSTOMER_PREFIX_CITY.match(customer)
+    prefix_city = prefix_match.group(1) if prefix_match else None
     city_value = cleaned_city or raw_city
     if province_full:
-        city_value = _coerce_city(province_full, city_value, source_collection or raw.get("source_collection"))
+        city_value = canonical_city_display(city_value, province_full) or city_value
+    if province_full and prefix_city and city_matches_province(prefix_city, province_full, customer=customer):
+        city_value = prefix_city
+    elif province_full:
+        city_value = _coerce_city(
+            province_full,
+            city_value,
+            source_collection or raw.get("source_collection"),
+            customer=customer,
+        )
     province_display = strip_admin_suffix(province_full) or province_full or ""
-    city_display = city_value or ""
+    city_display = canonical_city_display(city_value, province_full) or city_value or ""
     region_display = f"{province_display} / {city_display}" if province_display and city_display else province_display or city_display
     return province_display, city_display, region_display

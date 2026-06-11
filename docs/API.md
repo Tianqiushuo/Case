@@ -28,8 +28,7 @@
 | 字段 | 说明 |
 |------|------|
 | `type` | `standard` / `nonstandard`，对应 Tab |
-| `sort` | `按照规模排序` / `按照距离排序` |
-| `sort_reference` | 距离排序参考点；不传则按已选城市→省份→深圳 |
+| `sort` | `综合排序` / `按照规模排序` |
 
 **响应**：`items[]`、`total`、`page`、`page_count`、`meta.resultMeta`
 

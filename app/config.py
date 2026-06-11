@@ -12,9 +12,15 @@ class Settings(BaseSettings):
 
     api_host: str = "0.0.0.0"
     api_port: int = 8000
-    cors_origins: str = "http://localhost:5173,http://localhost:5174"
+    cors_origins: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
 
     non_standard_id_offset: int = 1_000_000
+
+    oss_upload_url: str = "http://itgw.sangfor.com/platform/minio/oss/upload"
+    oss_bucket_name: str = "sundray-portal"
+    oss_folder_prefix: str = "agent/case_pdf"
+    oss_internal_host: str = "itminio.sangfor.com"
+    oss_public_base: str = "https://itminio.atrust.sangfor.com"
 
     @property
     def database_url(self) -> str:

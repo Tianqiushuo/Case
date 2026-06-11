@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 
 CaseType = Literal["standard", "nonstandard"]
-SortOption = Literal["按照规模排序", "按照距离排序"]
+SortOption = Literal["综合排序", "按照规模排序"]
 
 
 class SortReference(BaseModel):
@@ -29,7 +29,7 @@ class CaseSearchRequest(BaseModel):
     query_active: bool = False
     type: CaseType = "standard"
     filters: SearchFilters = Field(default_factory=SearchFilters)
-    sort: SortOption = "按照规模排序"
+    sort: SortOption = "综合排序"
     page: int = 1
     page_size: int = 10
     sort_reference: SortReference | None = None

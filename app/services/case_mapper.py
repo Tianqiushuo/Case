@@ -6,6 +6,16 @@ import re
 from typing import Any
 
 from app.config import settings
+from app.services.case_content import (
+    extract_project_background,
+    is_foreign_customer_content,
+    normalize_display_markdown,
+    resolve_case_content,
+    resolve_effect_value,
+    sanitize_customer_display_name,
+    sanitize_list_summary,
+    strip_case_intro_pollution,
+)
 from app.services.product_affiliation import parse_product_affiliation
 from app.services.region_resolver import resolve_display_region
 from app.db.models import NonStandardSalesCase, SalesCase
@@ -251,13 +261,131 @@ def format_datetime(value: Any) -> str:
     return text[:10] if len(text) >= 10 else text
 
 
+def map_sales_case_list(row: SalesCase) -> CaseItem:
+    """列表/搜索轻量映射，不做全文清洗。"""
+    raw = parse_raw_json(row.raw_json)
+    scale_number = row.device_count or int(raw.get("device_count") or 0)
+    industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
+    product = extract_product(raw)
+    display_name = sanitize_customer_display_name(row.customer_name)
+    raw_summary = row.project_scene or raw.get("project_scene") or ""
+    if is_foreign_customer_content(raw_summary, display_name):
+        raw_summary = ""
+    summary = sanitize_list_summary(raw_summary, display_name)
+    province, city, region = resolve_display_region(
+        province=row.province,
+        city=row.city,
+        district=row.district,
+        source_collection=row.source_collection,
+        raw=raw,
+    )
+    fame = extract_fame(raw, row.industry_prestige)
+    scale_display = approximate_scale(scale_number, str(scale_number))
+    return CaseItem(
+        id=public_id("standard", row.id),
+        name=display_name or row.customer_name,
+        type="standard",
+        province=province,
+        city=city,
+        region=region,
+        industry=industry,
+        product=product,
+        scale_number=scale_number,
+        scale=f"{scale_number}台" if scale_number else "未标注",
+        scale_display=scale_display,
+        fame=fame,
+        image_ready=bool(row.attachment_key),
+        summary=summary,
+        value="",
+        tags=extract_tags(raw, "standard", industry),
+        source=row.source_collection or "案例库",
+        updated_at=format_datetime(row.updated_at),
+        project_background=None,
+        requirements=None,
+        solution=None,
+        image_path=None,
+        product_affiliation=parse_product_affiliation(row.product_affiliation),
+    )
+
+
+def map_non_standard_case_list(row: NonStandardSalesCase) -> CaseItem:
+    raw = row.order_raw_json or {}
+    ai_raw = row.ai_raw_json or {}
+    merged = {**raw, **(ai_raw if isinstance(ai_raw, dict) else {})}
+    scale_number = row.device_count or 0
+    industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
+    product = extract_product(merged) if isinstance(merged, dict) else "未标注产品"
+    summary = (row.project_scene or row.customer_query or "").strip()
+    province, city, region = resolve_display_region(
+        province=row.province,
+        city=row.city,
+        district=row.district,
+        source_collection=row.order_api_source,
+        raw=merged if isinstance(merged, dict) else {},
+    )
+    fame = extract_fame(merged if isinstance(merged, dict) else {}, row.industry_prestige)
+    return CaseItem(
+        id=public_id("nonstandard", row.id),
+        name=row.customer_name or row.customer_query,
+        type="nonstandard",
+        province=province,
+        city=city,
+        region=region,
+        industry=industry,
+        product=product,
+        scale_number=scale_number,
+        scale=f"{scale_number}台" if scale_number else "未标注",
+        scale_display=approximate_scale(scale_number, str(scale_number)),
+        fame=fame,
+        image_ready=False,
+        summary=summary or f"线索记录：客户关注{product}在{industry}场景中的落地。",
+        value="",
+        tags=extract_tags(merged if isinstance(merged, dict) else {}, "nonstandard", industry),
+        source=row.order_api_source or "订单线索",
+        updated_at=format_datetime(row.updated_at),
+        project_background=None,
+        requirements=None,
+        solution=None,
+        image_path=None,
+        product_affiliation=parse_product_affiliation(row.product_affiliation),
+    )
+
+
 def map_sales_case(row: SalesCase) -> CaseItem:
     raw = parse_raw_json(row.raw_json)
     scale_number = row.device_count or int(raw.get("device_count") or 0)
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
     product = extract_product(raw)
-    summary = (row.project_scene or raw.get("project_scene") or row.pain_points or "").strip()
-    value = (row.solution or raw.get("solution") or row.pain_points or summary or "").strip()
+    display_name = sanitize_customer_display_name(row.customer_name)
+    summary = (row.project_scene or raw.get("project_scene") or "").strip()
+    if is_foreign_customer_content(summary, display_name):
+        summary = ""
+    summary = sanitize_list_summary(summary, display_name)
+    requirements, solution, value = resolve_case_content(
+        row.requirements or raw.get("requirements"),
+        row.solution or raw.get("solution"),
+        row.pain_points or raw.get("pain_points"),
+        display_name,
+    )
+    project_background = normalize_display_markdown(
+        extract_project_background(
+            row.requirements or raw.get("requirements"),
+            row.solution or raw.get("solution"),
+            display_name,
+        )
+        or strip_case_intro_pollution(summary),
+        display_name,
+    )
+    if is_foreign_customer_content(project_background, display_name):
+        project_background = ""
+    value = resolve_effect_value(
+        value,
+        row.pain_points or raw.get("pain_points"),
+        display_name,
+        requirements,
+        solution,
+        project_background,
+    )
     province, city, region = resolve_display_region(
         province=row.province,
         city=row.city,
@@ -270,7 +398,7 @@ def map_sales_case(row: SalesCase) -> CaseItem:
 
     return CaseItem(
         id=public_id("standard", row.id),
-        name=row.customer_name,
+        name=display_name or row.customer_name,
         type="standard",
         province=province,
         city=city,
@@ -287,9 +415,9 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         tags=extract_tags(raw, "standard", industry),
         source=row.source_collection or "案例库",
         updated_at=format_datetime(row.updated_at),
-        project_background=summary,
-        requirements=row.requirements or raw.get("requirements"),
-        solution=row.solution or raw.get("solution"),
+        project_background=project_background,
+        requirements=requirements,
+        solution=solution,
         image_path=None,
         product_affiliation=parse_product_affiliation(row.product_affiliation),
     )
