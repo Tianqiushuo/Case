@@ -56,18 +56,8 @@ export function openCaseAttachmentInNewTab(item: CaseItem | null) {
     throw new Error('该案例暂无配套 PDF')
   }
   const url = caseAttachmentUrl(item.id, 'inline')
-
   const opened = window.open(url, '_blank', 'noopener,noreferrer')
-  if (!opened) {
-    const link = document.createElement('a')
-    link.href = url
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    if (isMobileOrWeChat()) {
-      throw new Error('企业微信内可能无法直接预览，请复制链接到系统浏览器打开，或使用「分享」下载 PDF')
-    }
+  if (!opened && isMobileOrWeChat()) {
+    throw new Error('企业微信内可能无法直接预览，请复制链接到系统浏览器打开，或使用「分享」下载 PDF')
   }
 }

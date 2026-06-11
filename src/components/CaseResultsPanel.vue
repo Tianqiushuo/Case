@@ -15,6 +15,7 @@ const props = defineProps<{
   total: number
   activeCaseId: number | null
   displayScale: (item: CaseItem) => string
+  mobileFiltersOpen: boolean
 }>()
 
 const emit = defineEmits<{
@@ -22,9 +23,10 @@ const emit = defineEmits<{
   sort: [value: SortOption]
   open: [id: number]
   page: [value: number]
+  toggleFilters: []
 }>()
 
-const { isSmall } = useSharedBreakpoint()
+const { isMobile, isSmall } = useSharedBreakpoint()
 const jumpInput = ref('')
 const jumpOpen = ref(false)
 
@@ -43,22 +45,34 @@ function onJump(maxPage: number) {
   <section class="panel results" aria-label="搜索结果">
     <div class="results-head">
       <div class="results-head-main">
-        <div class="result-tabs" aria-label="案例类型">
+        <div class="results-tabs-row">
+          <div class="result-tabs" aria-label="案例类型">
+            <button
+              class="result-tab"
+              :class="{ active: activeTypeFilter === 'standard' }"
+              type="button"
+              @click="emit('typeFilter', 'standard')"
+            >
+              详细案例
+            </button>
+            <button
+              class="result-tab"
+              :class="{ active: activeTypeFilter === 'nonstandard' }"
+              type="button"
+              @click="emit('typeFilter', 'nonstandard')"
+            >
+              精简案例
+            </button>
+          </div>
           <button
-            class="result-tab"
-            :class="{ active: activeTypeFilter === 'standard' }"
+            v-if="isMobile"
+            class="mobile-filter-btn"
+            :class="{ active: mobileFiltersOpen }"
             type="button"
-            @click="emit('typeFilter', 'standard')"
+            :aria-expanded="mobileFiltersOpen"
+            @click="emit('toggleFilters')"
           >
-            详细案例
-          </button>
-          <button
-            class="result-tab"
-            :class="{ active: activeTypeFilter === 'nonstandard' }"
-            type="button"
-            @click="emit('typeFilter', 'nonstandard')"
-          >
-            精简案例
+            筛选
           </button>
         </div>
         <div class="result-copy">
@@ -69,7 +83,7 @@ function onJump(maxPage: number) {
         </div>
       </div>
       <div class="sort-bar">
-        <span>排序</span>
+        <span class="sort-bar-label">排序</span>
         <select class="control" :value="sort" @change="emit('sort', ($event.target as HTMLSelectElement).value as SortOption)">
           <option v-for="option in SORT_OPTIONS" :key="option" :value="option">{{ option }}</option>
         </select>

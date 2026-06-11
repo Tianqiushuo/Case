@@ -2,7 +2,7 @@ export type CaseType = 'standard' | 'nonstandard'
 
 export type TypeFilter = 'standard' | 'nonstandard'
 
-export type SortOption = '按照规模排序' | '按照距离排序'
+export type SortOption = '综合排序' | '按照规模排序'
 
 export interface CaseItem {
   id: number

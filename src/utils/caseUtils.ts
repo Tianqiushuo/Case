@@ -1,5 +1,4 @@
-import type { CaseItem, SelectedFilters, SortOption, TreeNode } from '../types/case'
-import { caseDistanceKm, getSortReference } from './distance'
+import type { CaseItem, SortOption, TreeNode } from '../types/case'
 
 export const PAGE_SIZE = 10
 
@@ -21,7 +20,7 @@ export const QUICK_CHIPS = [
   '精简案例',
 ] as const
 
-export const SORT_OPTIONS: SortOption[] = ['按照规模排序', '按照距离排序']
+export const SORT_OPTIONS: SortOption[] = ['综合排序', '按照规模排序']
 
 export type PageToken = number | 'ellipsis'
 
@@ -75,7 +74,10 @@ export function approximateScale(scaleNumber: number, fallback = ''): string {
 }
 
 export function displayScale(item: Pick<CaseItem, 'scaleDisplay' | 'scaleNumber' | 'scale'>): string {
-  return item.scaleDisplay || approximateScale(item.scaleNumber, item.scale)
+  const raw = item.scaleDisplay || approximateScale(item.scaleNumber, item.scale)
+  if (!raw) return ''
+  if (raw.startsWith('【销量：')) return raw
+  return `【销量：${raw}】`
 }
 
 export function labelFromValues(values: string[], fallback: string): string {
@@ -106,15 +108,7 @@ export function treeFilterMatch(
   )
 }
 
-export function sortCases(items: CaseItem[], sort: SortOption, selectedFilters?: SelectedFilters): CaseItem[] {
+export function sortCases(items: CaseItem[], sort: SortOption): CaseItem[] {
   if (sort === '按照规模排序') return [...items].sort((a, b) => b.scaleNumber - a.scaleNumber)
-  if (sort === '按照距离排序') {
-    const reference = getSortReference(
-      selectedFilters ?? { provinces: new Set(), cities: new Set(), industry: new Set(), product: new Set(), scale: new Set() },
-    )
-    return [...items].sort(
-      (a, b) => caseDistanceKm(a, reference) - caseDistanceKm(b, reference) || b.scaleNumber - a.scaleNumber,
-    )
-  }
   return [...items]
 }

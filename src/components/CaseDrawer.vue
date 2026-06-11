@@ -2,6 +2,14 @@
 import { computed, toRef } from 'vue'
 import { useBodyScrollLock } from '../composables/useBodyScrollLock'
 import type { CaseItem } from '../types/case'
+import {
+  cleanEffectDisplay,
+  cleanIntroDisplay,
+  cleanRequirementsDisplay,
+  cleanSolutionDisplay,
+  isDuplicateContent,
+  shouldShowCustomerIntro,
+} from '../utils/caseContent'
 import DetailContent from './DetailContent.vue'
 
 const props = defineProps<{
@@ -23,6 +31,24 @@ const defaultRequirements =
 useBodyScrollLock(toRef(props, 'open'))
 
 const drawerActions = computed(() => props.item?.type === 'standard')
+
+const companyName = computed(() => props.item?.name || '')
+
+const solutionContent = computed(() =>
+  cleanSolutionDisplay(props.item?.solution, companyName.value),
+)
+
+const effectContent = computed(() => {
+  const value = cleanEffectDisplay(props.item?.value, companyName.value)
+  const solution = solutionContent.value
+  if (!value) return ''
+  if (solution && isDuplicateContent(value, solution)) return ''
+  return value
+})
+
+const showCustomerIntro = computed(() =>
+  shouldShowCustomerIntro(props.item?.projectBackground, props.item?.summary),
+)
 </script>
 
 <template>
@@ -49,48 +75,66 @@ const drawerActions = computed(() => props.item?.type === 'standard')
           </div>
 
           <div class="detail-modules">
-            <section class="detail-module intro">
-              <span class="module-icon">介</span>
+            <section v-if="showCustomerIntro" class="detail-module intro">
               <div class="module-content">
                 <h3>客户简介</h3>
-                <DetailContent :content="item.projectBackground || item.summary" />
+                <DetailContent
+                  :content="cleanIntroDisplay(item.projectBackground || item.summary, item.name)"
+                  :company-name="item.name"
+                />
               </div>
             </section>
 
             <section class="detail-module need">
-              <span class="module-icon">需</span>
               <div class="module-content">
                 <h3>客户需求</h3>
-                <DetailContent :content="item.requirements" :fallback="defaultRequirements" />
+                <DetailContent
+                  :content="cleanRequirementsDisplay(item.requirements, item.name)"
+                  :fallback="defaultRequirements"
+                  :company-name="item.name"
+                  enrich="requirements"
+                />
               </div>
             </section>
 
-            <section v-if="item.solution || item.imagePath" class="detail-module solution">
-              <span class="module-icon">案</span>
+            <section v-if="solutionContent || item.imagePath" class="detail-module solution">
               <div class="module-content">
                 <h3>方案介绍</h3>
-                <div class="solution-block" :class="{ 'solution-block--full': !item.imagePath }">
-                  <div v-if="item.imagePath" class="solution-image has-image">
+                <div v-if="item.imagePath" class="solution-block">
+                  <div class="solution-image has-image">
                     <img :src="item.imagePath" :alt="`${item.name}解决方案页面`" />
                   </div>
-                  <div class="solution-copy" :class="{ 'solution-copy--full': !item.imagePath }">
-                    <DetailContent
-                      :content="item.solution"
-                      :fallback="`围绕${item.product}构建统一接入与集中管理方案，按院区、楼宇或病区分层部署。`"
-                    />
-                    <p v-if="item.imagePath" class="solution-hint">
+                  <div class="solution-text">
+                <DetailContent
+                  :content="solutionContent"
+                  :fallback="`围绕${item.product}构建统一接入与集中管理方案，按院区、楼宇或病区分层部署。`"
+                  :company-name="item.name"
+                  enrich="solution"
+                />
+                    <p class="solution-hint">
                       方案拓扑与部署示意已随案例资料沉淀，可用于客户沟通和内部复盘。
                     </p>
                   </div>
                 </div>
+                <DetailContent
+                  v-else
+                  :content="solutionContent"
+                  :fallback="`围绕${item.product}构建统一接入与集中管理方案，按院区、楼宇或病区分层部署。`"
+                  :company-name="item.name"
+                  enrich="solution"
+                />
               </div>
             </section>
 
             <section class="detail-module effect">
-              <span class="module-icon">效</span>
               <div class="module-content">
                 <h3>方案效果</h3>
-                <DetailContent :content="item.value" />
+                <DetailContent
+                  :content="effectContent"
+                  :fallback="`方案落地后，${item.product}在接入体验、运维效率与业务连续性方面得到明显提升。`"
+                  :company-name="item.name"
+                  enrich="effect"
+                />
               </div>
             </section>
           </div>
@@ -108,10 +152,9 @@ const drawerActions = computed(() => props.item?.type === 'standard')
 
           <div class="detail-modules">
             <section class="detail-module intro">
-              <span class="module-icon">介</span>
               <div class="module-content">
                 <h3>客户简介</h3>
-                <DetailContent :content="item.summary" />
+                <DetailContent :content="item.summary" :company-name="item.name" />
               </div>
             </section>
           </div>
@@ -123,7 +166,7 @@ const drawerActions = computed(() => props.item?.type === 'standard')
           class="plain-button"
           type="button"
           :disabled="!item.imageReady"
-          @click="emit('viewSource')"
+          @click.stop.prevent="emit('viewSource')"
         >
           查看原始资料
         </button>

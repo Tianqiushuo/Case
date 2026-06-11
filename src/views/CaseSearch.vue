@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import CaseDrawer from '../components/CaseDrawer.vue'
 import CaseResultsPanel from '../components/CaseResultsPanel.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import { downloadCaseAttachment, openCaseAttachmentInNewTab } from '../composables/useCaseAttachment'
 import { useCaseSearch } from '../composables/useCaseSearch'
+import { useSharedBreakpoint } from '../composables/useBreakpoint'
 
 const {
   query,
@@ -34,6 +35,7 @@ const {
   toggleFilter,
   resetAll,
   search,
+  smartSearch,
   applyChip,
   setTypeFilter,
   setSort,
@@ -43,6 +45,17 @@ const {
 } = useCaseSearch()
 
 const downloading = ref(false)
+const mobileFiltersOpen = ref(false)
+let viewSourceLock = false
+const { isMobile } = useSharedBreakpoint()
+
+async function toggleMobileFilters() {
+  mobileFiltersOpen.value = !mobileFiltersOpen.value
+  if (mobileFiltersOpen.value) {
+    await nextTick()
+    document.querySelector('.filter-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
 
 async function onShare() {
   if (!activeCase.value) return
@@ -58,7 +71,11 @@ async function onShare() {
 }
 
 function onViewSource() {
-  if (!activeCase.value) return
+  if (!activeCase.value || viewSourceLock) return
+  viewSourceLock = true
+  window.setTimeout(() => {
+    viewSourceLock = false
+  }, 800)
   error.value = null
   try {
     openCaseAttachmentInNewTab(activeCase.value)
@@ -91,8 +108,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         :scale-min="scaleMin"
         :scale-max="scaleMax"
         :active-chip="activeChip"
+        :manual-filters-open="!isMobile || mobileFiltersOpen"
         @reset="resetAll"
-        @search="search"
+        @search="search(); mobileFiltersOpen = false"
+        @smart-search="smartSearch"
+        @update:query="query = $event"
         @chip="applyChip"
         @scale-range="setScaleRange"
         @toggle-filter="toggleFilter"
@@ -109,10 +129,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           :total="totalCount"
           :active-case-id="activeCaseId"
           :display-scale="displayScale"
+          :mobile-filters-open="mobileFiltersOpen"
           @type-filter="setTypeFilter"
           @sort="setSort"
           @open="openDrawer"
           @page="goToPage"
+          @toggle-filters="toggleMobileFilters"
         />
       </section>
     </div>

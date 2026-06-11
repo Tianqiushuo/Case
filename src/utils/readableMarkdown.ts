@@ -1,0 +1,667 @@
+/**
+ * Agent 式可读性排版：将 PPT 抽取的密排正文转为带换行、图标分点的 Markdown。
+ * 仅在前端展示层运行，不修改落库数据，不使用 Python 解析。
+ */
+
+import {
+  cleanEffectDisplay,
+  cleanRequirementsDisplay,
+  cleanSolutionDisplay,
+  sanitizeDisplayText,
+  stripPptPollution,
+} from './caseContent.ts'
+
+export type EnrichKind = 'requirements' | 'solution' | 'effect'
+
+const DESIGN_TITLE =
+  /[\u4e00-\u9fff]{2,14}(?:设计|方案|部署|运维|建设|组网|架构|回传|覆盖|改造|优化|亮点|优势|实施|接入|管控|划分|保证|漫游|认证|安全|可靠|扩展|管控|性价比)/
+
+const CLAUSE_STARTER = /^(各个|系统内置|此外|通过|分行|网点|无线|认证|采用|为|总行|省|市|部署|实现)/
+
+const TOPOLOGY_DIAGRAM_LINE =
+  /(?:网络控制器|服务器群|审计数据中心|防火墙|控制器管理隧道|AP管理隧道|上网行为管理|无线|\*\*internet\*\*)/
+
+const ICON_RULES: Array<{ test: RegExp; icon: string }> = [
+  { test: /漫游|无线|覆盖|Wi-?Fi|AP|同频|零漫游|portal|802/i, icon: '📡' },
+  { test: /回传|网关|链路|传输|双发|集结号|分厂|分部|多厂/, icon: '🔗' },
+  { test: /运维|管理|监控|告警|巡检|智能|云助手|APP|工勘|旁挂|旁路/, icon: '🛠️' },
+  { test: /部署|建设|施工|实施|灾备|扩展/, icon: '🏗️' },
+  { test: /安全|准入|认证|审计|隔离|钓鱼|DHCP|行为管理|身份识别|身份认证|健康上网|绿色上网|非法网站|入侵|防御/, icon: '🔒' },
+  { test: /组网|架构|拓扑|核心|汇聚|控制器/, icon: '🌐' },
+  { test: /价值|效果|收益|亮点|体验|效率|稳定|可靠|画像|分析|客流/, icon: '✅' },
+  { test: /可视化|大屏|展示|监测|统计/, icon: '📊' },
+  { test: /需求|痛点|背景|智慧/, icon: '📋' },
+  { test: /AGV|产线|扫码|工厂|厂区/, icon: '🏭' },
+  { test: /物联|动环|机房/, icon: '🔌' },
+  { test: /性价比|成本|ALL/i, icon: '💰' },
+]
+
+function pickIcon(title: string): string {
+  const plain = title.replace(/[：:\s]/g, '')
+  for (const rule of ICON_RULES) {
+    if (rule.test.test(plain)) return rule.icon
+  }
+  return '▸'
+}
+
+function normalizeDensePunctuation(text: string): string {
+  return text
+    .replace(/[。．]{2,}/g, '。')
+    .replace(/([。；;!！?？])\s{2,}/g, '$1 ')
+    .replace(/\s+([。；;!！?？])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function stripTopologyTail(text: string): string {
+  let result = text.trim()
+
+  result = result.replace(
+    /\s+\d{1,2}\s+\*\*[^*]{2,24}(?:中心|总部|分行|支行|网点)[^*]*\*\*.*$/s,
+    '',
+  )
+
+  const diagramIdx = result.search(
+    /[；;]\s*(?:\*\*[^*]+\*\*\s+)?(?:网络控制器|服务器群|审计数据中心)/,
+  )
+  if (diagramIdx >= 0) {
+    const tail = result.slice(diagramIdx)
+    if (TOPOLOGY_DIAGRAM_LINE.test(tail) && !/(?:部署|统一管理|旁挂|内置|实现)/.test(tail.slice(0, 40))) {
+      result = result.slice(0, diagramIdx).trim()
+    }
+  }
+
+  return result.replace(/[；;]\s*$/s, '').replace(/\s+\d{1,2}\s*$/s, '').trim()
+}
+
+function extractLeadingIntro(text: string): { intro: string; body: string } {
+  const match = text.match(/^([\s\S]{20,}?)(?<=[。！？!?])\s+(\d+[、.．][\s\S]*)$/)
+  if (match) {
+    return { intro: match[1].trim(), body: match[2].trim() }
+  }
+  return { intro: '', body: text.trim() }
+}
+
+function dedupeTitleFromBody(title: string, body: string): string {
+  let cleaned = body.replace(/^\*+\s*/, '').trim()
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  cleaned = cleaned
+    .replace(new RegExp(`^\\*{0,2}${escaped}[：:]\\*{0,2}\\s*`), '')
+    .replace(new RegExp(`^${escaped}[：:]\\s*`), '')
+    .replace(/^\*+\s*[^*]+[：:]\s*\*+\s*/, '')
+  return cleaned.trim()
+}
+
+/** 识别 1、**标题：** / **1、标题：** 类 PPT 加粗编号标题 */
+function splitBoldNumberedItems(text: string): Array<{ title: string; body: string }> | null {
+  const pattern = /(\d+)[、.．]\s*\*{0,2}\s*([^*\n：:]{2,24})[：:]\s*\*{0,2}\s*/g
+  const markers = [...text.matchAll(pattern)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const title = markers[i][2].trim()
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    let body = dedupeTitleFromBody(
+      title,
+      stripTopologyTail(text.slice(start, end).trim().replace(/^[；;]\s*/, '').replace(/[；;]\s*$/, '')),
+    )
+    if (body.length >= 4) items.push({ title, body })
+  }
+  return items.length >= 2 ? items : null
+}
+
+function splitNumberedItems(text: string): Array<{ title: string; body: string }> | null {
+  const markers = [...text.matchAll(/(?:^|\s)(\d+)[、.．]\s*/g)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const chunk = stripTopologyTail(text.slice(start, end).trim())
+    if (chunk.length >= 4) items.push({ title: markers[i][1], body: chunk })
+  }
+  return items.length >= 2 ? items : null
+}
+
+/** 清洗后 2、3、4 号常被替换成顿号，仅保留 1、 时按子句重新切分 */
+function splitMergedNumberedItems(text: string): Array<{ title: string; body: string }> | null {
+  const trimmed = text.trim()
+  const head = trimmed.match(/^(\d+)[、.．]\s*/)
+  if (!head) return null
+
+  const standard = splitNumberedItems(trimmed)
+  if (standard && standard.length >= 2) return standard
+
+  const rest = trimmed.slice(head[0].length)
+  const segments = rest.split('、')
+  if (segments.length < 2) return null
+
+  const parts: string[] = []
+  let buf = ''
+  for (const segment of segments) {
+    const piece = segment.trim()
+    if (!piece) continue
+    if (buf && CLAUSE_STARTER.test(piece) && buf.length >= 24) {
+      parts.push(buf.trim())
+      buf = piece
+    } else {
+      buf = buf ? `${buf}、${piece}` : piece
+    }
+  }
+  if (buf) parts.push(stripTopologyTail(buf.trim()))
+
+  const bodies = parts.filter((p) => p.length >= 12)
+  if (bodies.length < 2) return null
+  return bodies.map((body, index) => ({ title: String(index + 1), body }))
+}
+
+function splitRequirementLabels(text: string): Array<{ title: string; body: string }> | null {
+  const pattern = /([\u4e00-\u9fff]{2,12}需求)\s+/g
+  const markers = [...text.matchAll(pattern)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const title = markers[i][1]
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const body = text.slice(start, end).trim()
+    if (body.length >= 4) items.push({ title, body })
+  }
+  return items.length >= 2 ? items : null
+}
+
+function splitColonLabels(text: string): Array<{ title: string; body: string }> | null {
+  const markers = [...text.matchAll(/(?:^|\s)([\u4e00-\u9fffA-Za-z0-9·（）()]{2,18}[：:])\s*/g)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const title = markers[i][1].replace(/[：:]$/, '')
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const body = stripTopologyTail(text.slice(start, end).trim())
+    if (body.length >= 4) items.push({ title, body })
+  }
+  return items.length >= 2 ? items : null
+}
+
+function splitParagraphBlocks(text: string): Array<{ title: string; body: string }> | null {
+  const parts = text
+    .split(/(?<=[。！？!?])\s+(?=[\u4e00-\u9fff]{2,14}(?:方式|采用|通过|无线|系统|部署|认证|内部|信锐))/)
+    .map((p) => stripTopologyTail(p.trim()))
+    .filter((p) => p.length >= 20)
+  if (parts.length < 2) return null
+  return parts.map((body) => ({ title: '', body }))
+}
+
+function splitDesignSections(text: string): Array<{ title: string; body: string }> | null {
+  const splitRe = new RegExp(`(?<=[。；;!！?？])\\s+(?=${DESIGN_TITLE.source}[：:])`, 'g')
+  const parts = text.split(splitRe).map((p) => p.trim()).filter(Boolean)
+  if (parts.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (const part of parts) {
+    const match = part.match(new RegExp(`^(${DESIGN_TITLE.source}[：:])([\\s\\S]*)$`))
+    if (match) {
+      items.push({ title: match[1].replace(/[：:]$/, ''), body: stripTopologyTail(match[2].trim()) })
+    } else if (items.length === 0) {
+      items.push({ title: '', body: part })
+    }
+  }
+  return items.filter((it) => it.title || it.body).length >= 2 ? items : null
+}
+
+function splitSemicolonClauses(text: string, minParts = 2): string[] | null {
+  const parts = text
+    .split(/[；;]/)
+    .map((s) => stripTopologyTail(s.replace(/^[。．.\d、\s]+/, '').trim()))
+    .filter((s) => s.length >= 6)
+  return parts.length >= minParts ? parts : null
+}
+
+function splitSentences(text: string, minParts = 2): string[] | null {
+  const parts = text
+    .split(/(?<=[。！？!?])\s+/)
+    .map((s) => stripTopologyTail(s.trim()))
+    .filter((s) => s.length >= 10)
+  return parts.length >= minParts ? parts : null
+}
+
+function inferShortTitle(body: string): string {
+  const builtIn = body.match(/系统内置([\u4e00-\u9fff]{2,10})/)
+  if (builtIn?.[1]) return builtIn[1]
+
+  const labeled = body.match(/^([\u4e00-\u9fff]{2,14})(?:采用|通过|实现|部署|内置|提供)/)
+  if (labeled?.[1] && labeled[1].length >= 4) return labeled[1]
+
+  const keyword = body.match(
+    /(?:保障|实现|提供|采用|部署|配置|通过|满足|支持|内置)([\u4e00-\u9fff]{2,12})/,
+  )
+  if (keyword?.[1]) return keyword[1]
+
+  return body.slice(0, 14).replace(/[，,。；;、].*$/, '').trim()
+}
+
+function normalizeLabelBody(text: string): string {
+  return text.replace(/[\s*#_\-—；;，,。．.!！?？：:、]/g, '')
+}
+
+function isSameLabelAndBody(label: string, body: string): boolean {
+  const left = normalizeLabelBody(label)
+  const right = normalizeLabelBody(body)
+  if (!left || !right) return false
+  return left === right || (left.length >= 4 && right.startsWith(left))
+}
+
+function splitEffectSemicolonClauses(text: string): Array<{ title: string; body: string }> | null {
+  const parts = text
+    .split(/[；;]/)
+    .map((s) => stripTopologyTail(s.trim()))
+    .filter((s) => s.length >= 4)
+  if (parts.length < 2 || !parts.every((p) => p.length <= 48)) return null
+
+  return parts.map((body, index) => {
+    const need = body.match(/^需(.+)/)
+    if (need?.[1] && need[1].length <= 20) {
+      return { title: need[1].trim(), body }
+    }
+    const reliability = body.match(/保障([\u4e00-\u9fff]{2,8})[。．.!！?？]?$/)
+    if (reliability?.[1]) {
+      return { title: reliability[1], body }
+    }
+    return { title: String(index + 1), body }
+  })
+}
+
+function formatBulletItems(
+  items: Array<{ title: string; body: string }>,
+  defaultIcon = '▸',
+  introBody = '',
+): string {
+  const blocks: string[] = []
+  if (introBody) blocks.push(introBody)
+
+  for (const item of items) {
+    const body = stripTopologyTail(item.body.trim())
+    if (!body || body.length < 4) continue
+
+    let label: string
+    if (/^\d+$/.test(item.title)) {
+      const icon = pickIcon(body)
+      const short = inferShortTitle(body)
+      label = short ? `${icon} ${short}` : `${icon} 要点 ${item.title}`
+    } else if (item.title) {
+      label = `${pickIcon(item.title)} ${item.title}`
+    } else {
+      const short = inferShortTitle(body)
+      label = short ? `${pickIcon(body)} ${short}` : defaultIcon
+    }
+    let plainLabel = label.includes(' ') ? label.slice(label.indexOf(' ') + 1) : label
+    plainLabel = cleanSectionTitle(plainLabel)
+    const deduped = dedupeTitleFromBody(plainLabel, body)
+    if (isSameLabelAndBody(plainLabel, deduped) || isSameLabelAndBody(plainLabel, body)) {
+      blocks.push(`**${label}**`)
+    } else {
+      blocks.push(`**${label}**\n\n${deduped}`)
+    }
+  }
+  return blocks.join('\n\n').trim()
+}
+
+function formatSimpleBullets(parts: string[], icon: string): string {
+  return parts
+    .map((part) => {
+      const body = stripTopologyTail(part.trim())
+      if (!body) return ''
+      const short = inferShortTitle(body)
+      const label = short ? `${pickIcon(body)} ${short}` : icon
+      const deduped = short ? dedupeTitleFromBody(short, body) : body
+      if (short && isSameLabelAndBody(short, deduped)) {
+        return `**${label}**`
+      }
+      return `**${label}**\n\n${deduped}`
+    })
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+/** 合并 **Wi-Fi** **+** **IoT** **基础网络** 等连续短标题 */
+function mergeConsecutiveBoldHeaders(text: string): string {
+  return text.replace(
+    /(?:\*\*[^*\n]{1,24}\*\*\s*){2,}(?=[\u4e00-\u9fffA-Za-z0-9（(])/g,
+    (block) => {
+      const parts = [...block.matchAll(/\*\*([^*\n]+)\*\*/g)]
+        .map((m) => m[1].trim())
+        .filter((p) => p.length > 0)
+      if (parts.length < 2) return block
+      const merged = parts.join('').replace(/\s+/g, '')
+      if (merged.length < 4) return block
+      return `**${merged}**\n\n`
+    },
+  )
+}
+
+function stripTrailingFooter(text: string): string {
+  return stripTopologyTail(
+    stripPptPollution(
+      text
+        .replace(/\s+\d{1,2}\s+[\u4e00-\u9fff]{2,20}(?:案例|家居|产业|精选).*$/s, '')
+        .replace(/\s+VGA[\u4e00-\u9fff]{0,12}$/s, '')
+        .replace(/\s*\d{1,2}\s*[\u4e00-\u9fa5]{0,6}精选案例集[\s.*]*$/s, ''),
+    ),
+  )
+}
+
+/** 已有 **标题** 分块（如医疗 pain_points 抽取） */
+function cleanSectionTitle(title: string): string {
+  return title
+    .replace(/^(?:People's|Hospital|reliable)+/gi, '')
+    .replace(/\d{1,2}$/, '')
+    .replace(/^[\s:：\-]+/, '')
+    .trim()
+}
+
+/** **标题** **01** 正文 **标题2** **02** 类医疗案例 */
+function splitNumberedBoldSections(text: string): Array<{ title: string; body: string }> | null {
+  const markers = [...text.matchAll(/\*\*([^*\n]{2,36})\*\*\s*\*\*(\d{1,2})\*\*\s*/g)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const title = cleanSectionTitle(markers[i][1])
+    if (!title || title.length < 2) continue
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const body = stripTopologyTail(text.slice(start, end).trim())
+    if (body.length >= 8) items.push({ title, body })
+  }
+  return items.length >= 2 ? items : null
+}
+
+function splitChineseParenNumberedItems(text: string): Array<{ title: string; body: string }> | null {
+  const markers = [...text.matchAll(/[（(](\d+)[)）]\s*/g)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const body = stripTopologyTail(text.slice(start, end).trim().replace(/[；;]\s*$/, ''))
+    if (body.length >= 8) items.push({ title: markers[i][1], body })
+  }
+  return items.length >= 2 ? items : null
+}
+
+/** 方案效果 PPT 标签：**降本增效** / **便捷灵活**（短标题 2–8 字） */
+function splitEffectBoldLabels(text: string): Array<{ title: string; body: string }> | null {
+  const pattern = /\*\*([\u4e00-\u9fffA-Za-z·]{2,8})\*\*\s*/g
+  const markers = [...text.matchAll(pattern)]
+  if (!markers.length) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const title = cleanSectionTitle(markers[i][1].trim())
+    if (!title || title.length < 2 || /^\d+$/.test(title)) continue
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    let body = stripTrailingFooter(text.slice(start, end).trim())
+    body = body.replace(/^\*\*[\u4e00-\u9fff]{2,8}\*\*\s*/, '').trim()
+    if (body.length >= 8) items.push({ title, body })
+  }
+  return items.length >= 1 ? items : null
+}
+
+function splitBoldSections(text: string): Array<{ title: string; body: string }> | null {
+  const markers = [...text.matchAll(/\*\*([^*\n]{2,36})\*\*\s*/g)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const title = cleanSectionTitle(markers[i][1].trim())
+    if (!title || title.length < 2) continue
+    if (/^(?:ABOUT|Lanzhou|Anning|District)$/i.test(title)) continue
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const body = stripTopologyTail(text.slice(start, end).trim())
+    if (body.length >= 4) items.push({ title, body })
+  }
+  return items.length >= 2 ? items : null
+}
+
+function extractLeadingBoldSection(
+  text: string,
+): { title: string; body: string; rest: string } | null {
+  const match = text.match(/^\*\*([^*\n]{2,48})\*\*\s*([\s\S]*)$/)
+  if (!match) return null
+  const body = match[2].trim()
+  if (body.length < 16) return null
+  const splitAt = body.search(/(?<=[。！？!?])\s+(?=采用|通过|搭配|部署|实现|同时)/)
+  if (splitAt > 80) {
+    return {
+      title: match[1].trim(),
+      body: body.slice(0, splitAt + 1).trim(),
+      rest: body.slice(splitAt + 1).trim(),
+    }
+  }
+  return { title: match[1].trim(), body, rest: '' }
+}
+
+function prepareEnrichInput(
+  text: string,
+  kind: EnrichKind,
+  companyName?: string,
+): string {
+  const cleaned =
+    kind === 'requirements'
+      ? cleanRequirementsDisplay(text, companyName)
+      : kind === 'solution'
+        ? cleanSolutionDisplay(text, companyName)
+        : cleanEffectDisplay(text, companyName)
+  const raw = cleaned || text
+  return stripTrailingFooter(
+    sanitizeDisplayText(mergeConsecutiveBoldHeaders(raw), companyName),
+  )
+}
+
+function trySplitSolutionBody(body: string): { intro: string; items: Array<{ title: string; body: string }> } | null {
+  const cleaned = stripTrailingFooter(normalizeDensePunctuation(body))
+
+  const boldNumbered = splitBoldNumberedItems(cleaned)
+  if (boldNumbered) return { intro: '', items: boldNumbered }
+
+  const merged = splitMergedNumberedItems(cleaned)
+  if (merged) return { intro: '', items: merged }
+
+  const numbered = splitNumberedItems(cleaned)
+  if (numbered) return { intro: '', items: numbered }
+
+  const colonLabels = splitColonLabels(cleaned)
+  if (colonLabels) return { intro: '', items: colonLabels }
+
+  const paragraphs = splitParagraphBlocks(cleaned)
+  if (paragraphs) return { intro: '', items: paragraphs }
+
+  const designSections = splitDesignSections(cleaned)
+  if (designSections) {
+    const [first, ...rest] = designSections
+    if (!first.title) {
+      return { intro: '', items: rest.length ? rest : designSections }
+    }
+    return { intro: '', items: designSections }
+  }
+
+  const semicolon = splitSemicolonClauses(cleaned)
+  if (semicolon) {
+    return {
+      intro: '',
+      items: semicolon.map((body) => ({ title: '', body })),
+    }
+  }
+
+  const sentences = splitSentences(cleaned, 2)
+  if (sentences) {
+    return {
+      intro: '',
+      items: sentences.map((body) => ({ title: '', body })),
+    }
+  }
+
+  return null
+}
+
+function splitRequirementsIntro(text: string): { intro: string; needs: string } {
+  const match = text.match(/(?:\*\*)?(?:客户|用户)需求(?:\*\*)?\s*/)
+  if (!match || (match.index ?? 0) < 40) {
+    return { intro: '', needs: text }
+  }
+  const idx = match.index ?? 0
+  return {
+    intro: text.slice(0, idx).trim(),
+    needs: text.slice(idx + match[0].length).trim(),
+  }
+}
+
+function splitExplicitNeedClauses(text: string): Array<{ title: string; body: string }> | null {
+  const parts = text
+    .split(/(?<=[。！？!?])\s+(?=需要保证|公司没有|室外|无线|因此需要)/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 10)
+  if (parts.length < 2) return null
+  return parts.map((body) => ({ title: '', body }))
+}
+
+function enrichRequirementsMarkdown(text: string, companyName?: string): string {
+  const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'requirements', companyName))
+
+  const numberedBold = splitNumberedBoldSections(normalized)
+  if (numberedBold) return formatBulletItems(numberedBold)
+
+  const boldSections = splitBoldSections(normalized)
+  if (boldSections) return formatBulletItems(boldSections)
+
+  const { needs } = splitRequirementsIntro(normalized)
+  const target = needs || normalized
+
+  const formatNeeds = (body: string): string | null => {
+    const parenNumbered = splitChineseParenNumberedItems(body)
+    if (parenNumbered) return formatBulletItems(parenNumbered)
+
+    const bold = splitBoldNumberedItems(body)
+    if (bold) return formatBulletItems(bold)
+
+    const explicit = splitExplicitNeedClauses(body)
+    if (explicit) return formatBulletItems(explicit)
+
+    const reqLabels = splitRequirementLabels(body)
+    if (reqLabels) return formatBulletItems(reqLabels)
+
+    const numbered = splitNumberedItems(body)
+    if (numbered) return formatBulletItems(numbered)
+
+    const semicolon = splitSemicolonClauses(body)
+    if (semicolon) return formatSimpleBullets(semicolon, '📋')
+
+    const colonLabels = splitColonLabels(body)
+    if (colonLabels) return formatBulletItems(colonLabels)
+
+    const sentences = splitSentences(body, 2)
+    if (sentences) return formatSimpleBullets(sentences, '📋')
+
+    return null
+  }
+
+  const needsFormatted = formatNeeds(target)
+  if (needsFormatted) return needsFormatted
+
+  return normalized
+}
+
+function enrichSolutionMarkdown(text: string, companyName?: string): string {
+  const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'solution', companyName))
+
+  const boldSections = splitBoldSections(normalized)
+  if (boldSections) return formatBulletItems(boldSections)
+
+  const leadingBold = extractLeadingBoldSection(normalized)
+  if (leadingBold) {
+    const items: Array<{ title: string; body: string }> = [
+      { title: leadingBold.title, body: leadingBold.body },
+    ]
+    if (leadingBold.rest) {
+      const restSplit = trySplitSolutionBody(leadingBold.rest)
+      if (restSplit) items.push(...restSplit.items)
+      else items.push({ title: '', body: leadingBold.rest })
+    }
+    return formatBulletItems(items)
+  }
+
+  const { intro, body } = extractLeadingIntro(normalized)
+  const split = trySplitSolutionBody(body)
+  if (split) {
+    return formatBulletItems(split.items, '▸', intro)
+  }
+
+  const whole = trySplitSolutionBody(normalized)
+  if (whole) {
+    return formatBulletItems(whole.items)
+  }
+
+  return normalized
+}
+
+function enrichEffectMarkdown(text: string, companyName?: string): string {
+  const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'effect', companyName))
+
+  const semEffect = splitEffectSemicolonClauses(normalized)
+  if (semEffect) return formatBulletItems(semEffect, '✅')
+
+  const effectLabels = splitEffectBoldLabels(normalized)
+  if (effectLabels) return formatBulletItems(effectLabels, '✅')
+
+  const boldSections = splitBoldSections(normalized)
+  if (boldSections) return formatBulletItems(boldSections, '✅')
+
+  const split = trySplitSolutionBody(normalized)
+  if (split) {
+    const items = split.items.filter((item) => {
+      const title = (item.title || '').trim()
+      if (title === '方案' || title === '方案中') return false
+      if (item.body.includes('**') && /\*\*[\u4e00-\u9fff]{2,8}\*\*/.test(item.body)) return false
+      return true
+    })
+    if (items.length) {
+      return formatBulletItems(
+        items.map((item) => ({ ...item, title: item.title || '' })),
+        '✅',
+        split.intro,
+      )
+    }
+  }
+
+  return normalized.replace(/\*\*([\u4e00-\u9fff]{2,8})\*\*/g, '**✅ $1**')
+}
+
+/** 将客户需求 / 方案介绍 / 方案效果转为带图标分点的可读 Markdown */
+export function enrichReadableMarkdown(
+  content: string | null | undefined,
+  kind: EnrichKind,
+  companyName?: string,
+): string {
+  const text = (content || '').trim()
+  if (!text) return ''
+
+  switch (kind) {
+    case 'requirements':
+      return enrichRequirementsMarkdown(text, companyName)
+    case 'solution':
+      return enrichSolutionMarkdown(text, companyName)
+    case 'effect':
+      return enrichEffectMarkdown(text, companyName)
+    default:
+      return text
+  }
+}

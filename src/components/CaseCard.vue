@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { CaseItem } from '../types/case'
+import { cleanIntroDisplay, shouldShowCustomerIntro } from '../utils/caseContent'
 
 const props = defineProps<{
   item: CaseItem
@@ -14,9 +15,20 @@ const emit = defineEmits<{
   open: [id: number]
 }>()
 
-const metaItems = computed(() => {
+const mergedPills = computed(() => {
   const region = props.item.region || `${props.item.province} / ${props.item.city}`
-  return [region, props.item.industry, props.displayScale(props.item), props.item.fame]
+  const meta = [region, props.item.industry, props.displayScale(props.item), props.item.fame].filter(
+    (value) => value && value !== '未标注',
+  )
+  const seen = new Set<string>()
+  const pills: string[] = []
+  for (const value of [...meta, ...props.item.tags]) {
+    const text = value.trim()
+    if (!text || seen.has(text)) continue
+    seen.add(text)
+    pills.push(text)
+  }
+  return pills
 })
 
 const productParts = computed(() =>
@@ -26,16 +38,31 @@ const productParts = computed(() =>
     .filter(Boolean)
     .slice(0, 4),
 )
+
+const showCardSummary = computed(() =>
+  shouldShowCustomerIntro(props.item.projectBackground, props.item.summary),
+)
+
+const isOpenable = computed(() => props.clickable && props.item.type === 'standard')
+
+function onCardClick() {
+  if (isOpenable.value) emit('open', props.item.id)
+}
 </script>
 
 <template>
-  <component
-    :is="clickable && item.type === 'standard' ? 'button' : 'article'"
+  <article
     class="case-card"
-    :class="{ active: clickable && active, 'case-card--static': !clickable || item.type === 'nonstandard' }"
-    :type="clickable && item.type === 'standard' ? 'button' : undefined"
-    :aria-disabled="!clickable || item.type === 'nonstandard' ? 'true' : undefined"
-    @click="clickable && item.type === 'standard' && emit('open', item.id)"
+    :class="{
+      active: isOpenable && active,
+      'case-card--clickable': isOpenable,
+      'case-card--static': !isOpenable,
+    }"
+    :role="isOpenable ? 'button' : undefined"
+    :tabindex="isOpenable ? 0 : undefined"
+    @click="onCardClick"
+    @keydown.enter.prevent="onCardClick"
+    @keydown.space.prevent="onCardClick"
   >
     <span class="rank">{{ rank }}</span>
     <span class="case-main">
@@ -44,17 +71,16 @@ const productParts = computed(() =>
           {{ item.type === 'standard' ? '详细案例' : '精简案例' }}
         </span>
         <h3>{{ item.name }}</h3>
-        <span class="case-meta">
-          <span v-for="(meta, index) in metaItems" :key="index" class="case-meta-item">{{ meta }}</span>
-        </span>
       </span>
-      <p class="case-desc">{{ item.summary }}</p>
-      <div v-if="item.tags.length" class="tags">
-        <span v-for="tag in item.tags" :key="tag" class="tag">{{ tag }}</span>
-      </div>
+      <span v-if="mergedPills.length" class="case-meta">
+        <span v-for="pill in mergedPills" :key="pill" class="case-meta-item">{{ pill }}</span>
+      </span>
+      <p v-if="showCardSummary" class="case-desc case-desc--clamped">
+        {{ cleanIntroDisplay(item.projectBackground || item.summary, item.name) }}
+      </p>
       <div v-if="productParts.length" class="product-tags">
         <span v-for="part in productParts" :key="part" class="product-tag">{{ part }}</span>
       </div>
     </span>
-  </component>
+  </article>
 </template>

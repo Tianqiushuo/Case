@@ -30,7 +30,7 @@ export function useCaseSearch() {
   const queryActive = ref(false)
   const activeTypeFilter = ref<TypeFilter>('standard')
   const activeChip = ref<string | null>(null)
-  const sort = ref<SortOption>('按照规模排序')
+  const sort = ref<SortOption>('综合排序')
   const currentPage = ref(1)
   const scaleMin = ref<number | null>(null)
   const scaleMax = ref<number | null>(null)
@@ -155,25 +155,22 @@ export function useCaseSearch() {
     queryActive.value = false
     activeTypeFilter.value = 'standard'
     activeChip.value = null
-    sort.value = '按照规模排序'
+    sort.value = '综合排序'
     currentPage.value = 1
     closeDrawer()
     refreshResults()
   }
 
   function search() {
-    // 智能搜索暂未接入 Agent，仅按筛选条件刷新
     queryActive.value = false
     currentPage.value = 1
     refreshResults()
   }
 
-  function onQueryFocus() {
-    /* 自然语言搜索暂未开放 */
-  }
-
-  function onQueryInput() {
-    /* 自然语言搜索暂未开放 */
+  function smartSearch() {
+    queryActive.value = Boolean(query.value.trim())
+    currentPage.value = 1
+    refreshResults()
   }
 
   function applyChip(chip: string) {
@@ -206,14 +203,24 @@ export function useCaseSearch() {
 
   async function openDrawer(id: number) {
     if (activeTypeFilter.value === 'nonstandard') return
+    const preview = pageItems.value.find((item) => item.id === id)
+    if (!preview || preview.type !== 'standard') return
+
+    activeCaseId.value = id
+    activeCase.value = preview
+    drawerOpen.value = true
+    error.value = null
+
     try {
       const item = await fetchCaseDetail(id)
-      if (item.type !== 'standard') return
-      activeCaseId.value = id
+      if (item.type !== 'standard') {
+        closeDrawer()
+        return
+      }
       activeCase.value = item
-      drawerOpen.value = true
     } catch (err) {
       error.value = err instanceof Error ? err.message : '详情加载失败'
+      closeDrawer()
     }
   }
 
@@ -259,8 +266,7 @@ export function useCaseSearch() {
     toggleFilter,
     resetAll,
     search,
-    onQueryFocus,
-    onQueryInput,
+    smartSearch,
     applyChip,
     setTypeFilter,
     setSort,
