@@ -7,6 +7,7 @@ import {
   cleanEffectDisplay,
   cleanRequirementsDisplay,
   cleanSolutionDisplay,
+  normalizeNumberedListBoundaries,
   sanitizeDisplayText,
   stripPptPollution,
 } from './caseContent.ts'
@@ -241,9 +242,9 @@ function inferShortTitle(body: string): string {
   const keyword = body.match(
     /(?:保障|实现|提供|采用|部署|配置|通过|满足|支持|内置)([\u4e00-\u9fff]{2,12})/,
   )
-  if (keyword?.[1]) return keyword[1]
+  if (keyword?.[1] && !/^[\u5bf9\u5c06\u5728\u4e8e\u4e3a\u628a\u4ece]/.test(keyword[1])) return keyword[1]
 
-  return body.slice(0, 14).replace(/[，,。；;、].*$/, '').trim()
+  return ''
 }
 
 function normalizeLabelBody(text: string): string {
@@ -277,21 +278,69 @@ function splitEffectSemicolonClauses(text: string): Array<{ title: string; body:
   })
 }
 
+function cleanPptSectionBody(body: string): string {
+  let result = cleanListItemBody(body)
+  result = result.replace(/^[：:\s]+/, '')
+  const wrapped = result.match(/^\*\*([\s\S]+?)\*\*$/)
+  if (wrapped) result = wrapped[1].trim()
+  result = result
+    .replace(/(\S)\*\*([^*；;]{2,40})\*\*[；;]?/g, '$1$2')
+    .replace(/\*\*([^*；;]{2,40})\*\*[；;]?/g, '$1')
+    .replace(/(\S)\*\*([^*]+)([。]?)$/g, '$1$2$3')
+    .replace(/\*\*$/g, '')
+    .replace(/^[；;]+/, '')
+  if (/[；;]$/.test(result) && !/[。！？!?]$/.test(result)) {
+    result = result.replace(/[；;]\s*$/, '。')
+  }
+  result = result.replace(/([\u4e00-\u9fff]{2,8})\*\*([^*]+)([。]?)$/g, '$1$2$3')
+  return result.trim()
+}
+
+/** PPT 常见：1、 **业务高可靠** ：正文… */
+function splitPptNumberedBoldTitles(text: string): Array<{ title: string; body: string }> | null {
+  const pattern = /(?:^|\s)(\d+)[、.．]\s*\*\*([^*\n：:]{2,24})\*\*\s*[：:]\s*/g
+  const markers = [...text.matchAll(pattern)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const title = cleanSectionTitle(markers[i][2].trim())
+    if (!title || title.length < 2) continue
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const body = cleanPptSectionBody(stripTopologyTail(text.slice(start, end).trim()))
+    if (body.length >= 4) items.push({ title, body })
+  }
+  return items.length >= 2 ? items : null
+}
+
+function cleanListItemBody(body: string): string {
+  return body
+    .replace(/^[,，、\s]+/, '')
+    .replace(/\s+\d+[、.．]\s*$/g, '')
+    .trim()
+}
+
 function formatBulletItems(
   items: Array<{ title: string; body: string }>,
   defaultIcon = '▸',
   introBody = '',
+  options?: { numberedFullBody?: boolean },
 ): string {
   const blocks: string[] = []
   if (introBody) blocks.push(introBody)
 
   for (const item of items) {
-    const body = stripTopologyTail(item.body.trim())
+    const body = cleanListItemBody(stripTopologyTail(item.body.trim()))
     if (!body || body.length < 4) continue
 
     let label: string
     if (/^\d+$/.test(item.title)) {
       const icon = pickIcon(body)
+      if (options?.numberedFullBody) {
+        blocks.push(`**${icon}**\n\n${body}`)
+        continue
+      }
       const short = inferShortTitle(body)
       label = short ? `${icon} ${short}` : `${icon} 要点 ${item.title}`
     } else if (item.title) {
@@ -462,13 +511,18 @@ function prepareEnrichInput(
         ? cleanSolutionDisplay(text, companyName)
         : cleanEffectDisplay(text, companyName)
   const raw = cleaned || text
+  const normalized =
+    kind === 'solution' ? normalizeNumberedListBoundaries(raw) : raw
   return stripTrailingFooter(
-    sanitizeDisplayText(mergeConsecutiveBoldHeaders(raw), companyName),
+    sanitizeDisplayText(mergeConsecutiveBoldHeaders(normalized), companyName),
   )
 }
 
 function trySplitSolutionBody(body: string): { intro: string; items: Array<{ title: string; body: string }> } | null {
   const cleaned = stripTrailingFooter(normalizeDensePunctuation(body))
+
+  const pptBoldTitles = splitPptNumberedBoldTitles(cleaned)
+  if (pptBoldTitles) return { intro: '', items: pptBoldTitles }
 
   const boldNumbered = splitBoldNumberedItems(cleaned)
   if (boldNumbered) return { intro: '', items: boldNumbered }
@@ -580,8 +634,23 @@ function enrichRequirementsMarkdown(text: string, companyName?: string): string 
   return normalized
 }
 
+function formatSolutionItems(
+  items: Array<{ title: string; body: string }>,
+  intro = '',
+): string {
+  const numbered =
+    items.length >= 2 && items.every((item) => /^\d+$/.test((item.title || '').trim()))
+  return formatBulletItems(items, '▸', intro, numbered ? { numberedFullBody: true } : undefined)
+}
+
 function enrichSolutionMarkdown(text: string, companyName?: string): string {
   const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'solution', companyName))
+
+  const { intro, body } = extractLeadingIntro(normalized)
+  const numberedFirst = trySplitSolutionBody(body || normalized)
+  if (numberedFirst && numberedFirst.items.length >= 2) {
+    return formatSolutionItems(numberedFirst.items, intro || numberedFirst.intro)
+  }
 
   const boldSections = splitBoldSections(normalized)
   if (boldSections) return formatBulletItems(boldSections)
@@ -599,15 +668,14 @@ function enrichSolutionMarkdown(text: string, companyName?: string): string {
     return formatBulletItems(items)
   }
 
-  const { intro, body } = extractLeadingIntro(normalized)
   const split = trySplitSolutionBody(body)
   if (split) {
-    return formatBulletItems(split.items, '▸', intro)
+    return formatSolutionItems(split.items, intro)
   }
 
   const whole = trySplitSolutionBody(normalized)
   if (whole) {
-    return formatBulletItems(whole.items)
+    return formatSolutionItems(whole.items)
   }
 
   return normalized
@@ -617,13 +685,13 @@ function enrichEffectMarkdown(text: string, companyName?: string): string {
   const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'effect', companyName))
 
   const semEffect = splitEffectSemicolonClauses(normalized)
-  if (semEffect) return formatBulletItems(semEffect, '✅')
+  if (semEffect) return formatBulletItems(semEffect, '✅', '', { numberedFullBody: true })
 
   const effectLabels = splitEffectBoldLabels(normalized)
-  if (effectLabels) return formatBulletItems(effectLabels, '✅')
+  if (effectLabels) return formatBulletItems(effectLabels, '✅', '', { numberedFullBody: true })
 
   const boldSections = splitBoldSections(normalized)
-  if (boldSections) return formatBulletItems(boldSections, '✅')
+  if (boldSections) return formatBulletItems(boldSections, '✅', '', { numberedFullBody: true })
 
   const split = trySplitSolutionBody(normalized)
   if (split) {
@@ -638,6 +706,7 @@ function enrichEffectMarkdown(text: string, companyName?: string): string {
         items.map((item) => ({ ...item, title: item.title || '' })),
         '✅',
         split.intro,
+        { numberedFullBody: true },
       )
     }
   }

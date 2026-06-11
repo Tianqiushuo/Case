@@ -13,11 +13,11 @@ export const FILTER_DEFAULTS = {
 export const SCALE_OPTIONS = ['100个以下', '100-500个', '500-1000个', '1000个以上'] as const
 
 export const QUICK_CHIPS = [
-  '公司白酒行业有哪些案例？',
-  '公司有无芯片封装公司案例？',
-  '超过1000个以上AP的金融案例有哪些？',
-  '医疗行业高密无线案例有哪些？',
-  '精简案例',
+  '985高校案例有哪些？',
+  '最知名的汽车制造案例有哪些？',
+  '有没有白酒行业案例？',
+  '5000颗以上AP的高校项目有哪些？',
+  '有没有芯片封装相关公司案例？',
 ] as const
 
 export const SORT_OPTIONS: SortOption[] = ['综合排序', '按照规模排序']

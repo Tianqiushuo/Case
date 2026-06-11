@@ -1,7 +1,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { fetchCaseDetail, fetchTaxonomyFilters, searchCases } from '../api/caseApi'
 import { PRODUCT_TREE_FALLBACK } from '../data/filterData'
-import { normalizeProductTree, productMajorOptions } from '../utils/productTree'
+import { filterProductTreeByMajors, normalizeProductTree, productMajorOptions } from '../utils/productTree'
 import { sanitizeProvinceCities } from '../utils/regionFilter'
 import type { CaseItem, FilterGroup, SelectedFilters, SortOption, TreeNode, TypeFilter } from '../types/case'
 import { getSortReference } from '../utils/distance'
@@ -62,6 +62,30 @@ export function useCaseSearch() {
 
   const productMajorOptionsList = computed(() => productMajorOptions(productTreeData.value))
 
+  const selectedProductMajors = computed(() =>
+    [...selectedFilters.product].filter((value) => productMajorSet.value.has(value)),
+  )
+
+  const productMinorTreeData = computed(() =>
+    filterProductTreeByMajors(productTreeData.value, selectedProductMajors.value),
+  )
+
+  function pruneInvalidProductMinors() {
+    const majors = selectedProductMajors.value
+    if (!majors.length) return
+    const allowedMinors = new Set<string>()
+    for (const node of filterProductTreeByMajors(productTreeData.value, majors)) {
+      for (const child of node.children) {
+        if (typeof child === 'string') allowedMinors.add(child)
+      }
+    }
+    for (const value of [...selectedFilters.product]) {
+      if (productMinorSet.value.has(value) && !allowedMinors.has(value)) {
+        selectedFilters.product.delete(value)
+      }
+    }
+  }
+
   const filterLabels = computed(() => {
     const areaValues = [...selectedFilters.provinces, ...selectedFilters.cities]
     const productValues = [...selectedFilters.product]
@@ -80,6 +104,7 @@ export function useCaseSearch() {
   })
 
   const activeCase = ref<CaseItem | null>(null)
+  let searchRequestSeq = 0
 
   function applyProductTree(tree: TreeNode[]) {
     const normalized = normalizeProductTree(tree.length ? tree : [...PRODUCT_TREE_FALLBACK])
@@ -99,6 +124,7 @@ export function useCaseSearch() {
   }
 
   async function refreshResults() {
+    const requestSeq = ++searchRequestSeq
     loading.value = true
     error.value = null
     try {
@@ -115,27 +141,34 @@ export function useCaseSearch() {
         pageSize: PAGE_SIZE,
         sortReference: { lat: refCoords[0], lng: refCoords[1] },
       })
+      if (requestSeq !== searchRequestSeq) return
       pageItems.value = data.items
       totalCount.value = data.total
       pageCount.value = data.pageCount
       currentPage.value = data.page
       resultMeta.value = data.meta.resultMeta || `匹配 ${data.total} 条`
     } catch (err) {
+      if (requestSeq !== searchRequestSeq) return
       error.value = err instanceof Error ? err.message : '搜索失败'
       pageItems.value = []
       totalCount.value = 0
       pageCount.value = 1
       resultMeta.value = '搜索失败，请稍后重试'
     } finally {
-      loading.value = false
+      if (requestSeq === searchRequestSeq) loading.value = false
     }
   }
 
   function toggleFilter(group: FilterGroup, value: string, checked: boolean) {
     if (checked) selectedFilters[group].add(value)
     else selectedFilters[group].delete(value)
-    currentPage.value = 1
-    refreshResults()
+    if (group === 'product' && productMajorSet.value.has(value)) {
+      pruneInvalidProductMinors()
+    }
+    if (group === 'provinces' || group === 'cities') {
+      currentPage.value = 1
+      refreshResults()
+    }
   }
 
   function clearFilters() {
@@ -175,12 +208,11 @@ export function useCaseSearch() {
 
   function applyChip(chip: string) {
     activeChip.value = chip
-    if (chip === '精简案例') {
-      activeTypeFilter.value = 'nonstandard'
-      queryActive.value = false
-      currentPage.value = 1
-      refreshResults()
-    }
+    activeTypeFilter.value = 'standard'
+    query.value = chip
+    queryActive.value = true
+    currentPage.value = 1
+    refreshResults()
   }
 
   function setTypeFilter(type: TypeFilter) {
@@ -197,7 +229,7 @@ export function useCaseSearch() {
   }
 
   function goToPage(page: number) {
-    currentPage.value = Math.min(Math.max(page, 1), pageCount.value)
+    currentPage.value = Math.max(1, page)
     refreshResults()
   }
 
@@ -249,6 +281,7 @@ export function useCaseSearch() {
     provinceCities,
     industryTreeData,
     productTreeData,
+    productMinorTreeData,
     productMajorOptionsList,
     scaleMin,
     scaleMax,

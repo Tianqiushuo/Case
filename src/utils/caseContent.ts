@@ -115,7 +115,8 @@ function buildTailPatterns(companyName?: string, endOnly = true): RegExp[] {
       flags,
     ),
     new RegExp(`\\s*#\\s*\\d+\\s*\\*\\*[\\u4e00-\\u9fa5]+案例\\*\\*\\s*${end}`, flags || 's'),
-    new RegExp(`[;；]\\s*\\d{1,2}\\s*${end}`, flags),
+    // Do not treat numbered list continuations (e.g. "； 2、") as PPT page tails.
+    new RegExp(`[;；]\\s*\\d{1,2}(?![、.．])\\s*${end}`, flags),
   ]
 
   if (companyName && companyName.length >= 4) {
@@ -228,29 +229,54 @@ function isForeignCustomerContent(text: string, companyName?: string): boolean {
       if (!head.includes(key)) return true
     }
   }
+  const nameCompact = name.replace(/[\s（）()]/g, '')
+  for (const school of ['郑州外国语中学', '郑州市第六十四中学', '郑州市第六十三中学']) {
+    if (text.includes(school) && !name.includes(school) && !nameCompact.includes(school.replace('市', ''))) {
+      return true
+    }
+  }
   return false
 }
 
-function stripNextCaseBlock(text: string, companyName?: string): string {
+function stripForeignSchoolIntroBlocks(text: string, companyName?: string): string {
   const name = sanitizeCustomerDisplayName(companyName)
   if (!text || !name) return text
+  const nameCompact = name.replace(/[\s（）()]/g, '')
+  const pattern =
+    /\*\*([\u4e00-\u9fff]{2,40}(?:中学|学校|学院|大学|师范|职院|技校|高职|高专|实验))\*\*\s*\*\*客户介绍[：:]\*\*/g
+  let cut = text.length
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index <= 24) continue
+    const found = match[1].replace(/[\s（）()]/g, '')
+    if (!nameCompact.includes(found) && !found.includes(nameCompact) && !name.includes(match[1])) {
+      cut = Math.min(cut, match.index)
+    }
+  }
+  return cut < text.length ? text.slice(0, cut).trim() : text
+}
+
+function stripNextCaseBlock(text: string, companyName?: string): string {
+  let body = stripForeignSchoolIntroBlocks(text, companyName)
+  const name = sanitizeCustomerDisplayName(companyName)
+  if (!body || !name) return body
   const pattern =
     /\*\*([^*]{4,40}(?:医院|有限公司|股份有限公司))\*\*\s*\*\*(?:项目背景|需求分析)\*\*/g
   let match: RegExpExecArray | null
-  while ((match = pattern.exec(text)) !== null) {
+  while ((match = pattern.exec(body)) !== null) {
     const found = match[1]
     if (match.index > 80 && !name.includes(found) && !found.includes(name)) {
-      return text.slice(0, match.index).trim()
+      return body.slice(0, match.index).trim()
     }
   }
-  const dash = text.search(
+  const dash = body.search(
     /-\s*\*\*[^*]{4,40}(?:医院|有限公司)\*\*\s*\*\*(?:项目背景|需求分析)\*\*/,
   )
   if (dash > 80) {
-    const found = text.slice(dash).match(/\*\*([^*]+)\*\*/)
-    if (found && !name.includes(found[1])) return text.slice(0, dash).trim()
+    const found = body.slice(dash).match(/\*\*([^*]+)\*\*/)
+    if (found && !name.includes(found[1])) return body.slice(0, dash).trim()
   }
-  return text
+  return body
 }
 
 function extractProjectRequirements(text: string, companyName?: string): string {
@@ -321,6 +347,15 @@ export function cleanRequirementsDisplay(
   return text.trim()
 }
 
+/** 修复 PPT 列表粘连：「；**3、**」→「； 3、**」等 */
+export function normalizeNumberedListBoundaries(text: string): string {
+  return text
+    .replace(/([；;])\s*\*\*(\d+[、.．])/g, '$1 $2')
+    .replace(/\*\*(\d+[、.．])/g, ' $1')
+    .replace(/([。．!?！？])\s*(\d+[、.．])/g, '$1 $2')
+    .replace(/(\d+[、.．])\s*\*\*([^*：:\n]{2,24})\*\*\s*[：:]/g, '$1 **$2**：')
+}
+
 /** 去掉方案介绍中 PPT 解析残留的页码、拓扑碎片与内嵌需求段 */
 export function cleanSolutionDisplay(
   content: string | null | undefined,
@@ -330,8 +365,18 @@ export function cleanSolutionDisplay(
   if (!text) return ''
   if (isForeignCustomerContent(text, companyName)) return ''
 
+  const isSchool = /(?:学校|学院|大学|师范|职院|实验|小学|中学|幼儿园)/.test(companyName || '')
+  if (
+    !isSchool &&
+    /光照强度传感器|教体局底下|教室情景面板|传感器层三部分|调光电源为控制类/.test(text)
+  ) {
+    return ''
+  }
+
   text = stripNextCaseBlock(text, companyName)
   text = stripPptTailArtifacts(text, companyName)
+  text = text.replace(/\*\*\s+/g, '**').replace(/\s+\*\*/g, '**')
+  text = normalizeNumberedListBoundaries(text)
 
   const embeddedNeeds = text.search(/\s\*\*\d+、(?:用户|客户)/)
   if (embeddedNeeds > 60) text = text.slice(0, embeddedNeeds).trim()
@@ -359,6 +404,7 @@ export function cleanSolutionDisplay(
   if (diagram > 80) text = text.slice(0, diagram).trim()
 
   text = text
+    .replace(/\s*\*\*典型案例[：:][^*]+\*\*.*$/s, '')
     .replace(/\s*#?\s*\d*\s*\*\*(?:其他案例|精选案例)[^*]*\*\*.*$/s, '')
     .replace(/(?:\s|^)\*\*主要产品\*\*.*$/s, '')
     .replace(

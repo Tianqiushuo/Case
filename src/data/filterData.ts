@@ -51,21 +51,34 @@ export const industryTreeData: TreeNode[] = [
   },
 ]
 
-/** API 未返回产品树时的兜底（与映射表大类/小类结构一致） */
+/** API 未返回产品树时的兜底（与 data/product_mapping.json 一致） */
 export const PRODUCT_TREE_FALLBACK: TreeNode[] = [
+  { label: 'Wi-Fi 6室外AP', children: ['Wi-Fi 6室外AP'] },
   {
-    label: '接入交换机',
-    children: ['智感接入交换机', '安视接入交换机', '标准接入交换机', '蜂速接入交换机', '国产化交换机'],
+    label: 'Wi-Fi 6放装AP',
+    children: ['Wi-Fi 6信创吸顶AP', 'Wi-Fi 6吸顶AP', 'Wi-Fi 6智感全光AP', 'Wi-Fi 6智感吸顶AP'],
   },
+  {
+    label: 'Wi-Fi 6面板AP',
+    children: ['Wi-Fi 6信创面板AP', 'Wi-Fi 6智感面板AP', 'Wi-Fi 6高教全光AP', 'Wi-Fi 6高教面板AP', 'Wi-Fi 7面板AP'],
+  },
+  { label: 'Wi-Fi 7室外AP', children: ['Wi-Fi 7智感室外AP'] },
+  { label: 'Wi-Fi 7放装AP', children: ['Wi-Fi 7智感吸顶AP'] },
+  { label: 'Wi-Fi 7面板AP', children: ['Wi-Fi 7智感全光AP', 'Wi-Fi 7面板AP', 'Wi-Fi 7高教全光AP'] },
+  { label: '出口安全网关', children: ['极智安全融合网关'] },
+  { label: '场景化无线', children: ['Wi-Fi 6内置定向智感AP', 'Wi-Fi 6物联融合AP', 'Wi-Fi 6零漫游'] },
+  { label: '工业网关', children: ['工业网关'] },
   {
     label: '接入PoE交换机',
-    children: ['智感接入PoE交换机', '安视接入PoE交换机', '标准接入PoE交换机', '蜂速接入PoE交换机', '国产化交换机'],
+    children: ['国产化交换机', '安视接入PoE交换机', '智感接入PoE交换机', '标准接入PoE交换机', '蜂速接入PoE交换机'],
   },
   {
-    label: '汇聚交换机',
-    children: ['安视汇聚交换机', '国产化交换机'],
+    label: '接入交换机',
+    children: ['国产化交换机', '安视接入交换机', '智感接入交换机', '标准接入交换机', '蜂速接入交换机'],
   },
+  { label: '无线控制器', children: ['iBrian NMC智能网络管理中心', '网络控制器'] },
   { label: '核心交换机', children: ['核心交换机', '澎湃核心交换机'] },
+  { label: '汇聚交换机', children: ['国产化交换机', '安视汇聚交换机'] },
 ]
 
 export const productTreeData: TreeNode[] = [

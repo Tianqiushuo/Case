@@ -78,3 +78,10 @@ export function normalizeProductTree(items: Array<TreeNode | string | Record<str
 export function productMajorOptions(tree: TreeNode[]): string[] {
   return tree.map((node) => node.label)
 }
+
+/** 已选产品大类时，小类树仅保留对应大类节点 */
+export function filterProductTreeByMajors(tree: TreeNode[], selectedMajors: string[]): TreeNode[] {
+  if (!selectedMajors.length) return tree
+  const majorSet = new Set(selectedMajors)
+  return tree.filter((node) => majorSet.has(node.label))
+}

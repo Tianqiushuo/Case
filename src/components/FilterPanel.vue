@@ -15,7 +15,7 @@ const props = defineProps<{
   provinceCities: Record<string, string[]>
   industryTreeData: TreeNode[]
   productMajorOptions: string[]
-  productTreeData: TreeNode[]
+  productMinorTreeData: TreeNode[]
   scaleMin: number | null
   scaleMax: number | null
   activeChip: string | null
@@ -106,12 +106,12 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
           @toggle="(g, v, c) => emit('toggleFilter', g, v, c)"
         />
         <TreeFilterField
-          v-if="productTreeData.length"
+          v-if="productMinorTreeData.length"
           label="产品小类"
           menu-id="product-minor"
           group="product"
           :trigger-label="filterLabels.productMinor"
-          :tree-data="productTreeData"
+          :tree-data="productMinorTreeData"
           :selected="selectedFilters"
           @toggle="(g, v, c) => emit('toggleFilter', g, v, c)"
         />

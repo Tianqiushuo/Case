@@ -1,7 +1,8 @@
 import type { CaseItem, FilterGroup, SelectedFilters, SortOption, TreeNode, TypeFilter } from '../types/case'
+import { resolveCaseApiBase } from '../utils/caseApiBase'
 import { normalizeProductTree } from '../utils/productTree'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8001'
+const API_BASE = resolveCaseApiBase()
 
 interface ApiCaseItem {
   id: number

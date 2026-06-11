@@ -1,6 +1,7 @@
 import type { CaseItem } from '../types/case'
+import { resolveCaseApiBase } from '../utils/caseApiBase'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8001'
+const API_BASE = resolveCaseApiBase()
 
 export function caseAttachmentUrl(caseId: number, disposition: 'inline' | 'attachment' = 'inline') {
   return `${API_BASE}/api/cases/${caseId}/attachment/pdf?disposition=${disposition}`

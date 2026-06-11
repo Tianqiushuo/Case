@@ -161,7 +161,7 @@ const showCustomerIntro = computed(() =>
         </template>
       </div>
 
-      <div v-if="drawerActions" class="drawer-actions drawer-actions--sticky">
+      <div v-if="drawerActions && item.imageReady" class="drawer-actions drawer-actions--sticky">
         <button
           class="plain-button"
           type="button"

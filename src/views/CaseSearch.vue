@@ -24,7 +24,7 @@ const {
   displayScale,
   provinceCities,
   industryTreeData,
-  productTreeData,
+  productMinorTreeData,
   productMajorOptionsList,
   scaleMin,
   scaleMax,
@@ -104,7 +104,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         :province-cities="provinceCities"
         :industry-tree-data="industryTreeData"
         :product-major-options="productMajorOptionsList"
-        :product-tree-data="productTreeData"
+        :product-minor-tree-data="productMinorTreeData"
         :scale-min="scaleMin"
         :scale-max="scaleMax"
         :active-chip="activeChip"
