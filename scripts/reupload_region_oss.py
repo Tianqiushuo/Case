@@ -17,6 +17,7 @@ from app.services.oss_client import upload_pdf_bytes
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--region", required=True, help="区域短名，如 西北")
+    parser.add_argument("--attachment-key", action="append", help="仅重传指定 att:区域:序号")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -30,6 +31,9 @@ def main() -> None:
                 CaseAttachment.file_data.isnot(None),
             )
         ).all()
+        if args.attachment_key:
+            keys = set(args.attachment_key)
+            rows = [r for r in rows if r.attachment_key in keys]
         print(f"region={args.region} attachments={len(rows)}")
         for row in rows:
             filename = f"{row.attachment_key.replace(':', '_')}.pdf"
@@ -37,7 +41,10 @@ def main() -> None:
                 print(f"[dry-run] {row.attachment_key} ({row.file_size} bytes)")
                 continue
             try:
+                prev_oss = row.oss_path
                 oss_path, storage_path = upload_pdf_bytes(bytes(row.file_data), filename)
+                if prev_oss and prev_oss != oss_path:
+                    print(f"NOTE superseded OSS (DB updated, object may remain on bucket): {prev_oss}")
                 row.oss_path = oss_path
                 row.storage_path = storage_path
                 ok += 1

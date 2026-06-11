@@ -391,6 +391,7 @@ def sanitize_display_text(text: str | None, company_name: str | None = None) -> 
     if not body:
         return ""
     body = collapse_ppt_char_spacing(strip_page_citations(fix_malformed_bold(body)))
+    body = strip_foreign_school_intro_blocks(body, company_name)
     body = strip_ppt_pollution(body, company_name)
     body = strip_markdown_list_markers(normalize_bullet_chars(body))
     body = strip_ppt_pollution(body, company_name)
@@ -410,7 +411,7 @@ def sanitize_list_summary(text: str | None, company_name: str | None = None) -> 
 
 
 _CASE_INTRO_NAME_RE = re.compile(
-    r"^(?:\*\*案例介绍\*\*|案例介绍[\|｜\s]+|信锐标杆[\|｜\s]+)"
+    r"^(?:\*\*案例介绍\*\*|案例介绍[\|｜\s]+|信锐标杆[\|｜\s]+|典型案例[：:\s]*)"
 )
 _CASE_INTRO_MARKER = re.compile(
     r"\*\*(?:案例介绍|解决方案及价值|方案设计及价值)[^*]*\*\*"
@@ -430,6 +431,8 @@ def sanitize_customer_display_name(name: str | None) -> str:
     if not n:
         return ""
     n = _CASE_INTRO_NAME_RE.sub("", n).strip()
+    n = re.sub(r"^典型案例[：:\s]*", "", n).strip()
+    n = re.sub(r"(医院)\1+$", "医院", n)
     return n or (name or "").strip()
 
 
@@ -455,11 +458,40 @@ def is_foreign_customer_content(text: str | None, company_name: str | None) -> b
             key = re.sub(r"[\s|｜]", "", name)[:8]
             if key not in head:
                 return True
+    name_compact = re.sub(r"[\s（）()]", "", name)
+    for school in ("郑州外国语中学", "郑州市第六十四中学", "郑州市第六十三中学"):
+        if school in body and school not in name and name_compact not in school.replace("市", ""):
+            return True
     return False
 
 
-def strip_next_case_block(text: str | None, company_name: str | None) -> str:
+_FOREIGN_SCHOOL_INTRO = re.compile(
+    r"\*\*([\u4e00-\u9fff]{2,40}(?:中学|学校|学院|大学|师范|职院|技校|高职|高专|实验))\*\*"
+    r"\s*\*\*客户介绍[：:]\*\*"
+)
+
+
+def strip_foreign_school_intro_blocks(text: str | None, company_name: str | None) -> str:
+    """多校合集 PPT：在「**他校** **客户介绍：**」处截断。"""
     body = (text or "").strip()
+    name = sanitize_customer_display_name(company_name)
+    if not body or not name:
+        return body
+    name_compact = re.sub(r"[\s（）()]", "", name)
+    cut = len(body)
+    for match in _FOREIGN_SCHOOL_INTRO.finditer(body):
+        if match.start() <= 24:
+            continue
+        found = re.sub(r"[\s（）()]", "", match.group(1))
+        if name_compact not in found and found not in name_compact and name not in match.group(1):
+            cut = min(cut, match.start())
+    if cut < len(body):
+        body = body[:cut].strip()
+    return body
+
+
+def strip_next_case_block(text: str | None, company_name: str | None) -> str:
+    body = strip_foreign_school_intro_blocks(text, company_name)
     name = sanitize_customer_display_name(company_name)
     if not body or not name:
         return body
@@ -582,6 +614,15 @@ def clean_solution_text(text: str, company_name: str | None = None) -> str:
     if not body or is_invalid_solution(body):
         return ""
 
+    if company_name and not re.search(
+        r"(?:学校|学院|大学|师范|职院|实验|小学|中学|幼儿园)", company_name or ""
+    ):
+        if re.search(
+            r"光照强度传感器|教体局底下|教室情景面板|传感器层三部分|调光电源为控制类",
+            body,
+        ):
+            return ""
+
     body = strip_next_case_block(body, company_name)
     body = dedupe_repeated_block(strip_bank_intro(body))
 
@@ -611,7 +652,8 @@ def clean_solution_text(text: str, company_name: str | None = None) -> str:
     body = re.sub(r"(?:\s|^)信锐[\u4e00-\u9fa5]{0,12}(?:方案|产品).{0,120}$", "", body).strip()
     body = SOLUTION_PAGE_TAIL.sub("", body).strip()
     body = SOLUTION_STANDALONE_PAGE_LABEL.sub("", body).strip()
-    body = re.sub(r"[;；]\s*\d{1,2}\s*$", "", body).strip()
+    body = re.sub(r"\s*\*\*典型案例[：:][^*]+\*\*.*$", "", body, flags=re.S).strip()
+    body = re.sub(r"[;；]\s*\d{1,2}(?![、.．])\s*$", "", body).strip()
     body = re.sub(r"(?<=[。；;!！?？])\s+\d{1,2}\s*$", "", body).strip()
     if company_name and "雄韬" in company_name:
         body = re.sub(r"正如喜茶IT部门[^。]*[。]?.*$", "", body).strip()
@@ -863,9 +905,12 @@ def resolve_effect_value(
     if cleaned and not _is_ipsip_footer_effect(cleaned):
         return cleaned
 
-    pain = strip_intro_from_effect(
-        strip_non_effect_sections((pain_points or "").strip()),
-        project_background,
+    pain = strip_foreign_school_intro_blocks(
+        strip_intro_from_effect(
+            strip_non_effect_sections((pain_points or "").strip()),
+            project_background,
+        ),
+        customer_name,
     )
     if _is_ipsip_footer_effect(pain):
         pain = ""

@@ -97,6 +97,19 @@ def _tree_from_mapping(mapping: dict[str, ProductAffiliationMapping]) -> list[Tr
 
 
 def load_product_tree_from_mapping() -> list[TreeNode]:
+    combined_path = _data_dir() / "product_mapping.json"
+    if combined_path.is_file():
+        try:
+            payload = json.loads(combined_path.read_text(encoding="utf-8"))
+            tree = payload.get("tree")
+            if isinstance(tree, list) and tree:
+                return [
+                    TreeNode(label=str(node["label"]), children=[str(c) for c in node.get("children") or []])
+                    for node in tree
+                    if isinstance(node, dict) and node.get("label")
+                ]
+        except (json.JSONDecodeError, TypeError, KeyError):
+            pass
     return _tree_from_mapping(load_model_to_affiliation_from_dir())
 
 

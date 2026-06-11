@@ -16,42 +16,60 @@ from app.services.case_mapper import (
     normalize_query,
     parse_raw_json,
 )
-from app.services.product_affiliation import parse_product_affiliation
 from app.services.product_mapping_loader import load_product_tree_from_mapping
 from app.services.prefecture_cities import canonical_city_display
-from app.services.region_resolver import resolve_display_region
+from app.services.region_resolver import resolve_display_region, strip_admin_suffix
 
 SCALE_OPTIONS = ["100个以下", "100-500个", "500-1000个", "1000个以上"]
 
 
-def _product_tree_from_db(db: Session) -> list[TreeNode]:
-    major_to_minors: dict[str, set[str]] = defaultdict(set)
-    for (value,) in db.execute(select(SalesCase.product_affiliation)).all():
-        for entry in parse_product_affiliation(value):
-            if entry.major and entry.minor:
-                major_to_minors[entry.major].add(entry.minor)
-    for (value,) in db.execute(select(NonStandardSalesCase.product_affiliation)).all():
-        for entry in parse_product_affiliation(value):
-            if entry.major and entry.minor:
-                major_to_minors[entry.major].add(entry.minor)
-    if not major_to_minors:
-        return load_product_tree_from_mapping()
-    return [
-        TreeNode(label=major, children=sorted(minors))
-        for major, minors in sorted(major_to_minors.items())
-    ]
+def _product_affiliation_filter_clauses(col, tokens: list[str]):
+    """按 product_affiliation JSON 中的 major / minor 精确匹配筛选项。"""
+    clauses = []
+    aff_text = cast(col, String)
+    for token in tokens:
+        text = str(token).strip()
+        if not text:
+            continue
+        clauses.append(
+            or_(
+                aff_text.ilike(f'%"major": "{text}"%'),
+                aff_text.ilike(f'%"major":"{text}"%'),
+                aff_text.ilike(f'%"minor": "{text}"%'),
+                aff_text.ilike(f'%"minor":"{text}"%'),
+            )
+        )
+    return clauses
+
+
+def _product_tree_for_filters() -> list[TreeNode]:
+    """筛选项产品树以 Excel 映射表为准，不用库内 product_affiliation 反推（避免 NAC/NAP 等脏数据）。"""
+    return load_product_tree_from_mapping()
 
 
 def _like(col, token: str):
     return col.ilike(f"%{token}%")
 
 
+def _province_filter(col, token: str):
+    """按客户所在省筛选；不匹配 region（上报办事处，如「河南区」）。"""
+    core = strip_admin_suffix(token) or token
+    if not core:
+        return col.is_(None)
+    return or_(
+        col == core,
+        col == f"{core}省",
+        col == f"{core}自治区",
+        col == f"{core}市",
+        col.ilike(f"{core}省%"),
+        col.ilike(f"{core}自治区%"),
+    )
+
+
 def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
     clauses = []
     if filters.provinces:
-        prov_clauses = [
-            or_(_like(SalesCase.province, p), _like(SalesCase.region, p)) for p in filters.provinces if p
-        ]
+        prov_clauses = [_province_filter(SalesCase.province, p) for p in filters.provinces if p]
         if prov_clauses:
             clauses.append(or_(*prov_clauses))
     if filters.cities:
@@ -78,11 +96,7 @@ def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
         if ind_clauses:
             clauses.append(or_(*ind_clauses))
     if filters.product:
-        prod_clauses = []
-        aff_text = cast(SalesCase.product_affiliation, String)
-        for token in filters.product:
-            if token:
-                prod_clauses.append(aff_text.ilike(f"%{token}%"))
+        prod_clauses = _product_affiliation_filter_clauses(SalesCase.product_affiliation, filters.product)
         if prod_clauses:
             clauses.append(or_(*prod_clauses))
     if filters.scale_min is not None:
@@ -122,11 +136,7 @@ def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
 def _apply_nonstandard_sql_filters(stmt, filters, normalized_query: str):
     clauses = [NonStandardSalesCase.status == "active"]
     if filters.provinces:
-        prov_clauses = [
-            or_(_like(NonStandardSalesCase.province, p), _like(NonStandardSalesCase.region, p))
-            for p in filters.provinces
-            if p
-        ]
+        prov_clauses = [_province_filter(NonStandardSalesCase.province, p) for p in filters.provinces if p]
         if prov_clauses:
             clauses.append(or_(*prov_clauses))
     if filters.cities:
@@ -153,11 +163,9 @@ def _apply_nonstandard_sql_filters(stmt, filters, normalized_query: str):
         if ind_clauses:
             clauses.append(or_(*ind_clauses))
     if filters.product:
-        prod_clauses = []
-        aff_text = cast(NonStandardSalesCase.product_affiliation, String)
-        for token in filters.product:
-            if token:
-                prod_clauses.append(aff_text.ilike(f"%{token}%"))
+        prod_clauses = _product_affiliation_filter_clauses(
+            NonStandardSalesCase.product_affiliation, filters.product
+        )
         if prod_clauses:
             clauses.append(or_(*prod_clauses))
     if filters.scale_min is not None:
@@ -308,7 +316,7 @@ def build_taxonomy_filters(db: Session) -> TaxonomyFiltersResponse:
         for major, minors in sorted(industry_map.items())
     ]
 
-    products = _product_tree_from_db(db)
+    products = _product_tree_for_filters()
 
     return TaxonomyFiltersResponse(
         areas={province: sorted(cities) for province, cities in sorted(area_sets.items())},
