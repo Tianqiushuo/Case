@@ -91,7 +91,35 @@ _COLLECTION_PROVINCE_HINTS: tuple[tuple[str, str], ...] = (
 
 ADMIN_SUFFIXES = ("特别行政区", "维吾尔自治区", "壮族自治区", "回族自治区", "自治区", "省", "市")
 
-_POLLUTION_MARKERS = ("银行", "烟草", "公司", "集团", "有限", "股份", "企业", "农商", "农信")
+_REGION_ZONE_RE = re.compile(r"^(?:华北|东北|西北|华南|华东|西南|总部)区$")
+_INDUSTRY_AS_CITY = frozenset({"能源", "医疗", "金融", "商企", "政府", "其他", "制造", "教育"})
+_UNIVERSITY_CITY_RE = re.compile(r"^([\u4e00-\u9fff]{2,8})大学")
+
+_POLLUTION_MARKERS = (
+    "银行",
+    "烟草",
+    "公司",
+    "集团",
+    "有限",
+    "股份",
+    "企业",
+    "农商",
+    "农信",
+    "现为",
+    "始建于",
+    "卷烟厂",
+    "前身",
+)
+
+_COUNTY_TO_LOCATION: dict[str, tuple[str, str]] = {
+    "泾源": ("宁夏回族自治区", "固原市"),
+}
+
+_KNOWN_INSTITUTION_LOCATIONS: dict[str, tuple[str, str]] = {
+    "中国科学院西北高原生物研究所": ("青海省", "西宁市"),
+    "中国人民解放军第九四一医院": ("甘肃省", "兰州市"),
+    "中国人民解放军第九四零医院": ("甘肃省", "庆阳市"),
+}
 
 
 def strip_admin_suffix(name: str | None) -> str:
@@ -191,10 +219,113 @@ def _sanitize_polluted_location(province: str | None, city: str | None) -> tuple
     return province_full, city_value or None
 
 
+def _is_region_zone(name: str | None) -> bool:
+    return bool(name and _REGION_ZONE_RE.match(name.strip()))
+
+
+def _location_from_embedded_city(customer: str) -> tuple[str | None, str | None]:
+    text = (customer or "").strip()
+    if not text:
+        return None, None
+    best: tuple[str | None, str | None] = (None, None)
+    best_len = 0
+    for city_key in sorted(_CITY_PROVINCE_KEY, key=len, reverse=True):
+        if city_key not in text:
+            continue
+        prov_short = _CITY_PROVINCE_KEY[city_key]
+        for full_prov in PROVINCE_CAPITALS:
+            if _province_key(full_prov) != prov_short:
+                continue
+            city_disp = city_key if city_key.endswith("市") else f"{city_key}市"
+            if len(city_key) >= best_len and city_matches_province(
+                city_disp, full_prov, customer=customer
+            ):
+                best = (full_prov, city_disp)
+                best_len = len(city_key)
+            break
+    return best
+
+
+def _location_from_embedded_province(customer: str) -> tuple[str | None, str | None]:
+    text = (customer or "").strip()
+    if not text:
+        return None, None
+    for full_prov in sorted(
+        PROVINCE_CAPITALS, key=lambda p: len(strip_admin_suffix(p)), reverse=True
+    ):
+        short = strip_admin_suffix(full_prov)
+        if len(short) < 2 or short not in text:
+            continue
+        cap = PROVINCE_CAPITALS.get(full_prov)
+        if cap:
+            return full_prov, cap
+    return None, None
+
+
+def _location_from_county_or_institution(customer: str) -> tuple[str | None, str | None]:
+    text = (customer or "").strip()
+    if not text:
+        return None, None
+    for name, loc in _KNOWN_INSTITUTION_LOCATIONS.items():
+        if name in text:
+            return loc
+    for county_key, loc in _COUNTY_TO_LOCATION.items():
+        if county_key in text:
+            return loc
+    return None, None
+
+
+def _infer_location_from_customer(customer: str) -> tuple[str | None, str | None]:
+    if not customer:
+        return None, None
+    m = re.search(r"([\u4e00-\u9fff]{2,6})(?:分行|支行|分部)", customer)
+    if m:
+        token = m.group(1)
+        if not any(x in token for x in ("股份", "有限", "公司", "集团", "全国", "银行")):
+            city = token if token.endswith(("市", "州", "盟")) else f"{token}市"
+            prov = _extract_province_from_text(city) or infer_province_from_city_api(city)
+            if prov and city_matches_province(city, prov, customer=customer):
+                return prov, city
+    um = _UNIVERSITY_CITY_RE.match(customer.strip())
+    if um:
+        token = um.group(1)
+        city = f"{token}市"
+        prov = infer_province_from_city_api(city)
+        if prov and city_matches_province(city, prov, customer=customer):
+            return prov, city
+    embedded = _location_from_embedded_city(customer)
+    if embedded[0] and embedded[1]:
+        return embedded
+    inst = _location_from_county_or_institution(customer)
+    if inst[0] and inst[1]:
+        return inst
+    prov_embedded = _location_from_embedded_province(customer)
+    if prov_embedded[0] and prov_embedded[1]:
+        return prov_embedded
+    return None, None
+
+
+def infer_province_from_city_api(city: str | None) -> str | None:
+    if not city:
+        return None
+    c = city.strip()
+    if c in MUNICIPALITIES:
+        return c
+    prefix = admin_city_prefix(c)
+    for city_prefix, prov_key in sorted(_CITY_PROVINCE_KEY.items(), key=lambda x: -len(x[0])):
+        if prefix.startswith(city_prefix) or city_prefix.startswith(prefix[:2]):
+            for full in PROVINCE_CAPITALS:
+                if prov_key in full or strip_admin_suffix(full) == prov_key:
+                    return full
+    return None
+
+
 def _normalize_province_name(province: str | None) -> str | None:
     if not province:
         return None
     p = province.strip()
+    if _is_region_zone(p) or p in _INDUSTRY_AS_CITY:
+        return None
     if p in MUNICIPALITIES or p in PROVINCE_CAPITALS:
         return p
     short_map = {
@@ -296,7 +427,21 @@ def resolve_display_region(
     customer = (raw.get("customer_name") or "").strip()
     raw_province = (province or raw.get("province") or "").strip()
     raw_city = (city or raw.get("city") or "").strip()
+    if _is_region_zone(raw_province) or raw_province in _INDUSTRY_AS_CITY:
+        raw_province = ""
+    if raw_city in _INDUSTRY_AS_CITY:
+        raw_city = ""
     cleaned_province, cleaned_city = _sanitize_polluted_location(raw_province, raw_city)
+    if not cleaned_province and not cleaned_city:
+        inferred_p, inferred_c = _infer_location_from_customer(customer)
+        if inferred_p:
+            cleaned_province, cleaned_city = inferred_p, inferred_c
+    reg_detail = raw.get("registered_company_detail") or {}
+    if isinstance(reg_detail, dict) and not cleaned_province:
+        reg_p = _normalize_province_name(str(reg_detail.get("province") or ""))
+        reg_c = str(reg_detail.get("city") or "").strip()
+        if reg_p and reg_c and city_matches_province(reg_c, reg_p, customer=customer):
+            cleaned_province, cleaned_city = reg_p, reg_c
     province_full = _normalize_province_name(cleaned_province)
     if not province_full:
         province_full = _normalize_province_name(_province_from_collection(source_collection or raw.get("source_collection")))

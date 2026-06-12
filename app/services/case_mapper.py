@@ -7,6 +7,8 @@ from typing import Any
 
 from app.config import settings
 from app.services.case_content import (
+    is_scene_placeholder_customer_name,
+    resolve_registered_company_name,
     extract_project_background,
     is_foreign_customer_content,
     normalize_display_markdown,
@@ -125,6 +127,24 @@ def approximate_scale(scale_number: int | None, fallback: str = "") -> str:
     return f"{int(scale_number // 100) * 100}+"
 
 
+def _resolve_scale_fields(
+    device_count: int | None, raw: dict[str, Any] | None = None
+) -> tuple[int, str, str]:
+    """返回 scale_number, scale 文本, scale_display。"""
+    raw_dc = (raw or {}).get("device_count") if isinstance(raw, dict) else None
+    val = device_count if device_count is not None else raw_dc
+    if val is None:
+        return 0, "未标注", "未标注"
+    try:
+        n = int(val)
+    except (TypeError, ValueError):
+        return 0, "未标注", "未标注"
+    if n <= 0:
+        return 0, "未标注", "未标注"
+    display = approximate_scale(n, str(n))
+    return n, f"{n}台", display
+
+
 def parse_raw_json(raw: Any) -> dict[str, Any]:
     if raw is None:
         return {}
@@ -157,10 +177,9 @@ def extract_product(raw: dict[str, Any]) -> str:
         names = [name for name in names if name]
         if names:
             return "、".join(names[:3])
-    models = products.get("product_models") or []
-    if isinstance(models, list) and models:
-        names = [str(item.get("model", "")).strip() for item in models if isinstance(item, dict)]
-        names = [name for name in names if name]
+    families = products.get("product_families") or []
+    if isinstance(families, list) and families:
+        names = [str(x).strip() for x in families if str(x).strip()]
         if names:
             return "、".join(names[:3])
     return "未标注产品"
@@ -261,13 +280,39 @@ def format_datetime(value: Any) -> str:
     return text[:10] if len(text) >= 10 else text
 
 
+_BARE_BRANCH_NAME_RE = re.compile(r"^[\u4e00-\u9fff]{2,10}分行$")
+
+
+def _is_bare_branch_display(name: str) -> bool:
+    n = (name or "").strip()
+    if not _BARE_BRANCH_NAME_RE.match(n):
+        return False
+    return not re.search(r"(?:银行|有限公司|股份|集团|有限责任)", n)
+
+
+def _resolve_list_customer_name(row: SalesCase, raw: dict[str, Any]) -> str:
+    display = sanitize_customer_display_name(row.customer_name)
+    registered = resolve_registered_company_name(raw)
+    if display and is_scene_placeholder_customer_name(display):
+        if registered:
+            return registered
+        return display
+    if display and not _is_bare_branch_display(display):
+        return display
+    if registered and _is_bare_branch_display(display) and _BARE_BRANCH_NAME_RE.search(registered):
+        return registered
+    if not display and registered:
+        return registered
+    return display or (row.customer_name or "")
+
+
 def map_sales_case_list(row: SalesCase) -> CaseItem:
     """列表/搜索轻量映射，不做全文清洗。"""
     raw = parse_raw_json(row.raw_json)
-    scale_number = row.device_count or int(raw.get("device_count") or 0)
+    scale_number, scale_text, scale_display = _resolve_scale_fields(row.device_count, raw)
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
     product = extract_product(raw)
-    display_name = sanitize_customer_display_name(row.customer_name)
+    display_name = _resolve_list_customer_name(row, raw)
     raw_summary = row.project_scene or raw.get("project_scene") or ""
     if is_foreign_customer_content(raw_summary, display_name):
         raw_summary = ""
@@ -280,7 +325,6 @@ def map_sales_case_list(row: SalesCase) -> CaseItem:
         raw=raw,
     )
     fame = extract_fame(raw, row.industry_prestige)
-    scale_display = approximate_scale(scale_number, str(scale_number))
     return CaseItem(
         id=public_id("standard", row.id),
         name=display_name or row.customer_name,
@@ -291,7 +335,7 @@ def map_sales_case_list(row: SalesCase) -> CaseItem:
         industry=industry,
         product=product,
         scale_number=scale_number,
-        scale=f"{scale_number}台" if scale_number else "未标注",
+        scale=scale_text,
         scale_display=scale_display,
         fame=fame,
         image_ready=bool(row.attachment_key),
@@ -312,7 +356,9 @@ def map_non_standard_case_list(row: NonStandardSalesCase) -> CaseItem:
     raw = row.order_raw_json or {}
     ai_raw = row.ai_raw_json or {}
     merged = {**raw, **(ai_raw if isinstance(ai_raw, dict) else {})}
-    scale_number = row.device_count or 0
+    scale_number, scale_text, scale_display = _resolve_scale_fields(
+        row.device_count, merged if isinstance(merged, dict) else None
+    )
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
     product = extract_product(merged) if isinstance(merged, dict) else "未标注产品"
     summary = (row.project_scene or row.customer_query or "").strip()
@@ -334,8 +380,8 @@ def map_non_standard_case_list(row: NonStandardSalesCase) -> CaseItem:
         industry=industry,
         product=product,
         scale_number=scale_number,
-        scale=f"{scale_number}台" if scale_number else "未标注",
-        scale_display=approximate_scale(scale_number, str(scale_number)),
+        scale=scale_text,
+        scale_display=scale_display,
         fame=fame,
         image_ready=False,
         summary=summary or f"线索记录：客户关注{product}在{industry}场景中的落地。",
@@ -353,10 +399,10 @@ def map_non_standard_case_list(row: NonStandardSalesCase) -> CaseItem:
 
 def map_sales_case(row: SalesCase) -> CaseItem:
     raw = parse_raw_json(row.raw_json)
-    scale_number = row.device_count or int(raw.get("device_count") or 0)
+    scale_number, scale_text, scale_display = _resolve_scale_fields(row.device_count, raw)
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
     product = extract_product(raw)
-    display_name = sanitize_customer_display_name(row.customer_name)
+    display_name = _resolve_list_customer_name(row, raw)
     summary = (row.project_scene or raw.get("project_scene") or "").strip()
     if is_foreign_customer_content(summary, display_name):
         summary = ""
@@ -394,7 +440,6 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         raw=raw,
     )
     fame = extract_fame(raw, row.industry_prestige)
-    scale_display = approximate_scale(scale_number, str(scale_number))
 
     return CaseItem(
         id=public_id("standard", row.id),
@@ -406,7 +451,7 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         industry=industry,
         product=product,
         scale_number=scale_number,
-        scale=f"{scale_number}台" if scale_number else "未标注",
+        scale=scale_text,
         scale_display=scale_display,
         fame=fame,
         image_ready=bool(row.attachment_key),
@@ -427,7 +472,9 @@ def map_non_standard_case(row: NonStandardSalesCase) -> CaseItem:
     raw = row.order_raw_json or {}
     ai_raw = row.ai_raw_json or {}
     merged = {**raw, **(ai_raw if isinstance(ai_raw, dict) else {})}
-    scale_number = row.device_count or 0
+    scale_number, scale_text, scale_display = _resolve_scale_fields(
+        row.device_count, merged if isinstance(merged, dict) else None
+    )
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
     product = extract_product(merged) if isinstance(merged, dict) else "未标注产品"
     summary = (row.project_scene or row.customer_query or "").strip()
@@ -450,8 +497,8 @@ def map_non_standard_case(row: NonStandardSalesCase) -> CaseItem:
         industry=industry,
         product=product,
         scale_number=scale_number,
-        scale=f"{scale_number}台" if scale_number else "未标注",
-        scale_display=approximate_scale(scale_number, str(scale_number)),
+        scale=scale_text,
+        scale_display=scale_display,
         fame=fame,
         image_ready=False,
         summary=summary or f"线索记录：客户关注{product}在{industry}场景中的落地。",

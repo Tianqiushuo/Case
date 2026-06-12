@@ -5,6 +5,9 @@ import re
 
 _CITY_SUFFIX_RE = re.compile(r"([\u4e00-\u9fff]{2,8}[市州盟])$")
 _CITY_ORG_PREFIXES = ("中共", "中国共产主义青年团", "国家税务总局", "中国")
+_REQ_CITY_PREFIX_RE = re.compile(
+    r"^.*?(?:要求|需要|须|应)(?:建设|实现|完成|搭建)?(?:覆盖|建设)?"
+)
 
 
 def admin_city_prefix(city: str) -> str:
@@ -37,6 +40,10 @@ def canonical_city_display(city: str | None, province: str | None = None) -> str
     if not city or not str(city).strip():
         return ""
     c = str(city).strip()
+    if _REQ_CITY_PREFIX_RE.match(c) or "建设覆盖" in c:
+        stripped = _REQ_CITY_PREFIX_RE.sub("", c, count=1).strip()
+        if stripped:
+            c = stripped
     for _ in range(4):
         prev = c
         c = _strip_province_tokens(c, province)

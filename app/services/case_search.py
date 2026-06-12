@@ -16,8 +16,9 @@ from app.services.case_mapper import (
     normalize_query,
     parse_raw_json,
 )
-from app.services.product_mapping_loader import load_product_tree_from_mapping
+from app.services.case_content import _CATALOG_SEGMENT_NAMES, is_phantom_catalog_case
 from app.services.prefecture_cities import canonical_city_display
+from app.services.product_mapping_loader import load_product_tree_from_mapping
 from app.services.region_resolver import resolve_display_region, strip_admin_suffix
 
 SCALE_OPTIONS = ["100个以下", "100-500个", "500-1000个", "1000个以上"]
@@ -67,7 +68,13 @@ def _province_filter(col, token: str):
 
 
 def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
-    clauses = []
+    clauses = [
+        SalesCase.customer_name.notin_(list(_CATALOG_SEGMENT_NAMES)),
+        or_(
+            SalesCase.requirements.is_(None),
+            ~SalesCase.requirements.ilike("%WLAN市场典型案例%"),
+        ),
+    ]
     if filters.provinces:
         prov_clauses = [_province_filter(SalesCase.province, p) for p in filters.provinces if p]
         if prov_clauses:
@@ -256,6 +263,10 @@ def get_case_detail(db: Session, public_id: int) -> CaseItem | None:
     case_type, db_id = decode_public_id(public_id)
     if case_type == "standard":
         row = db.get(SalesCase, db_id)
+        if row and is_phantom_catalog_case(
+            row.customer_name, row.requirements, row.solution
+        ):
+            return None
         return map_sales_case(row) if row else None
     row = db.get(NonStandardSalesCase, db_id)
     return map_non_standard_case(row) if row else None
