@@ -407,14 +407,40 @@ def strip_bank_intro(text: str) -> str:
 
 
 BULLET_CHARS = re.compile(r"[\uf0b7\uf0a7\uf076\uf06c\u2022\u25cf\u25aa\u25a0\uf0d8\uf0fc\ufffd]")
-PPT_PROTECTED_PHRASES = ("客户需求", "用户需求", "方案设计", "方案效果", "客户简介")
+PPT_PROTECTED_PHRASES = ("客户需求", "用户需求", "方案设计", "方案效果", "客户简介", "全框1:1")
 PAGE_CITATION = re.compile(r"\s*\[\d{1,3}\]\s*")
+_FOREIGN_MONK_FRAGMENT_RE = re.compile(
+    r"为僧人在闲暇之时[^。]{0,80}。"
+)
+
+
+def strip_foreign_monk_fragment(text: str | None, company_name: str | None = None) -> str:
+    """合集错分时剔除少林寺「僧人」方案价值段。"""
+    body = (text or "").strip()
+    if not body or not company_name:
+        return body
+    if "寺" in company_name or "少林" in company_name:
+        return body
+    if "僧人" not in body and "少林寺" not in body:
+        return body
+    body = _FOREIGN_MONK_FRAGMENT_RE.sub("", body)
+    for marker in ("**1.2**", "**清明上河园", "## 1.2", "清明上河园景区"):
+        pos = body.find(marker)
+        if pos > 0 and ("僧人" in body[:pos] or "少林寺" in body[:pos]):
+            body = body[pos:].lstrip("* ").strip()
+            break
+    return re.sub(r"\s{2,}", " ", body).strip()
+
+
 PPT_POLLUTION_BOUNDARY = re.compile(
     r"\d{1,2}\s+[\u4e00-\u9fa5\s]{2,24}行业(?:精选)?案例集"
     r"|\*\*\d{1,2}\*\*"
     r"|\d+\.\d+\s+[\u4e00-\u9fa5]{2,16}(?:精选)?案例"
     r"|(?:—N—|―{2,})\s*\*\*"
-    r"|\*\*(?:ABOUT|医院简介|精选案例)\*\*",
+    r"|\*\*(?:ABOUT|医院简介|精选案例)\*\*"
+    r"|(?:##?\s*)?案例(?:十[一二三四五六七八九]|[一二三四五六七八九十百]+|\d+)[：:]\s*其他"
+    r"|[一二三四五六七八九十百]+、[^#\n]{2,16}场景(?:全国)?案例"
+    r"|#\s*案例(?:十[一二三四五六七八九]|[一二三四五六七八九十百]+|\d+)[：:]",
     re.IGNORECASE,
 )
 PPT_POLLUTION_TAIL = re.compile(
@@ -437,8 +463,69 @@ MALFORMED_BOLD_TRAIL = re.compile(
     r"([\u4e00-\u9fffA-Za-z0-9·（）()（）\d]{2,24})\*\*(?!\*)"
 )
 PLACEHOLDER_REQUIREMENTS = re.compile(
-    r"^(?:见正文|见原文|见需求|见方案|暂无需求|暂无|无|项目需求|方案价值|项目背景|信锐解决方案)$"
+    r"^(?:见正文|见原文(?:需求段|方案段)?|见需求|见方案|暂无需求|暂无|无|项目需求|方案价值|项目背景|信锐解决方案)$"
 )
+_SEE_ORIGINAL_TOKEN_RE = re.compile(r"见原文(?:需求段|方案段)?|见正文|详见原文")
+_TRAILING_SEE_ORIGINAL_RE = re.compile(
+    r"[\s，,；;：:]*(?:\*\*)?(?:客户|用户)?(?:需求|痛点|方案)?(?:\*\*)?\s*"
+    r"(?:见原文(?:需求段|方案段)?|见正文|见需求|见方案)\s*$",
+    re.IGNORECASE,
+)
+
+
+def contains_see_original_reference(text: str | None) -> bool:
+    return bool(_SEE_ORIGINAL_TOKEN_RE.search((text or "").strip()))
+
+
+def strip_see_original_references(text: str | None) -> str:
+    """去掉「见原文」类占位，保留可展示的正文。"""
+    body = (text or "").strip()
+    if not body:
+        return ""
+    if _SEE_ORIGINAL_TOKEN_RE.fullmatch(body) or PLACEHOLDER_REQUIREMENTS.match(body):
+        return ""
+    if body in {
+        "见原文",
+        "见原文方案段",
+        "见原文需求段",
+        "建设背景",
+        "**",
+        "##",
+        "网络控制器",
+    }:
+        return ""
+
+    prev = ""
+    while prev != body:
+        prev = body
+        body = _TRAILING_SEE_ORIGINAL_RE.sub("", body).strip()
+        body = re.sub(
+            r"[\s，,；;]*(?:\*\*)?(?:客户|用户)需求(?:\*\*)?\s*$",
+            "",
+            body,
+            flags=re.IGNORECASE,
+        ).strip()
+
+    kept: list[str] = []
+    for line in body.split("\n"):
+        line = _TRAILING_SEE_ORIGINAL_RE.sub("", line.strip()).strip()
+        if not line:
+            continue
+        if _SEE_ORIGINAL_TOKEN_RE.fullmatch(line) or PLACEHOLDER_REQUIREMENTS.match(line):
+            continue
+        if _SEE_ORIGINAL_TOKEN_RE.search(line):
+            line = _SEE_ORIGINAL_TOKEN_RE.sub("", line).strip(" ，,；;：:")
+        if line:
+            kept.append(line)
+    body = "\n".join(kept).strip()
+    if not body:
+        return ""
+    if contains_see_original_reference(body):
+        stripped = _SEE_ORIGINAL_TOKEN_RE.sub("", body).strip(" ，,；;：:")
+        if len(stripped) < 20:
+            return ""
+        body = stripped
+    return body
 PPT_CASE_LIST_FOOTER = re.compile(
     r"(?:部分产品|部分落地案例|更多落地案例|区域部分落地案例|"
     r"行业部分落地案例|全国其他区域部分落地案例|"
@@ -506,14 +593,18 @@ def is_phantom_catalog_case(
 
 def is_placeholder_field(text: str | None) -> bool:
     body = (text or "").strip()
-    return (
+    if (
         not body
         or body in {", 。", "， 。", "，。", ",。"}
         or bool(PLACEHOLDER_REQUIREMENTS.match(body))
         or body in INVALID_SOLUTION_MARKERS
         or is_catalog_requirements(body)
         or is_scene_placeholder_customer_name(body)
-    )
+    ):
+        return True
+    if contains_see_original_reference(body):
+        return len(strip_see_original_references(body)) < 20
+    return False
 
 
 def strip_ppt_case_list_footer(text: str | None) -> str:
@@ -585,6 +676,18 @@ def strip_page_citations(text: str) -> str:
     return re.sub(r"\s{2,}", " ", PAGE_CITATION.sub(" ", text or "")).strip()
 
 
+def normalize_star_numbered_markers(text: str) -> str:
+    """PPT 误解析 *1** / *2** → 可分段编号列表。"""
+
+    def _star_repl(match: re.Match[str]) -> str:
+        prefix = match.group(0)[0] if match.start() > 0 and not match.group(0)[0].isdigit() else ""
+        return f"{prefix}\n\n{match.group(1)}. "
+
+    body = re.sub(r"(?:^|[\s。；;!！?？])\*(\d{1,2})\*\*", _star_repl, text or "")
+    body = re.sub(r"\*{2,3}[\u4e00-\u9fa5]{2,16}(?:拓扑|架构)[^*]*\*\*", "", body)
+    return re.sub(r"\s*\*\d{1,2}\*\*\s*$", "", body).strip()
+
+
 def fix_malformed_bold(text: str) -> str:
     def _repl(match: re.Match[str]) -> str:
         before = text[: match.start()]
@@ -592,8 +695,34 @@ def fix_malformed_bold(text: str) -> str:
             return match.group(0)
         return f"**{match.group(1)}**"
 
-    body = MALFORMED_BOLD_TRAIL.sub(_repl, text)
+    body = normalize_star_numbered_markers(text)
+    body = MALFORMED_BOLD_TRAIL.sub(_repl, body)
     return re.sub(r"\*{4,}", "**", body)
+
+
+_CHAPTER_CATALOG_PREFIX_RE = re.compile(
+    r"^第[一二三四五六七八九十百\d]+章\s*(?:信锐)?[\u4e00-\u9fa5A-Za-z0-9\s]{2,48}精选案例\s*"
+    r"|^第[一二三四五六七八九十百\d]+章信锐[\u4e00-\u9fa5]{2,40}精选案例"
+)
+
+
+def strip_chapter_catalog_prefix(text: str | None, company_name: str | None = None) -> str:
+    body = (text or "").strip()
+    if not body:
+        return ""
+    body = _CHAPTER_CATALOG_PREFIX_RE.sub("", body).strip()
+    name = (company_name or "").strip()
+    if name and len(name) >= 6:
+        idx = body.find(name)
+        if 0 < idx < 96 and re.search(r"精选案例|第.+章|信锐技术", body[:idx]):
+            body = body[idx:]
+        alias_m = re.match(
+            rf"^([\u4e00-\u9fa5]{{2,12}})({re.escape(name)})",
+            body,
+        )
+        if alias_m and alias_m.group(1) in name and alias_m.group(1) != name:
+            body = name + body[alias_m.end() :]
+    return body.strip()
 
 
 def _cut_at_pollution_boundary(text: str) -> str:
@@ -618,12 +747,52 @@ def strip_markdown_list_markers(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
+def repair_mineru_ocr_garbage(text: str | None) -> str:
+    """修复 MinerU/PPT 抽取常见 OCR 断行与字符丢失。"""
+    body = (text or "").strip()
+    if not body:
+        return ""
+    body = re.sub(
+        r"((?:\*\*)?★\s*极致可靠\s*[,，]\s*业务不掉线\s*[：:](?:\*\*)?)\s*T\s*[,，]",
+        r"\1 TS7900系列采用芯片级双重保障设计，",
+        body,
+    )
+    body = re.sub(r"还支持DCIM接\s*", "还支持DCIM模块，", body)
+    body = re.sub(
+        r"支持各\s*[,，\s;；.．]*口\s*[,，\s;；.．]*个模块",
+        "支持各光口、各个模块",
+        body,
+    )
+    body = re.sub(
+        r"支持热插拔系统无间断转发\s+线卡",
+        "支持热插拔系统无间断转发，线卡",
+        body,
+    )
+    cleaned_lines: list[str] = []
+    for line in body.split("\n"):
+        stripped = line.strip()
+        if not stripped:
+            cleaned_lines.append("")
+            continue
+        core = re.sub(r"[\s;；,，.．、：:\-]", "", stripped)
+        if len(stripped) >= 20 and len(core) <= 3:
+            continue
+        if re.fullmatch(r"[\s;；,，.．、：:\-]+", stripped):
+            continue
+        cleaned_lines.append(line)
+    body = "\n".join(cleaned_lines)
+    return re.sub(r"\n{3,}", "\n\n", body).strip()
+
+
 def sanitize_display_text(text: str | None, company_name: str | None = None) -> str:
-    body = dedupe_repeated_block((text or "").strip())
+    body = strip_see_original_references(text)
+    body = repair_mineru_ocr_garbage(body)
+    body = dedupe_repeated_block(body)
     if not body:
         return ""
     body = collapse_ppt_char_spacing(strip_page_citations(fix_malformed_bold(body)))
     body = strip_foreign_school_intro_blocks(body, company_name)
+    body = strip_foreign_monk_fragment(body, company_name)
     body = strip_ppt_pollution(body, company_name)
     body = strip_markdown_list_markers(normalize_bullet_chars(body))
     body = strip_ppt_pollution(body, company_name)
@@ -801,6 +970,33 @@ def _strip_intro_sentence_suffix(name: str) -> str:
     return n
 
 
+_GENERIC_ORG_SUFFIX_ONLY_RE = re.compile(
+    r"^(?:股份有限公司|有限责任公司|有限公司|集团有限公司|集团)$"
+)
+_INTRO_CUSTOMER_NAME_RE = re.compile(
+    r"^([\u4e00-\u9fff（）()·\-]{4,56}"
+    r"(?:股份有限公司|有限责任公司|有限公司|农村商业银行|商业银行|银行))"
+)
+
+
+def extract_intro_customer_name(text: str | None) -> str:
+    body = re.sub(r"\s+", "", (text or "").strip())
+    if not body:
+        return ""
+    match = _INTRO_CUSTOMER_NAME_RE.match(body)
+    if not match:
+        return ""
+    name = match.group(1)
+    if _GENERIC_ORG_SUFFIX_ONLY_RE.fullmatch(name):
+        return ""
+    return name
+
+
+_COMPLETE_BANK_NAME_TAIL_RE = re.compile(
+    r"(?:农村商业银行|农商银行|村镇银行|开发银行|发展银行|商业银行|银行)$"
+)
+
+
 def _strip_slogan_prefix_before_org(name: str) -> str:
     n = name.strip()
     if not n:
@@ -820,6 +1016,11 @@ def _strip_slogan_prefix_before_org(name: str) -> str:
     )
     if m:
         rest = n[m.end() :].strip()
+        head = n[: m.end()].strip()
+        if _GENERIC_ORG_SUFFIX_ONLY_RE.fullmatch(rest) and _COMPLETE_BANK_NAME_TAIL_RE.search(
+            head
+        ):
+            return n
         if len(rest) >= 6 and re.search(r"(?:银行|有限公司|分行|支行|分公司)$", rest):
             return rest
     tail_m = _ORG_BRANCH_TAIL_RE.search(n)
@@ -870,14 +1071,22 @@ def sanitize_customer_display_name(name: str | None) -> str:
         "",
         n,
     ).strip()
+    original = re.sub(r"\s+", "", (name or "").strip())
+    if _GENERIC_ORG_SUFFIX_ONLY_RE.fullmatch(n) and len(original) > len(n):
+        if re.search(
+            r"(?:农村商业银行|农商银行|商业银行|银行|大学|学院|医院|局|馆|中心|集团)",
+            original,
+        ):
+            return original
     return n or (name or "").strip()
 
 
-def strip_case_intro_pollution(text: str | None) -> str:
+def strip_case_intro_pollution(text: str | None, company_name: str | None = None) -> str:
     body = (text or "").strip()
     if not body:
         return ""
     body = _CASE_INTRO_MARKER.sub("", body).strip()
+    body = strip_chapter_catalog_prefix(body, company_name)
     cut = re.search(r"\*\*(?:解决方案及价值|方案设计及价值)\*\*", body)
     if cut and cut.start() > 40:
         body = body[: cut.start()].strip()
@@ -1143,7 +1352,7 @@ def strip_secret_product_content(text: str | None) -> str:
 
 def clean_solution_text(text: str, company_name: str | None = None) -> str:
     """去掉方案介绍中的页码、拓扑图碎片、内嵌需求段与案例集页脚。"""
-    body = strip_topology_diagram_text(_normalize_text(text).strip())
+    body = normalize_star_numbered_markers(strip_topology_diagram_text(_normalize_text(text).strip()))
     body = strip_ppt_case_list_footer(body)
     if not body or is_invalid_solution(body):
         return ""
@@ -1189,6 +1398,13 @@ def clean_solution_text(text: str, company_name: str | None = None) -> str:
     body = SOLUTION_PAGE_TAIL.sub("", body).strip()
     body = ORPHAN_NUMBERED_SOL_MARKER.sub("", body).strip()
     body = SOLUTION_STANDALONE_PAGE_LABEL.sub("", body).strip()
+    body = re.sub(
+        r"\s*\*[\u4e00-\u9fa5]{2,16}(?:拓扑|架构)[^*]*\*\*.*$",
+        "",
+        body,
+        flags=re.S,
+    ).strip()
+    body = re.sub(r"\s*\*{1,3}\d{1,2}\*\*\s*$", "", body).strip()
     body = re.sub(r"\s*\*\*典型案例[：:][^*]+\*\*.*$", "", body, flags=re.S).strip()
     body = re.sub(r"[;；]\s*\d{1,2}(?![、.．])\s*$", "", body).strip()
     body = re.sub(r"(?<=[。；;!！?？])\s+\d{1,2}\s*$", "", body).strip()
@@ -1323,8 +1539,8 @@ def extract_project_background(
     company_name: str | None = None,
 ) -> str:
     """从 requirements / solution 中提取可用于客户简介的背景段。"""
-    req_text = (requirements_raw or "").strip()
-    sol_text = (solution_raw or "").strip()
+    req_text = strip_see_original_references(requirements_raw)
+    sol_text = strip_see_original_references(solution_raw)
 
     req_bg, _ = split_requirements_background(req_text)
     if req_bg and len(req_bg) >= 40:
@@ -1366,7 +1582,7 @@ def resolve_case_content(
     customer_name: str | None = None,
 ) -> tuple[str | None, str | None, str]:
     """合并 requirements / solution 字段，产出独立的客户需求、方案介绍、方案效果。"""
-    req_text = strip_case_intro_pollution(requirements_raw)
+    req_text = strip_see_original_references(strip_case_intro_pollution(requirements_raw))
     if is_placeholder_field(req_text):
         req_text = ""
     if _is_ipsip_shell_requirements(req_text):
@@ -1374,7 +1590,7 @@ def resolve_case_content(
     if is_foreign_customer_content(req_text, customer_name):
         req_text = ""
     req_text = extract_project_requirements(req_text, customer_name) or req_text
-    sol_text = (solution_raw or "").strip()
+    sol_text = repair_mineru_ocr_garbage(strip_see_original_references((solution_raw or "").strip()))
     if is_placeholder_field(sol_text):
         sol_text = ""
     if is_foreign_customer_content(sol_text, customer_name):
@@ -1441,7 +1657,7 @@ def resolve_case_content(
         solution = strip_secret_product_content(solution)
         solution = normalize_display_markdown(solution, customer_name)
     if requirements and solution and _is_duplicate(requirements, solution):
-        solution = None
+        requirements = None
     if value:
         value = normalize_display_markdown(value)
 
@@ -1483,12 +1699,14 @@ def resolve_effect_value(
     if cleaned and not _is_ipsip_footer_effect(cleaned):
         return cleaned
 
-    pain = strip_foreign_school_intro_blocks(
-        strip_intro_from_effect(
-            strip_non_effect_sections((pain_points or "").strip()),
-            project_background,
-        ),
-        customer_name,
+    pain = strip_see_original_references(
+        strip_foreign_school_intro_blocks(
+            strip_intro_from_effect(
+                strip_non_effect_sections((pain_points or "").strip()),
+                project_background,
+            ),
+            customer_name,
+        )
     )
     if pain and customer_name:
         cust_key = re.sub(r"[\s：:（）()\-_\t·—]", "", customer_name)
@@ -1508,7 +1726,7 @@ def resolve_effect_value(
     pain = normalize_display_markdown(pain, customer_name)
     if pain and re.search(r"(?:安视交换机|多业务安全网关|营业网点[A-Z]?)$", pain.strip()):
         pain = ""
-    if not pain or pain in {"见原文", "见原文需求段", "见原文方案段"}:
+    if not pain or is_placeholder_field(pain):
         return ""
     if _MARKETING_SEMICOLON_BULLETS_RE.match(re.sub(r"\s+", "", pain)):
         return ""

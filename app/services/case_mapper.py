@@ -7,6 +7,7 @@ from typing import Any
 
 from app.config import settings
 from app.services.case_content import (
+    extract_intro_customer_name,
     is_scene_placeholder_customer_name,
     resolve_registered_company_name,
     extract_project_background,
@@ -290,12 +291,42 @@ def _is_bare_branch_display(name: str) -> bool:
     return not re.search(r"(?:银行|有限公司|股份|集团|有限责任)", n)
 
 
+_SUFFIX_ONLY_CUSTOMER_NAME_RE = re.compile(
+    r"^(?:股份有限公司|有限责任公司|有限公司|集团有限公司|集团)$"
+)
+
+
+def _intro_name_fallback(row: SalesCase, raw: dict[str, Any]) -> str:
+    return extract_intro_customer_name(
+        row.project_scene
+        or raw.get("project_scene")
+        or row.requirements
+        or raw.get("requirements")
+        or row.pain_points
+        or raw.get("pain_points")
+    )
+
+
 def _resolve_list_customer_name(row: SalesCase, raw: dict[str, Any]) -> str:
-    display = sanitize_customer_display_name(row.customer_name)
     registered = resolve_registered_company_name(raw)
+    intro = _intro_name_fallback(row, raw)
+    raw_name = (row.customer_name or "").strip()
+    display = sanitize_customer_display_name(raw_name)
+    if not display or _SUFFIX_ONLY_CUSTOMER_NAME_RE.fullmatch(display):
+        for candidate in (registered, intro, raw_name):
+            cand = (candidate or "").strip()
+            if cand and not _SUFFIX_ONLY_CUSTOMER_NAME_RE.fullmatch(cand):
+                display = cand
+                break
+        else:
+            display = registered or intro or raw_name
+    if display and _SUFFIX_ONLY_CUSTOMER_NAME_RE.fullmatch(display):
+        display = registered or intro or ""
     if display and is_scene_placeholder_customer_name(display):
         if registered:
             return registered
+        if intro:
+            return intro
         return display
     if display and not _is_bare_branch_display(display):
         return display
@@ -303,7 +334,9 @@ def _resolve_list_customer_name(row: SalesCase, raw: dict[str, Any]) -> str:
         return registered
     if not display and registered:
         return registered
-    return display or (row.customer_name or "")
+    if not display and intro:
+        return intro
+    return display or intro or raw_name
 
 
 def map_sales_case_list(row: SalesCase) -> CaseItem:
@@ -419,7 +452,7 @@ def map_sales_case(row: SalesCase) -> CaseItem:
             row.solution or raw.get("solution"),
             display_name,
         )
-        or strip_case_intro_pollution(summary),
+        or strip_case_intro_pollution(summary, display_name),
         display_name,
     )
     if is_foreign_customer_content(project_background, display_name):
