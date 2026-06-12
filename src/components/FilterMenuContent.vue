@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { FilterGroup, TreeNode } from '../types/case'
+import {
+  areaToParentChildMap,
+  isParentFullySelected,
+  matchesFilterSearch,
+  treeToParentChildMap,
+} from '../utils/filterSelection'
 import TreeNodeItem from './TreeNodeItem.vue'
 
 const props = defineProps<{
@@ -10,14 +16,20 @@ const props = defineProps<{
   options?: string[]
   selected: Record<FilterGroup, Set<string>>
   collapsedNodes: Set<string>
+  searchText?: string
 }>()
 
 const emit = defineEmits<{
   toggle: [group: FilterGroup, value: string, checked: boolean]
   toggleNode: [key: string]
+  'update:searchText': [value: string]
 }>()
 
-const useCascader = computed(() => Boolean(props.areaData) || (Boolean(props.treeData) && props.group === 'industry'))
+const useCascader = computed(
+  () =>
+    Boolean(props.areaData) ||
+    (Boolean(props.treeData) && (props.group === 'industry' || props.group === 'product')),
+)
 
 const activePrimary = ref('')
 
@@ -34,20 +46,62 @@ const treeEntries = computed(() =>
     : [],
 )
 
-const primaryItems = computed(() => (props.areaData ? areaEntries.value : treeEntries.value))
-
-const activeChildren = computed(() => {
-  const current = primaryItems.value.find((item) => item.label === activePrimary.value)
-  return current?.children ?? []
+const searchQuery = computed({
+  get: () => props.searchText ?? '',
+  set: (value: string) => emit('update:searchText', value),
 })
 
-const activeHasChildren = computed(() => activeChildren.value.length > 0)
+const childMap = computed(() => {
+  if (props.areaData) return areaToParentChildMap(props.areaData)
+  if (props.treeData) return treeToParentChildMap(props.treeData)
+  return new Map<string, string[]>()
+})
+
+const primaryItems = computed(() => {
+  const items = props.areaData ? areaEntries.value : treeEntries.value
+  const q = searchQuery.value
+  if (!q.trim()) return items
+  return items.filter((item) => {
+    if (matchesFilterSearch(item.label, q)) return true
+    return item.children.some((child) => matchesFilterSearch(child, q))
+  })
+})
+
+const activePrimaryItem = computed(() =>
+  primaryItems.value.find((item) => item.label === activePrimary.value),
+)
+
+const activeChildren = computed(() => {
+  const children = activePrimaryItem.value?.children ?? []
+  const q = searchQuery.value.trim()
+  if (!q) return children
+  // 搜索命中省/大类名称时，展示其全部下级（如搜「安徽」应列出下属市）
+  if (activePrimaryItem.value && matchesFilterSearch(activePrimaryItem.value.label, q)) {
+    return children
+  }
+  return children.filter((child) => matchesFilterSearch(child, q))
+})
+
+const filteredOptions = computed(() => {
+  if (!props.options) return []
+  const q = searchQuery.value
+  if (!q.trim()) return props.options
+  return props.options.filter((option) => matchesFilterSearch(option, q))
+})
+
+const activeHasChildren = computed(() => (activePrimaryItem.value?.children?.length ?? 0) > 0)
 
 watch(
   primaryItems,
   (items) => {
     if (!items.length) {
       activePrimary.value = ''
+      return
+    }
+    const q = searchQuery.value.trim()
+    const exactParent = q ? items.find((item) => item.label === q || matchesFilterSearch(item.label, q)) : null
+    if (exactParent && items.some((item) => item.label === exactParent.label)) {
+      activePrimary.value = exactParent.label
       return
     }
     if (!items.some((item) => item.label === activePrimary.value)) {
@@ -57,8 +111,23 @@ watch(
   { immediate: true },
 )
 
+function selectedSet(group: FilterGroup) {
+  return props.selected[group] ?? new Set<string>()
+}
+
 function isChecked(group: FilterGroup, value: string) {
-  return props.selected[group]?.has(value) ?? false
+  return selectedSet(group).has(value)
+}
+
+function isPrimaryChecked(label: string) {
+  const group = primaryGroup()
+  if (props.areaData) {
+    const provinces = selectedSet('provinces')
+    const cities = selectedSet('cities')
+    const merged = new Set<string>([...provinces, ...cities])
+    return isParentFullySelected(label, childMap.value, merged)
+  }
+  return isParentFullySelected(label, childMap.value, selectedSet(group))
 }
 
 function onToggle(group: FilterGroup, value: string, event: Event) {
@@ -75,8 +144,20 @@ function primaryGroup(): FilterGroup {
 </script>
 
 <template>
+  <div v-if="options || useCascader || treeData" class="filter-menu-search">
+    <input
+      class="filter-menu-search-input"
+      type="search"
+      :value="searchQuery"
+      placeholder="输入关键词筛选"
+      aria-label="筛选项搜索"
+      @input="searchQuery = ($event.target as HTMLInputElement).value"
+    />
+  </div>
+
   <ul v-if="options" class="option-list">
-    <li v-for="option in options" :key="option">
+    <li v-if="!filteredOptions.length" class="filter-menu-empty">无匹配项</li>
+    <li v-for="option in filteredOptions" :key="option">
       <label class="cascader-item">
         <input
           type="checkbox"
@@ -91,6 +172,7 @@ function primaryGroup(): FilterGroup {
   <div v-else-if="useCascader" class="cascader-menu">
     <div class="cascader-col cascader-col--primary">
       <ul>
+        <li v-if="!primaryItems.length" class="filter-menu-empty">无匹配项</li>
         <li
           v-for="item in primaryItems"
           :key="item.label"
@@ -101,7 +183,7 @@ function primaryGroup(): FilterGroup {
             <label class="cascader-check" @click.stop>
               <input
                 type="checkbox"
-                :checked="isChecked(primaryGroup(), item.label)"
+                :checked="isPrimaryChecked(item.label)"
                 @change="onToggle(primaryGroup(), item.label, $event)"
               />
             </label>
@@ -114,6 +196,7 @@ function primaryGroup(): FilterGroup {
 
     <div class="cascader-col cascader-col--secondary">
       <ul v-if="activeHasChildren">
+        <li v-if="!activeChildren.length" class="filter-menu-empty">无匹配项</li>
         <li v-for="child in activeChildren" :key="`${activePrimary}-${child}`">
           <label class="cascader-item cascader-item--child">
             <input

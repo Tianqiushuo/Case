@@ -200,27 +200,86 @@
       background: #fff;
       outline: none;
     }
+    .multi-trigger-wrap {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+    }
     .multi-trigger {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       text-align: left;
+      width: 100%;
     }
-    .multi-trigger::after {
-      content: "\2304";
+    .multi-trigger-input {
+      padding-right: 36px;
+      cursor: text;
+    }
+    .multi-trigger-toggle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 34px;
+      height: 100%;
+      border: 0;
+      background: transparent;
       color: #8a9aac;
+      cursor: pointer;
+    }
+    .multi-trigger-toggle::after {
+      content: "\2304";
       font-size: 16px;
       line-height: 1;
-      transition: transform .15s ease;
+    }
+    .multi-trigger-wrap--open .multi-trigger-toggle::after {
+      content: "\2303";
+      color: var(--blue);
     }
     .multi-trigger--open {
       border-color: var(--blue);
       box-shadow: 0 0 0 3px rgba(47, 140, 255, .12);
     }
-    .multi-trigger--open::after {
-      content: "\2303";
-      color: var(--blue);
+    .filter-menu-search {
+      padding: 10px 12px 0;
+    }
+    .filter-menu-search-input,
+    .customer-name-input {
+      width: 100%;
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid #d5dfeb;
+      border-radius: var(--radius);
+      color: #2f4055;
+      background: #fff;
+      outline: none;
+    }
+    .filter-menu-empty {
+      padding: 12px;
+      color: #8a9aac;
+      font-size: 13px;
+    }
+    .customer-name-field {
+      min-width: 0;
+    }
+    .drawer-actions .plain-button,
+    .drawer-actions .primary-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .drawer-actions .plain-button i,
+    .drawer-actions .primary-button i {
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .drawer-actions .plain-button:disabled,
+    .drawer-actions .primary-button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
     }
     .control:focus, .multi-trigger:focus, .query:focus {
       border-color: var(--blue);
@@ -900,8 +959,10 @@
       line-height: 1.75;
     }
     .detail-markdown li strong {
-      display: inline-block;
-      margin-bottom: 4px;
+      display: inline;
+    }
+    .detail-markdown p > strong:first-child {
+      margin-right: 0.35em;
     }
     .detail-markdown li > p { margin: 0; }
     /* 图标分点：不用 ul 圆点，仅保留 emoji 标题 */

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { CaseItem } from '../types/case'
 import { cleanIntroDisplay, shouldShowCustomerIntro } from '../utils/caseContent'
+import { displayCustomerName } from '../utils/displayName'
 
 const props = defineProps<{
   item: CaseItem
@@ -43,6 +44,8 @@ const showCardSummary = computed(() =>
   shouldShowCustomerIntro(props.item.projectBackground, props.item.summary),
 )
 
+const customerName = computed(() => displayCustomerName(props.item.name))
+
 const isOpenable = computed(() => props.clickable && props.item.type === 'standard')
 
 function onCardClick() {
@@ -70,13 +73,13 @@ function onCardClick() {
         <span class="type-badge" :class="{ simple: item.type === 'nonstandard' }">
           {{ item.type === 'standard' ? '详细案例' : '精简案例' }}
         </span>
-        <h3>{{ item.name }}</h3>
+        <h3>{{ customerName }}</h3>
       </span>
       <span v-if="mergedPills.length" class="case-meta">
         <span v-for="pill in mergedPills" :key="pill" class="case-meta-item">{{ pill }}</span>
       </span>
       <p v-if="showCardSummary" class="case-desc case-desc--clamped">
-        {{ cleanIntroDisplay(item.projectBackground || item.summary, item.name) }}
+        {{ cleanIntroDisplay(item.projectBackground || item.summary, customerName) }}
       </p>
       <div v-if="productParts.length" class="product-tags">
         <span v-for="part in productParts" :key="part" class="product-tag">{{ part }}</span>

@@ -1,7 +1,14 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { fetchCaseDetail, fetchTaxonomyFilters, searchCases } from '../api/caseApi'
 import { PRODUCT_TREE_FALLBACK } from '../data/filterData'
-import { filterProductTreeByMajors, normalizeProductTree, productMajorOptions } from '../utils/productTree'
+import {
+  collapseAreaLabels,
+  collapseHierarchyLabels,
+  toggleAreaValue,
+  toggleHierarchyValue,
+  treeToParentChildMap,
+} from '../utils/filterSelection'
+import { normalizeProductTree } from '../utils/productTree'
 import { sanitizeProvinceCities } from '../utils/regionFilter'
 import type { CaseItem, FilterGroup, SelectedFilters, SortOption, TreeNode, TypeFilter } from '../types/case'
 import { getSortReference } from '../utils/distance'
@@ -34,6 +41,7 @@ export function useCaseSearch() {
   const currentPage = ref(1)
   const scaleMin = ref<number | null>(null)
   const scaleMax = ref<number | null>(null)
+  const customerName = ref('')
   const selectedFilters = reactive(createEmptyFilters())
   const activeCaseId = ref<number | null>(null)
   const drawerOpen = ref(false)
@@ -49,57 +57,22 @@ export function useCaseSearch() {
   const industryTreeData = ref<TreeNode[]>([])
   const productTreeData = ref<TreeNode[]>([])
 
-  const productMajorSet = computed(() => new Set(productTreeData.value.map((node) => node.label)))
-  const productMinorSet = computed(() => {
-    const minors = new Set<string>()
-    for (const node of productTreeData.value) {
-      for (const child of node.children) {
-        if (typeof child === 'string') minors.add(child)
-      }
-    }
-    return minors
-  })
-
-  const productMajorOptionsList = computed(() => productMajorOptions(productTreeData.value))
-
-  const selectedProductMajors = computed(() =>
-    [...selectedFilters.product].filter((value) => productMajorSet.value.has(value)),
-  )
-
-  const productMinorTreeData = computed(() =>
-    filterProductTreeByMajors(productTreeData.value, selectedProductMajors.value),
-  )
-
-  function pruneInvalidProductMinors() {
-    const majors = selectedProductMajors.value
-    if (!majors.length) return
-    const allowedMinors = new Set<string>()
-    for (const node of filterProductTreeByMajors(productTreeData.value, majors)) {
-      for (const child of node.children) {
-        if (typeof child === 'string') allowedMinors.add(child)
-      }
-    }
-    for (const value of [...selectedFilters.product]) {
-      if (productMinorSet.value.has(value) && !allowedMinors.has(value)) {
-        selectedFilters.product.delete(value)
-      }
-    }
-  }
+  const industryChildMap = computed(() => treeToParentChildMap(industryTreeData.value))
+  const productChildMap = computed(() => treeToParentChildMap(productTreeData.value))
 
   const filterLabels = computed(() => {
-    const areaValues = [...selectedFilters.provinces, ...selectedFilters.cities]
-    const productValues = [...selectedFilters.product]
+    const areaValues = collapseAreaLabels(
+      selectedFilters.provinces,
+      selectedFilters.cities,
+      provinceCities.value,
+    )
+    const industryValues = collapseHierarchyLabels(selectedFilters.industry, industryChildMap.value)
+    const productValues = collapseHierarchyLabels(selectedFilters.product, productChildMap.value)
     return {
       area: labelFromValues(areaValues, FILTER_DEFAULTS.area),
-      industry: labelFromValues([...selectedFilters.industry], FILTER_DEFAULTS.industry),
-      productMajor: labelFromValues(
-        productValues.filter((value) => productMajorSet.value.has(value)),
-        FILTER_DEFAULTS.productMajor,
-      ),
-      productMinor: labelFromValues(
-        productValues.filter((value) => productMinorSet.value.has(value)),
-        FILTER_DEFAULTS.productMinor,
-      ),
+      industry: labelFromValues(industryValues, FILTER_DEFAULTS.industry),
+      product: labelFromValues(productValues, FILTER_DEFAULTS.product),
+      customerName: customerName.value.trim() || FILTER_DEFAULTS.customerName,
     }
   })
 
@@ -132,6 +105,7 @@ export function useCaseSearch() {
       const data = await searchCases({
         query: query.value,
         queryActive: queryActive.value,
+        customerName: customerName.value,
         type: activeTypeFilter.value,
         selectedFilters,
         scaleMin: scaleMin.value,
@@ -160,14 +134,23 @@ export function useCaseSearch() {
   }
 
   function toggleFilter(group: FilterGroup, value: string, checked: boolean) {
-    if (checked) selectedFilters[group].add(value)
-    else selectedFilters[group].delete(value)
-    if (group === 'product' && productMajorSet.value.has(value)) {
-      pruneInvalidProductMinors()
-    }
     if (group === 'provinces' || group === 'cities') {
-      currentPage.value = 1
-      refreshResults()
+      toggleAreaValue(
+        selectedFilters.provinces,
+        selectedFilters.cities,
+        provinceCities.value,
+        group,
+        value,
+        checked,
+      )
+    } else if (group === 'industry') {
+      toggleHierarchyValue(selectedFilters.industry, industryChildMap.value, value, checked)
+    } else if (group === 'product') {
+      toggleHierarchyValue(selectedFilters.product, productChildMap.value, value, checked)
+    } else if (checked) {
+      selectedFilters[group].add(value)
+    } else {
+      selectedFilters[group].delete(value)
     }
   }
 
@@ -175,6 +158,7 @@ export function useCaseSearch() {
     Object.values(selectedFilters).forEach((set) => set.clear())
     scaleMin.value = null
     scaleMax.value = null
+    customerName.value = ''
   }
 
   function setScaleRange(min: number | null, max: number | null) {
@@ -281,8 +265,7 @@ export function useCaseSearch() {
     provinceCities,
     industryTreeData,
     productTreeData,
-    productMinorTreeData,
-    productMajorOptionsList,
+    customerName,
     scaleMin,
     scaleMax,
     setScaleRange,

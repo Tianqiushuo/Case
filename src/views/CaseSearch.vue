@@ -24,8 +24,8 @@ const {
   displayScale,
   provinceCities,
   industryTreeData,
-  productMinorTreeData,
-  productMajorOptionsList,
+  productTreeData,
+  customerName,
   scaleMin,
   scaleMax,
   setScaleRange,
@@ -103,8 +103,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         :selected-filters="selectedFilters"
         :province-cities="provinceCities"
         :industry-tree-data="industryTreeData"
-        :product-major-options="productMajorOptionsList"
-        :product-minor-tree-data="productMinorTreeData"
+        :product-tree-data="productTreeData"
+        :customer-name="customerName"
         :scale-min="scaleMin"
         :scale-max="scaleMax"
         :active-chip="activeChip"
@@ -113,6 +113,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         @search="search(); mobileFiltersOpen = false"
         @smart-search="smartSearch"
         @update:query="query = $event"
+        @update:customer-name="customerName = $event"
         @chip="applyChip"
         @scale-range="setScaleRange"
         @toggle-filter="toggleFilter"

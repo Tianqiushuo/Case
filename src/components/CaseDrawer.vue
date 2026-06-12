@@ -10,6 +10,7 @@ import {
   isDuplicateContent,
   shouldShowCustomerIntro,
 } from '../utils/caseContent'
+import { displayCustomerName } from '../utils/displayName'
 import DetailContent from './DetailContent.vue'
 
 const props = defineProps<{
@@ -29,7 +30,7 @@ useBodyScrollLock(toRef(props, 'open'))
 
 const drawerActions = computed(() => props.item?.type === 'standard')
 
-const companyName = computed(() => props.item?.name || '')
+const companyName = computed(() => displayCustomerName(props.item?.name))
 
 const introContent = computed(() =>
   cleanIntroDisplay(props.item?.projectBackground || props.item?.summary, companyName.value),
@@ -63,7 +64,7 @@ const showCustomerIntro = computed(() =>
     <aside v-if="item" class="drawer" role="dialog" aria-modal="true" :aria-labelledby="'drawerTitle'">
       <div class="drawer-head">
         <div>
-          <h2 id="drawerTitle">{{ item.name }}</h2>
+          <h2 id="drawerTitle">{{ companyName }}</h2>
           <p>{{ item.region || `${item.province} / ${item.city}` }} · {{ item.industry }} · {{ displayScale(item) }}</p>
         </div>
         <button class="close" type="button" aria-label="关闭" @click="emit('close')">×</button>
@@ -72,7 +73,7 @@ const showCustomerIntro = computed(() =>
       <div class="drawer-body">
         <template v-if="item.type === 'standard'">
           <div class="hero-card">
-            <h3>{{ item.name }}</h3>
+            <h3>{{ companyName }}</h3>
             <p>
               {{ item.industry }} · {{ displayScale(item) }}
               <template v-if="item.product && item.product !== '未标注产品'"> · {{ item.product }}</template>
@@ -90,7 +91,7 @@ const showCustomerIntro = computed(() =>
                 <h3>客户简介</h3>
                 <DetailContent
                   :content="introContent"
-                  :company-name="item.name"
+                  :company-name="companyName"
                 />
               </div>
             </section>
@@ -100,7 +101,7 @@ const showCustomerIntro = computed(() =>
                 <h3>客户需求</h3>
                 <DetailContent
                   :content="requirementsContent"
-                  :company-name="item.name"
+                  :company-name="companyName"
                   enrich="requirements"
                 />
               </div>
@@ -111,12 +112,12 @@ const showCustomerIntro = computed(() =>
                 <h3>方案介绍</h3>
                 <div v-if="item.imagePath" class="solution-block">
                   <div class="solution-image has-image">
-                    <img :src="item.imagePath" :alt="`${item.name}解决方案页面`" />
+                    <img :src="item.imagePath" :alt="`${companyName}解决方案页面`" />
                   </div>
                   <div v-if="solutionContent" class="solution-text">
                     <DetailContent
                       :content="solutionContent"
-                      :company-name="item.name"
+                      :company-name="companyName"
                       enrich="solution"
                     />
                     <p class="solution-hint">
@@ -127,7 +128,7 @@ const showCustomerIntro = computed(() =>
                 <DetailContent
                   v-else
                   :content="solutionContent"
-                  :company-name="item.name"
+                  :company-name="companyName"
                   enrich="solution"
                 />
               </div>
@@ -138,7 +139,7 @@ const showCustomerIntro = computed(() =>
                 <h3>方案效果</h3>
                 <DetailContent
                   :content="effectContent"
-                  :company-name="item.name"
+                  :company-name="companyName"
                   enrich="effect"
                 />
               </div>
@@ -148,7 +149,7 @@ const showCustomerIntro = computed(() =>
 
         <template v-else>
           <div class="hero-card">
-            <h3>{{ item.name }}</h3>
+            <h3>{{ companyName }}</h3>
             <p>{{ item.industry }} · {{ displayScale(item) }} · {{ item.product }}</p>
             <div class="detail-tags">
               <span class="detail-tag">{{ item.region || `${item.province} / ${item.city}` }}</span>
@@ -160,28 +161,32 @@ const showCustomerIntro = computed(() =>
             <section class="detail-module intro">
               <div class="module-content">
                 <h3>客户简介</h3>
-                <DetailContent :content="item.summary" :company-name="item.name" />
+                <DetailContent :content="item.summary" :company-name="companyName" />
               </div>
             </section>
           </div>
         </template>
       </div>
 
-      <div v-if="drawerActions && item.imageReady" class="drawer-actions drawer-actions--sticky">
+      <div v-if="drawerActions" class="drawer-actions drawer-actions--sticky">
         <button
           class="plain-button"
           type="button"
           :disabled="!item.imageReady"
+          :title="item.imageReady ? '在新标签页打开案例 PDF' : '该案例暂无原始附件'"
           @click.stop.prevent="emit('viewSource')"
         >
+          <i class="fa-regular fa-file-pdf" aria-hidden="true" />
           查看原始资料
         </button>
         <button
           class="primary-button"
           type="button"
           :disabled="!item.imageReady || downloading"
+          :title="item.imageReady ? '下载案例 PDF' : '该案例暂无原始附件'"
           @click="emit('share')"
         >
+          <i class="fa-solid fa-share-nodes" aria-hidden="true" />
           {{ downloading ? '下载中...' : '分享' }}
         </button>
       </div>

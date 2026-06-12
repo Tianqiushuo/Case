@@ -110,10 +110,16 @@ function normalizeProvinceLabel(name: string): string {
   if (!trimmed) return ''
   if (PROVINCE_ALIASES[trimmed]) return PROVINCE_ALIASES[trimmed]
   for (const key of PROVINCE_KEYS) {
-    if (trimmed.includes(key)) return PROVINCE_ALIASES[key]
+    if (
+      trimmed === key ||
+      trimmed.startsWith(key) ||
+      (key.length >= 3 && trimmed.endsWith(key))
+    ) {
+      return PROVINCE_ALIASES[key]
+    }
   }
   for (const city of CITY_KEYS) {
-    if (trimmed.includes(city)) return CITY_TO_PROVINCE[city]
+    if (trimmed === city || trimmed.startsWith(city)) return CITY_TO_PROVINCE[city]
   }
   return trimmed.replace(/(特别行政区|维吾尔自治区|壮族自治区|回族自治区|自治区|省|市)$/u, '')
 }

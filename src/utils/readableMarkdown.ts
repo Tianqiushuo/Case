@@ -400,7 +400,7 @@ function formatBulletItems(
     if (/^\d+$/.test(item.title)) {
       const icon = pickIcon(body)
       if (options?.numberedFullBody) {
-        blocks.push(`**${icon}**\n\n${body}`)
+        blocks.push(`**${icon}** ${body}`)
         continue
       }
       const short = inferShortTitle(body)

@@ -24,12 +24,17 @@ const emit = defineEmits<{
 const { isMobile } = useSharedBreakpoint()
 const { isOpen, toggle, close } = useFilterMenu(props.menuId)
 const collapsedNodes = ref(new Set<string>())
-const triggerRef = ref<HTMLButtonElement | null>(null)
+const triggerRef = ref<HTMLInputElement | null>(null)
 const panelStyle = ref<Record<string, string>>({})
 
 const sheetOpen = computed(() => isOpen.value && isMobile.value)
 const isOptionMenu = computed(() => Boolean(props.options?.length))
-const useCascader = computed(() => Boolean(props.areaData) || (Boolean(props.treeData) && props.group === 'industry'))
+const useCascader = computed(
+  () =>
+    Boolean(props.areaData) ||
+    (Boolean(props.treeData) && (props.group === 'industry' || props.group === 'product')),
+)
+const menuSearchText = ref('')
 
 useBodyScrollLock(sheetOpen)
 
@@ -77,7 +82,10 @@ function onWindowChange() {
 }
 
 watch(isOpen, async (open) => {
-  if (!open) return
+  if (!open) {
+    menuSearchText.value = ''
+    return
+  }
   await nextTick()
   updatePanelPosition()
 })
@@ -106,15 +114,26 @@ onUnmounted(() => {
 <template>
   <div class="field tree-field" :data-menu-id="menuId">
     <label>{{ label }}</label>
-    <button
-      ref="triggerRef"
-      class="multi-trigger"
-      :class="{ 'multi-trigger--open': isOpen }"
-      type="button"
-      @click.stop="toggle"
-    >
-      {{ triggerLabel }}
-    </button>
+    <div class="multi-trigger-wrap" :class="{ 'multi-trigger-wrap--open': isOpen }">
+      <input
+        ref="triggerRef"
+        class="multi-trigger multi-trigger-input"
+        :class="{ 'multi-trigger--open': isOpen }"
+        type="search"
+        :value="isOpen ? menuSearchText : ''"
+        :placeholder="triggerLabel"
+        :aria-label="`${label}筛选`"
+        @focus="() => { if (!isOpen) toggle() }"
+        @click.stop="() => { if (!isOpen) toggle() }"
+        @input="menuSearchText = ($event.target as HTMLInputElement).value"
+      />
+      <button
+        class="multi-trigger-toggle"
+        type="button"
+        :aria-label="isOpen ? '收起' : '展开'"
+        @click.stop="toggle"
+      />
+    </div>
 
     <div
       v-if="!isMobile && !useCascader"
@@ -128,6 +147,8 @@ onUnmounted(() => {
         :group="group"
         :selected="selected"
         :collapsed-nodes="collapsedNodes"
+        :search-text="menuSearchText"
+        @update:search-text="menuSearchText = $event"
         @toggle="(g, v, c) => emit('toggle', g, v, c)"
         @toggle-node="toggleNode"
       />
@@ -147,6 +168,8 @@ onUnmounted(() => {
           :group="group"
           :selected="selected"
           :collapsed-nodes="collapsedNodes"
+          :search-text="menuSearchText"
+          @update:search-text="menuSearchText = $event"
           @toggle="(g, v, c) => emit('toggle', g, v, c)"
           @toggle-node="toggleNode"
         />
@@ -166,6 +189,8 @@ onUnmounted(() => {
               :group="group"
               :selected="selected"
               :collapsed-nodes="collapsedNodes"
+              :search-text="menuSearchText"
+              @update:search-text="menuSearchText = $event"
               @toggle="(g, v, c) => emit('toggle', g, v, c)"
               @toggle-node="toggleNode"
             />

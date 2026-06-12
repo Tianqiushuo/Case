@@ -5,8 +5,8 @@ export const PAGE_SIZE = 10
 export const FILTER_DEFAULTS = {
   area: '请选择省市区（可多选）',
   industry: '请选择行业（可多选）',
-  productMajor: '请选择产品大类（可多选）',
-  productMinor: '请选择产品小类（可多选）',
+  product: '请选择产品分类（可多选）',
+  customerName: '请输入客户名',
   scale: '全部规模',
 } as const
 

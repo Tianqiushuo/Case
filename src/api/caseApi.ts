@@ -48,6 +48,7 @@ interface ApiTaxonomyResponse {
 export interface SearchParams {
   query: string
   queryActive: boolean
+  customerName?: string
   type: TypeFilter
   selectedFilters: SelectedFilters
   scaleMin?: number | null
@@ -85,7 +86,12 @@ function mapCaseItem(raw: ApiCaseItem): CaseItem {
   }
 }
 
-function filtersPayload(selected: SelectedFilters, scaleMin: number | null, scaleMax: number | null) {
+function filtersPayload(
+  selected: SelectedFilters,
+  scaleMin: number | null,
+  scaleMax: number | null,
+  customerName?: string,
+) {
   return {
     provinces: [...selected.provinces],
     cities: [...selected.cities],
@@ -94,6 +100,7 @@ function filtersPayload(selected: SelectedFilters, scaleMin: number | null, scal
     scale: [...selected.scale],
     scale_min: scaleMin,
     scale_max: scaleMax,
+    customer_name: (customerName || '').trim(),
   }
 }
 
@@ -114,7 +121,12 @@ export async function searchCases(params: SearchParams) {
     query: params.query,
     query_active: params.queryActive,
     type: params.type,
-    filters: filtersPayload(params.selectedFilters, params.scaleMin ?? null, params.scaleMax ?? null),
+    filters: filtersPayload(
+      params.selectedFilters,
+      params.scaleMin ?? null,
+      params.scaleMax ?? null,
+      params.customerName,
+    ),
     sort: params.sort,
     page: params.page,
     page_size: params.pageSize,

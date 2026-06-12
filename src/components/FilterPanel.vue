@@ -8,14 +8,14 @@ const props = defineProps<{
   filterLabels: {
     area: string
     industry: string
-    productMajor: string
-    productMinor: string
+    product: string
+    customerName: string
   }
+  customerName: string
   selectedFilters: SelectedFilters
   provinceCities: Record<string, string[]>
   industryTreeData: TreeNode[]
-  productMajorOptions: string[]
-  productMinorTreeData: TreeNode[]
+  productTreeData: TreeNode[]
   scaleMin: number | null
   scaleMax: number | null
   activeChip: string | null
@@ -27,6 +27,7 @@ const emit = defineEmits<{
   search: []
   smartSearch: []
   'update:query': [value: string]
+  'update:customerName': [value: string]
   toggleFilter: [group: FilterGroup, value: string, checked: boolean]
   chip: [value: string]
   scaleRange: [min: number | null, max: number | null]
@@ -96,25 +97,27 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
           @toggle="(g, v, c) => emit('toggleFilter', g, v, c)"
         />
         <TreeFilterField
-          v-if="productMajorOptions.length"
-          label="产品大类"
-          menu-id="product-major"
+          v-if="productTreeData.length"
+          label="产品分类"
+          menu-id="product"
           group="product"
-          :trigger-label="filterLabels.productMajor"
-          :options="productMajorOptions"
+          :trigger-label="filterLabels.product"
+          :tree-data="productTreeData"
           :selected="selectedFilters"
           @toggle="(g, v, c) => emit('toggleFilter', g, v, c)"
         />
-        <TreeFilterField
-          v-if="productMinorTreeData.length"
-          label="产品小类"
-          menu-id="product-minor"
-          group="product"
-          :trigger-label="filterLabels.productMinor"
-          :tree-data="productMinorTreeData"
-          :selected="selectedFilters"
-          @toggle="(g, v, c) => emit('toggleFilter', g, v, c)"
-        />
+        <div class="field customer-name-field">
+          <label for="customerName">客户名</label>
+          <input
+            id="customerName"
+            class="customer-name-input"
+            type="search"
+            :value="customerName"
+            :placeholder="filterLabels.customerName"
+            @input="emit('update:customerName', ($event.target as HTMLInputElement).value)"
+            @keydown.enter.prevent="emit('search')"
+          />
+        </div>
         <div class="field scale-field">
           <label for="scaleMin">规模</label>
           <div class="range-inputs">
