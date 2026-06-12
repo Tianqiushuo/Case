@@ -962,7 +962,9 @@
       display: inline;
     }
     .detail-markdown p > strong:first-child {
+      display: inline;
       margin-right: 0.35em;
+      font-weight: 700;
     }
     .detail-markdown li > p { margin: 0; }
     /* 图标分点：不用 ul 圆点，仅保留 emoji 标题 */

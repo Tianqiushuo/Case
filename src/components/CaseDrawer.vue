@@ -30,7 +30,10 @@ useBodyScrollLock(toRef(props, 'open'))
 
 const drawerActions = computed(() => props.item?.type === 'standard')
 
-const companyName = computed(() => displayCustomerName(props.item?.name))
+const companyName = computed(() =>
+  displayCustomerName(props.item?.name, props.item?.projectBackground || props.item?.summary),
+)
+
 
 const introContent = computed(() =>
   cleanIntroDisplay(props.item?.projectBackground || props.item?.summary, companyName.value),

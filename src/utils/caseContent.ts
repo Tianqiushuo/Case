@@ -112,11 +112,12 @@ export function stripTopologyDiagramText(content: string): string {
 }
 
 export function isInvalidSolutionContent(content: string): boolean {
-  const text = stripTopologyDiagramText(content)
+  const text = stripTopologyDiagramText(stripSeeOriginalReferences(content))
   if (!text || text.length < 20) return true
   if (/^[\d\s.．,，;；]+$/.test(text)) return true
   if (/^\d+\s+\d+$/.test(text)) return true
-  if (text.startsWith('见原文') || text === '建设背景' || text === '**') return true
+  if (PLACEHOLDER_REQUIREMENTS.test(text) || text === '建设背景' || text === '**') return true
+  if (/见原文|见正文|详见原文/.test(text)) return true
   if (topologyLabelHits(text) >= 4 && !/[\u4e00-\u9fff]{8,}[。；;]/.test(text)) return true
   return false
 }
@@ -251,6 +252,21 @@ export function stripMarkdownForPlainText(text: string): string {
     .trim()
 }
 
+const TOPOLOGY_NAME_PREFIX_RE =
+  /^(?:控制器管理隧道|网络控制器方案拓扑|用户背景网络控制器方案拓扑|用户背景方案拓扑|方案拓扑|用户背景|审计数据中心|服务器群|上网行为管理|防火墙域|无线审计数据中心)+/
+
+const SUFFIX_ONLY_COMPANY_NAME_RE = /^(?:股份有限公司|有限责任公司|有限公司|集团有限公司)$/
+
+const INTRO_CUSTOMER_NAME_RE =
+  /^[\u4e00-\u9fff（）()·\-]{4,56}(?:股份有限公司|有限责任公司|有限公司|农村商业银行|商业银行|银行)/
+
+export function extractCustomerNameFromIntro(text: string | null | undefined): string {
+  const body = (text || '').replace(/\s+/g, '')
+  const match = body.match(INTRO_CUSTOMER_NAME_RE)
+  if (!match?.[0] || SUFFIX_ONLY_COMPANY_NAME_RE.test(match[0])) return ''
+  return match[0]
+}
+
 export function sanitizeCustomerDisplayName(name: string | null | undefined): string {
   let n = (name || '').trim().replace(/^\*+|\*+$/g, '')
   if (!n) return ''
@@ -259,6 +275,18 @@ export function sanitizeCustomerDisplayName(name: string | null | undefined): st
     .replace(/^\*\*案例介绍\*\*/, '')
     .replace(/^案例介绍[|｜\s]+/, '')
     .trim()
+  if (SUFFIX_ONLY_COMPANY_NAME_RE.test(n)) return ''
+  let prev = ''
+  while (n && n !== prev) {
+    prev = n
+    n = n.replace(TOPOLOGY_NAME_PREFIX_RE, '').trim()
+  }
+  const embedded = n.match(
+    /[\u4e00-\u9fff（）()·\-]{4,48}(?:股份有限公司|有限责任公司|有限公司[\u4e00-\u9fff]{0,12}(?:分公司|分行|支行)|有限公司|银行[\u4e00-\u9fff]{0,16}(?:分行|支行))/,
+  )
+  if (embedded?.[0] && embedded[0].length >= 8) {
+    n = embedded[0]
+  }
   return n || (name || '').trim()
 }
 
@@ -446,7 +474,7 @@ export function cleanRequirementsDisplay(
   companyName?: string,
 ): string {
   let text = sanitizeDisplayText(content, companyName)
-  if (!text || PLACEHOLDER_REQUIREMENTS.test(text)) return ''
+  if (!text || PLACEHOLDER_REQUIREMENTS.test(text) || /见原文|见正文|详见原文/.test(text)) return ''
   if (isForeignCustomerContent(text, companyName)) return ''
 
   text = extractProjectRequirements(text, companyName)
@@ -508,6 +536,7 @@ export function cleanSolutionDisplay(
   text = stripNextCaseBlock(text, companyName)
   text = stripPptTailArtifacts(text, companyName)
   text = normalizeBoldSpacing(text)
+  text = normalizeStarNumberedMarkers(text)
   text = normalizeNumberedListBoundaries(text)
 
   const embeddedNeeds = text.search(/\s\*\*\d+、(?:用户|客户)/)
@@ -556,6 +585,8 @@ export function cleanSolutionDisplay(
       /(?:\s*###\s*)?\*\*[2-9]\d*\*\*(?:\s*###\s*\*\*[2-9]\d*\*\*)+\s*$|\s*###\s*\*\*[2-9]\d*\*\*\s*$/g,
       '',
     )
+    .replace(/\s*\*[\u4e00-\u9fa5]{2,16}(?:拓扑|架构)[^*]*\*\*.*$/s, '')
+    .replace(/\s*\*{1,3}\d{1,2}\*\*\s*$/g, '')
     .trim()
 
   text = stripPptTailArtifacts(text, companyName)
@@ -573,9 +604,46 @@ export function cleanSolutionDisplay(
   return stripSecretProductContent(text)
 }
 
-const PPT_PROTECTED_PHRASES = ['客户需求', '用户需求', '方案设计', '方案效果', '客户简介']
+const PPT_PROTECTED_PHRASES = ['客户需求', '用户需求', '方案设计', '方案效果', '客户简介', '全框1:1']
 
-const PLACEHOLDER_REQUIREMENTS = /^(?:见正文|见原文|见需求|见方案|暂无需求|暂无|无|项目需求|方案价值|项目背景|信锐解决方案)$/
+const PLACEHOLDER_REQUIREMENTS =
+  /^(?:见正文|见原文(?:需求段|方案段)?|见需求|见方案|暂无需求|暂无|无|项目需求|方案价值|项目背景|信锐解决方案)$/
+const SEE_ORIGINAL_TOKEN_RE = /见原文(?:需求段|方案段)?|见正文|详见原文/g
+const TRAILING_SEE_ORIGINAL_RE =
+  /[\s，,；;：:]*(?:\*\*)?(?:客户|用户)?(?:需求|痛点|方案)?(?:\*\*)?\s*(?:见原文(?:需求段|方案段)?|见正文|见需求|见方案)\s*$/i
+
+/** 去掉「见原文」类占位，保留可展示正文 */
+export function stripSeeOriginalReferences(content: string | null | undefined): string {
+  let text = (content || '').trim()
+  if (!text) return ''
+  if (PLACEHOLDER_REQUIREMENTS.test(text)) return ''
+
+  let prev = ''
+  while (prev !== text) {
+    prev = text
+    text = text.replace(TRAILING_SEE_ORIGINAL_RE, '').trim()
+    text = text.replace(/[\s，,；;]*(?:\*\*)?(?:客户|用户)需求(?:\*\*)?\s*$/i, '').trim()
+  }
+
+  const kept: string[] = []
+  for (const rawLine of text.split('\n')) {
+    let line = rawLine.replace(TRAILING_SEE_ORIGINAL_RE, '').trim()
+    if (!line) continue
+    if (PLACEHOLDER_REQUIREMENTS.test(line)) continue
+    if (/见原文|见正文|详见原文/.test(line)) {
+      line = line.replace(SEE_ORIGINAL_TOKEN_RE, '').trim().replace(/^[，,；;：:\s]+/, '')
+    }
+    if (line) kept.push(line)
+  }
+  text = kept.join('\n').trim()
+  if (!text) return ''
+  if (/见原文|见正文|详见原文/.test(text)) {
+    const stripped = text.replace(SEE_ORIGINAL_TOKEN_RE, '').trim().replace(/^[，,；;：:\s]+/, '')
+    if (stripped.length < 20) return ''
+    text = stripped
+  }
+  return text
+}
 
 const PPT_CASE_LIST_FOOTER =
   /(?:部分产品|部分落地案例|更多落地案例|区域部分落地案例|行业部分落地案例|排名不分先后|扫描关注\s*信锐技术(?:公众号|微信视频号))/i
@@ -630,8 +698,19 @@ function looksLikeRequirementsNotSolution(text: string): boolean {
 }
 
 /** 修复 PPT 抽取残缺加粗（仅补单侧 **，不改动已成对的 **标题**） */
-export function fixMalformedBold(text: string): string {
+/** PPT 误解析：*1** / *2** → 可分段编号列表 */
+export function normalizeStarNumberedMarkers(text: string): string {
   return text
+    .replace(/(?:^|[\s。；;!！?？])\*(\d{1,2})\*\*/g, (match, digit: string, offset: number) => {
+      const prefix = offset > 0 ? match[0] : ''
+      return `${prefix}\n\n${digit}. `
+    })
+    .replace(/\*{2,3}([\u4e00-\u9fa5]{2,16}(?:拓扑|架构)[^*]*)\*\*/g, '')
+    .replace(/\s*\*\d{1,2}\*\*\s*$/g, '')
+}
+
+export function fixMalformedBold(text: string): string {
+  return normalizeStarNumberedMarkers(text)
     .replace(/\*\*([1-9])\*\*/g, (match, _digit, offset, str) => {
       if (/^\s*\*\*[^*\d]/.test(str.slice(offset + match.length))) return match
       return _digit
@@ -645,6 +724,34 @@ export function fixMalformedBold(text: string): string {
       },
     )
     .replace(/\*{4,}/g, '**')
+}
+
+/** 去掉「第三章 … 精选案例」类合集页眉及客户简称重复 */
+export function stripChapterCatalogPrefix(
+  text: string,
+  companyName?: string,
+): string {
+  let body = text.trim()
+  if (!body) return ''
+  body = body
+    .replace(
+      /^第[一二三四五六七八九十百\d]+章\s*(?:信锐)?[\u4e00-\u9fa5A-Za-z0-9\s]{2,48}精选案例\s*/,
+      '',
+    )
+    .replace(/^第[一二三四五六七八九十百\d]+章信锐[\u4e00-\u9fa5]{2,40}精选案例/, '')
+  if (companyName && companyName.length >= 6) {
+    const idx = body.indexOf(companyName)
+    if (idx > 0 && idx < 96 && /精选案例|第.+章|信锐技术/.test(body.slice(0, idx))) {
+      body = body.slice(idx)
+    }
+    const escaped = companyName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    body = body.replace(
+      new RegExp(`^([\\u4e00-\\u9fa5]{2,12})(${escaped})`),
+      (match, alias: string) =>
+        companyName.includes(alias) && alias !== companyName ? companyName : match,
+    )
+  }
+  return body.trim()
 }
 
 /** 截断混排的下一案例 / 页脚起点 */
@@ -708,11 +815,38 @@ export function stripMarkdownListMarkers(text: string): string {
 }
 
 /** 统一展示层清洗：空格合并、尾注、页脚、残缺加粗 */
+/** 修复 MinerU/PPT 抽取常见 OCR 断行与字符丢失 */
+export function repairMineruOcrGarbage(content: string | null | undefined): string {
+  let text = (content || '').trim()
+  if (!text) return ''
+  text = text.replace(
+    /((?:\*\*)?★\s*极致可靠\s*[,，]\s*业务不掉线\s*[：:](?:\*\*)?)\s*T\s*[,，]/g,
+    '$1 TS7900系列采用芯片级双重保障设计，',
+  )
+  text = text.replace(/还支持DCIM接\s*/g, '还支持DCIM模块，')
+  text = text.replace(/支持各\s*[,，\s;；.．]*口\s*[,，\s;；.．]*个模块/g, '支持各光口、各个模块')
+  text = text.replace(/支持热插拔系统无间断转发\s+线卡/g, '支持热插拔系统无间断转发，线卡')
+  const kept: string[] = []
+  for (const line of text.split('\n')) {
+    const stripped = line.trim()
+    if (!stripped) {
+      kept.push('')
+      continue
+    }
+    const core = stripped.replace(/[\s;；,，.．、：:\-]/g, '')
+    if (stripped.length >= 20 && core.length <= 3) continue
+    if (/^[\s;；,，.．、：:\-]+$/.test(stripped)) continue
+    kept.push(line)
+  }
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
 export function sanitizeDisplayText(
   content: string | null | undefined,
   companyName?: string,
 ): string {
-  let text = dedupeAdjacentOrgName(dedupeRepeatedBlock((content || '').trim()))
+  let text = repairMineruOcrGarbage(stripSeeOriginalReferences(content))
+  text = dedupeAdjacentOrgName(dedupeRepeatedBlock(text))
   if (!text) return ''
 
   text = stripPptMarkdownDebris(text)
@@ -767,6 +901,7 @@ export function cleanIntroDisplay(
   if (isForeignCustomerContent(text, companyName)) return ''
 
   text = stripCaseIntroPollution(text)
+  text = stripChapterCatalogPrefix(text, companyName)
 
   const needsIdx = text.search(/(?:\*\*)?(?:客户|用户)需求(?:\*\*)?\s+/)
   if (needsIdx > 40) text = text.slice(0, needsIdx).trim()

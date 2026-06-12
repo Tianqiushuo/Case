@@ -21,27 +21,10 @@ const CLAUSE_STARTER = /^(各个|系统内置|此外|通过|分行|网点|无线
 const TOPOLOGY_DIAGRAM_LINE =
   /(?:网络控制器|服务器群|审计数据中心|防火墙|控制器管理隧道|AP管理隧道|上网行为管理|无线|\*\*internet\*\*)/
 
-const ICON_RULES: Array<{ test: RegExp; icon: string }> = [
-  { test: /漫游|无线|覆盖|Wi-?Fi|AP|同频|零漫游|portal|802/i, icon: '📡' },
-  { test: /回传|网关|链路|传输|双发|集结号|分厂|分部|多厂/, icon: '🔗' },
-  { test: /运维|管理|监控|告警|巡检|智能|云助手|APP|工勘|旁挂|旁路/, icon: '🛠️' },
-  { test: /部署|建设|施工|实施|灾备|扩展/, icon: '🏗️' },
-  { test: /安全|准入|认证|审计|隔离|钓鱼|DHCP|行为管理|身份识别|身份认证|健康上网|绿色上网|非法网站|入侵|防御/, icon: '🔒' },
-  { test: /组网|架构|拓扑|核心|汇聚|控制器/, icon: '🌐' },
-  { test: /价值|效果|收益|亮点|体验|效率|稳定|可靠|画像|分析|客流/, icon: '✅' },
-  { test: /可视化|大屏|展示|监测|统计/, icon: '📊' },
-  { test: /需求|痛点|背景|智慧/, icon: '📋' },
-  { test: /AGV|产线|扫码|工厂|厂区/, icon: '🏭' },
-  { test: /物联|动环|机房/, icon: '🔌' },
-  { test: /性价比|成本|ALL/i, icon: '💰' },
-]
+const BULLET_ICON = '▸'
 
-function pickIcon(title: string): string {
-  const plain = title.replace(/[：:\s]/g, '')
-  for (const rule of ICON_RULES) {
-    if (rule.test.test(plain)) return rule.icon
-  }
-  return '▸'
+function pickIcon(_title?: string): string {
+  return BULLET_ICON
 }
 
 function normalizeDensePunctuation(text: string): string {
@@ -150,12 +133,19 @@ function dedupeTitleFromBody(title: string, body: string): string {
     .replace(new RegExp(`^\\*{0,2}${escaped}[：:]\\*{0,2}\\s*`), '')
     .replace(new RegExp(`^${escaped}[：:]\\s*`), '')
     .replace(/^\*+\s*[^*]+[：:]\s*\*+\s*/, '')
+  if (title && cleaned.startsWith(title)) {
+    cleaned = cleaned.slice(title.length).replace(/^[：:\s]+/, '').trim()
+  }
   return cleaned.trim()
 }
 
+/** 1. **标题：** / 2. **标题**： 等 PPT 编号加粗标题（冒号可在 ** 内或外） */
+const NUMBERED_BOLD_TITLE =
+  /(\d+)[、.．]\s*\*{0,2}\s*([^*\n：:]{2,24})\*{0,2}\s*[：:]\s*/g
+
 /** 识别 1、**标题：** / **1、标题：** 类 PPT 加粗编号标题 */
 function splitBoldNumberedItems(text: string): Array<{ title: string; body: string }> | null {
-  const pattern = /(\d+)[、.．]\s*\*{0,2}\s*([^*\n：:]{2,24})[：:]\s*\*{0,2}\s*/g
+  const pattern = NUMBERED_BOLD_TITLE
   const markers = [...text.matchAll(pattern)]
   if (markers.length < 2) return null
 
@@ -235,16 +225,33 @@ function splitRequirementLabels(text: string): Array<{ title: string; body: stri
   return items.length >= 2 ? items : null
 }
 
+const RATIO_COLON_TOKEN = '\uE000RATIO\uE001'
+
+function protectRatioColons(text: string): string {
+  return text
+    .replace(/全框1:1/g, `全框1${RATIO_COLON_TOKEN}1`)
+    .replace(/(\d):(\d)/g, `$1${RATIO_COLON_TOKEN}$2`)
+}
+
+function restoreRatioColons(text: string): string {
+  return text.split(RATIO_COLON_TOKEN).join(':')
+}
+
 function splitColonLabels(text: string): Array<{ title: string; body: string }> | null {
-  const markers = [...text.matchAll(/(?:^|\s)([\u4e00-\u9fffA-Za-z0-9·（）()]{2,18}[：:])\s*/g)]
+  const protectedText = protectRatioColons(text)
+  const markers = [
+    ...protectedText.matchAll(
+      /(?:^|\s)([\u4e00-\u9fffA-Za-z·（）()][\u4e00-\u9fffA-Za-z0-9·（）()]{1,17}(?<!\d)[：:](?!\d))\s*/g,
+    ),
+  ]
   if (markers.length < 2) return null
 
   const items: Array<{ title: string; body: string }> = []
   for (let i = 0; i < markers.length; i += 1) {
-    const title = markers[i][1].replace(/[：:]$/, '')
+    const title = restoreRatioColons(markers[i][1].replace(/[：:]$/, ''))
     const start = (markers[i].index ?? 0) + markers[i][0].length
-    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
-    const body = stripTopologyTail(text.slice(start, end).trim())
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? protectedText.length : protectedText.length
+    const body = restoreRatioColons(stripTopologyTail(protectedText.slice(start, end).trim()))
     if (body.length >= 4) items.push({ title, body })
   }
   return items.length >= 2 ? items : null
@@ -292,17 +299,32 @@ function splitSentences(text: string, minParts = 2): string[] | null {
   return parts.length >= minParts ? parts : null
 }
 
+/** 短分句（稀疏库/分号条目）不再拆「标题+正文」两行 */
+function shouldInferShortTitle(body: string): boolean {
+  const compact = body.replace(/\s+/g, '')
+  if (compact.length <= 36) return false
+  if (compact.length <= 52 && !/[。！？!?]/.test(compact)) return false
+  return true
+}
+
 function inferShortTitle(body: string): string {
+  if (!shouldInferShortTitle(body)) return ''
+
   const builtIn = body.match(/系统内置([\u4e00-\u9fff]{2,10})/)
   if (builtIn?.[1]) return builtIn[1]
 
   const labeled = body.match(/^([\u4e00-\u9fff]{2,14})(?:采用|通过|实现|部署|内置|提供)/)
-  if (labeled?.[1] && labeled[1].length >= 4) return labeled[1]
+  if (labeled?.[1] && labeled[1].length >= 4) {
+    const title = labeled[1]
+    if (title.length / body.replace(/\s+/g, '').length < 0.55) return title
+  }
 
   const keyword = body.match(
-    /(?:保障|实现|提供|采用|部署|配置|通过|满足|支持|内置)([\u4e00-\u9fff]{2,12})/,
+    /(?:保障|实现|提供|采用|配置|通过|满足|支持|内置)([\u4e00-\u9fff]{4,12})/,
   )
-  if (keyword?.[1] && !/^[\u5bf9\u5c06\u5728\u4e8e\u4e3a\u628a\u4ece]/.test(keyword[1])) return keyword[1]
+  if (keyword?.[1] && !/^[\u5bf9\u5c06\u5728\u4e8e\u4e3a\u628a\u4ece]/.test(keyword[1])) {
+    return keyword[1]
+  }
 
   return ''
 }
@@ -315,7 +337,25 @@ function isSameLabelAndBody(label: string, body: string): boolean {
   const left = normalizeLabelBody(label)
   const right = normalizeLabelBody(body)
   if (!left || !right) return false
-  return left === right || (left.length >= 4 && right.startsWith(left))
+  if (left === right) return true
+  if (left.length >= 4 && right.startsWith(left)) {
+    const remainder = right.slice(left.length)
+    return remainder.length <= 2
+  }
+  return false
+}
+
+/** 避免「▸ 上百」与正文拆成两行、或标题占正文过半仍硬拆 */
+function shouldSplitLabelFromBody(label: string, body: string): boolean {
+  if (!label) return false
+  if (isSameLabelAndBody(label, body)) return false
+  const normLabel = normalizeLabelBody(label)
+  const normBody = normalizeLabelBody(body)
+  if (!normLabel || !normBody) return false
+  if (normBody.startsWith(normLabel)) return false
+  if (normBody.includes(normLabel) && !normBody.startsWith(normLabel)) return false
+  if (normLabel.length / normBody.length > 0.5) return false
+  return true
 }
 
 function splitEffectSemicolonClauses(text: string): Array<{ title: string; body: string }> | null {
@@ -325,16 +365,18 @@ function splitEffectSemicolonClauses(text: string): Array<{ title: string; body:
     .filter((s) => s.length >= 4)
   if (parts.length < 2 || !parts.every((p) => p.length <= 48)) return null
 
-  return parts.map((body, index) => {
+  return parts.map((body) => {
     const need = body.match(/^需(.+)/)
-    if (need?.[1] && need[1].length <= 20) {
-      return { title: need[1].trim(), body }
+    if (need?.[1] && need[1].length <= 24) {
+      const title = need[1].trim().replace(/[。．.!！?？；;]+$/, '')
+      return { title, body: title }
     }
     const reliability = body.match(/保障([\u4e00-\u9fff]{2,8})[。．.!！?？]?$/)
     if (reliability?.[1]) {
-      return { title: reliability[1], body }
+      const title = reliability[1].trim()
+      return { title, body: title }
     }
-    return { title: String(index + 1), body }
+    return { title: '', body }
   })
 }
 
@@ -358,7 +400,7 @@ function cleanPptSectionBody(body: string): string {
 
 /** PPT 常见：1、 **业务高可靠** ：正文… */
 function splitPptNumberedBoldTitles(text: string): Array<{ title: string; body: string }> | null {
-  const pattern = /(?:^|\s)(\d+)[、.．]\s*\*\*([^*\n：:]{2,24})\*\*\s*[：:]\s*/g
+  const pattern = new RegExp(`(?:^|\\s)${NUMBERED_BOLD_TITLE.source}`, 'g')
   const markers = [...text.matchAll(pattern)]
   if (markers.length < 2) return null
 
@@ -377,8 +419,24 @@ function splitPptNumberedBoldTitles(text: string): Array<{ title: string; body: 
 function cleanListItemBody(body: string): string {
   return body
     .replace(/^[,，、\s]+/, '')
+    .replace(/^\*{0,2}([^*\n：:]{2,24})\*{0,2}\s*[：:]\s*/, '')
+    .replace(/^\d+[、.．]\s*/, '')
     .replace(/\s+\d+[、.．]\s*$/g, '')
     .trim()
+}
+
+function splitIconLabel(label: string): { icon: string; title: string } {
+  const idx = label.indexOf(' ')
+  if (idx < 0) return { icon: label.trim(), title: '' }
+  return {
+    icon: label.slice(0, idx).trim(),
+    title: cleanSectionTitle(label.slice(idx + 1)),
+  }
+}
+
+/** 仅 emoji/三角符号、无文字标题时，图标应与正文同一行 */
+function formatIconBullet(icon: string, body: string): string {
+  return `**${icon}** ${body}`
 }
 
 function formatBulletItems(
@@ -399,25 +457,45 @@ function formatBulletItems(
     let label: string
     if (/^\d+$/.test(item.title)) {
       const icon = pickIcon(body)
+      const strippedBody = cleanListItemBody(body)
       if (options?.numberedFullBody) {
-        blocks.push(`**${icon}** ${body}`)
+        const short = inferShortTitle(strippedBody)
+        if (short) {
+          const deduped = dedupeTitleFromBody(short, strippedBody)
+          blocks.push(formatIconBullet(icon, `**${short}** ${deduped}`))
+        } else {
+          blocks.push(formatIconBullet(icon, strippedBody))
+        }
         continue
       }
       const short = inferShortTitle(body)
-      label = short ? `${icon} ${short}` : `${icon} 要点 ${item.title}`
+      if (!short) {
+        blocks.push(formatIconBullet(icon, body))
+        continue
+      }
+      label = `${icon} ${short}`
     } else if (item.title) {
       label = `${pickIcon(item.title)} ${item.title}`
     } else {
       const short = inferShortTitle(body)
-      label = short ? `${pickIcon(body)} ${short}` : defaultIcon
+      const icon = pickIcon(body)
+      label = short ? `${icon} ${short}` : icon
     }
-    let plainLabel = label.includes(' ') ? label.slice(label.indexOf(' ') + 1) : label
-    plainLabel = cleanSectionTitle(plainLabel)
+    const { icon, title: plainLabel } = splitIconLabel(label)
     const deduped = dedupeTitleFromBody(plainLabel, body).replace(/^[：:\s]+/, '').trim()
+
+    if (!plainLabel) {
+      blocks.push(formatIconBullet(icon || defaultIcon, deduped))
+      continue
+    }
+    if (!shouldSplitLabelFromBody(plainLabel, body)) {
+      blocks.push(formatIconBullet(icon || defaultIcon, body.trim()))
+      continue
+    }
     if (isSameLabelAndBody(plainLabel, deduped) || isSameLabelAndBody(plainLabel, body)) {
       blocks.push(`**${label}**`)
     } else {
-      blocks.push(`**${label}**\n\n${deduped}`)
+      blocks.push(`**${label}** ${deduped}`)
     }
   }
   return blocks.join('\n\n').trim()
@@ -429,12 +507,19 @@ function formatSimpleBullets(parts: string[], icon: string): string {
       const body = stripTopologyTail(part.trim())
       if (!body) return ''
       const short = inferShortTitle(body)
-      const label = short ? `${pickIcon(body)} ${short}` : icon
+      const bulletIcon = pickIcon(body)
+      const label = short ? `${bulletIcon} ${short}` : bulletIcon
       const deduped = short ? dedupeTitleFromBody(short, body) : body
-      if (short && isSameLabelAndBody(short, deduped)) {
+      if (!short) {
+        return formatIconBullet(bulletIcon || icon, deduped)
+      }
+      if (!shouldSplitLabelFromBody(short, body)) {
+        return formatIconBullet(bulletIcon || icon, body.trim())
+      }
+      if (isSameLabelAndBody(short, deduped)) {
         return `**${label}**`
       }
-      return `**${label}**\n\n${deduped}`
+      return `**${label}** ${deduped}`
     })
     .filter(Boolean)
     .join('\n\n')
@@ -469,12 +554,14 @@ function stripTrailingFooter(text: string): string {
 
 /** 已有 **标题** 分块（如医疗 pain_points 抽取） */
 function cleanSectionTitle(title: string): string {
-  return title
+  let cleaned = title
     .replace(/^\*+|\*+$/g, '')
     .replace(/^(?:People's|Hospital|reliable)+/gi, '')
-    .replace(/\d{1,2}$/, '')
-    .replace(/^[\s:：\-]+/, '')
-    .trim()
+    .replace(/^(★\s*)+/, '')
+  if (!/全框/.test(cleaned)) {
+    cleaned = cleaned.replace(/\d{1,2}$/, '')
+  }
+  return cleaned.replace(/^[\s:：\-]+/, '').trim()
 }
 
 /** **标题** **01** 正文 **标题2** **02** 类医疗案例 */
@@ -581,8 +668,26 @@ function prepareEnrichInput(
   return stripTrailingFooter(mergeConsecutiveBoldHeaders(normalized))
 }
 
+function splitStarNumberedItems(text: string): Array<{ title: string; body: string }> | null {
+  const pattern = /(?:^|\s)\*(\d{1,2})\*\*\s*/g
+  const markers = [...text.matchAll(pattern)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const chunk = stripTopologyTail(text.slice(start, end).trim().replace(/[；;]\s*$/, ''))
+    if (chunk.length >= 8) items.push({ title: markers[i][1], body: chunk })
+  }
+  return items.length >= 2 ? items : null
+}
+
 function trySplitSolutionBody(body: string): { intro: string; items: Array<{ title: string; body: string }> } | null {
   const cleaned = stripTrailingFooter(normalizeDensePunctuation(body))
+
+  const starNumbered = splitStarNumberedItems(cleaned)
+  if (starNumbered) return { intro: '', items: starNumbered }
 
   const boldSections = splitBoldSectionItems(cleaned)
   if (boldSections) return { intro: '', items: boldSections }
@@ -686,13 +791,13 @@ function enrichRequirementsMarkdown(text: string, companyName?: string): string 
     if (numbered) return formatBulletItems(numbered)
 
     const semicolon = splitSemicolonClauses(body)
-    if (semicolon) return formatSimpleBullets(semicolon, '📋')
+    if (semicolon) return formatSimpleBullets(semicolon, BULLET_ICON)
 
     const colonLabels = splitColonLabels(body)
     if (colonLabels) return formatBulletItems(colonLabels)
 
     const sentences = splitSentences(body, 2)
-    if (sentences) return formatSimpleBullets(sentences, '📋')
+    if (sentences) return formatSimpleBullets(sentences, BULLET_ICON)
 
     return null
   }
@@ -714,6 +819,22 @@ function formatSolutionItems(
 
 function enrichSolutionMarkdown(text: string, companyName?: string): string {
   const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'solution', companyName))
+
+  const semicolonClauses = splitSemicolonClauses(normalized)
+  if (semicolonClauses && semicolonClauses.every((part) => part.length <= 56)) {
+    return formatSimpleBullets(semicolonClauses, BULLET_ICON)
+  }
+
+  const starNumbered = splitStarNumberedItems(normalized)
+  if (starNumbered) return formatSolutionItems(starNumbered)
+
+  const boldNumbered = splitBoldNumberedItems(normalized)
+  if (boldNumbered) return formatSolutionItems(boldNumbered)
+
+  if (/[★▲]/.test(normalized) || hasBoldSectionHeaders(normalized)) {
+    const boldTriangle = splitBoldSectionItems(normalized)
+    if (boldTriangle) return formatSolutionItems(boldTriangle)
+  }
 
   const colonFirst = splitColonLabels(normalized)
   if (colonFirst && colonFirst.length >= 2) {
@@ -762,13 +883,13 @@ function enrichEffectMarkdown(text: string, companyName?: string): string {
   const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'effect', companyName))
 
   const semEffect = splitEffectSemicolonClauses(normalized)
-  if (semEffect) return formatBulletItems(semEffect, '✅', '', { numberedFullBody: true })
+  if (semEffect) return formatBulletItems(semEffect, BULLET_ICON, '', { numberedFullBody: true })
 
   const effectLabels = splitEffectBoldLabels(normalized)
-  if (effectLabels) return formatBulletItems(effectLabels, '✅', '', { numberedFullBody: true })
+  if (effectLabels) return formatBulletItems(effectLabels, BULLET_ICON)
 
   const boldSections = splitBoldSections(normalized)
-  if (boldSections) return formatBulletItems(boldSections, '✅', '', { numberedFullBody: true })
+  if (boldSections) return formatBulletItems(boldSections, BULLET_ICON)
 
   const split = trySplitSolutionBody(normalized)
   if (split) {
@@ -781,14 +902,14 @@ function enrichEffectMarkdown(text: string, companyName?: string): string {
     if (items.length) {
       return formatBulletItems(
         items.map((item) => ({ ...item, title: item.title || '' })),
-        '✅',
+        BULLET_ICON,
         split.intro,
         { numberedFullBody: true },
       )
     }
   }
 
-  return normalized.replace(/\*\*([\u4e00-\u9fff]{2,8})\*\*/g, '**✅ $1**')
+  return normalized.replace(/\*\*([\u4e00-\u9fff]{2,8})\*\*/g, `**${BULLET_ICON} $1**`)
 }
 
 function stripEnrichedBodyArtifacts(text: string): string {

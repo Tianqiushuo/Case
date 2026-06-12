@@ -44,7 +44,10 @@ const showCardSummary = computed(() =>
   shouldShowCustomerIntro(props.item.projectBackground, props.item.summary),
 )
 
-const customerName = computed(() => displayCustomerName(props.item.name))
+const customerName = computed(() =>
+  displayCustomerName(props.item.name, props.item.projectBackground || props.item.summary),
+)
+
 
 const isOpenable = computed(() => props.clickable && props.item.type === 'standard')
 
