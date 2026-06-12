@@ -25,14 +25,21 @@ const emit = defineEmits<{
   share: []
 }>()
 
-const defaultRequirements =
-  '客户需要支撑多点位接入、统一策略管理和稳定运维，同时兼顾终端体验、安全准入与后续扩展。'
-
 useBodyScrollLock(toRef(props, 'open'))
 
 const drawerActions = computed(() => props.item?.type === 'standard')
 
 const companyName = computed(() => props.item?.name || '')
+
+const introContent = computed(() =>
+  cleanIntroDisplay(props.item?.projectBackground || props.item?.summary, companyName.value),
+)
+
+const requirementsContent = computed(() => {
+  const req = cleanRequirementsDisplay(props.item?.requirements, companyName.value)
+  if (req && introContent.value && isDuplicateContent(req, introContent.value)) return ''
+  return req
+})
 
 const solutionContent = computed(() =>
   cleanSolutionDisplay(props.item?.solution, companyName.value),
@@ -66,10 +73,13 @@ const showCustomerIntro = computed(() =>
         <template v-if="item.type === 'standard'">
           <div class="hero-card">
             <h3>{{ item.name }}</h3>
-            <p>{{ item.industry }} · {{ displayScale(item) }} · {{ item.product }}</p>
+            <p>
+              {{ item.industry }} · {{ displayScale(item) }}
+              <template v-if="item.product && item.product !== '未标注产品'"> · {{ item.product }}</template>
+            </p>
             <div class="detail-tags">
               <span class="detail-tag">{{ item.region || `${item.province} / ${item.city}` }}</span>
-              <span class="detail-tag">{{ item.product }}</span>
+              <span v-if="item.product && item.product !== '未标注产品'" class="detail-tag">{{ item.product }}</span>
               <span class="detail-tag">{{ displayScale(item) }}</span>
             </div>
           </div>
@@ -79,18 +89,17 @@ const showCustomerIntro = computed(() =>
               <div class="module-content">
                 <h3>客户简介</h3>
                 <DetailContent
-                  :content="cleanIntroDisplay(item.projectBackground || item.summary, item.name)"
+                  :content="introContent"
                   :company-name="item.name"
                 />
               </div>
             </section>
 
-            <section class="detail-module need">
+            <section v-if="requirementsContent" class="detail-module need">
               <div class="module-content">
                 <h3>客户需求</h3>
                 <DetailContent
-                  :content="cleanRequirementsDisplay(item.requirements, item.name)"
-                  :fallback="defaultRequirements"
+                  :content="requirementsContent"
                   :company-name="item.name"
                   enrich="requirements"
                 />
@@ -104,13 +113,12 @@ const showCustomerIntro = computed(() =>
                   <div class="solution-image has-image">
                     <img :src="item.imagePath" :alt="`${item.name}解决方案页面`" />
                   </div>
-                  <div class="solution-text">
-                <DetailContent
-                  :content="solutionContent"
-                  :fallback="`围绕${item.product}构建统一接入与集中管理方案，按院区、楼宇或病区分层部署。`"
-                  :company-name="item.name"
-                  enrich="solution"
-                />
+                  <div v-if="solutionContent" class="solution-text">
+                    <DetailContent
+                      :content="solutionContent"
+                      :company-name="item.name"
+                      enrich="solution"
+                    />
                     <p class="solution-hint">
                       方案拓扑与部署示意已随案例资料沉淀，可用于客户沟通和内部复盘。
                     </p>
@@ -119,19 +127,17 @@ const showCustomerIntro = computed(() =>
                 <DetailContent
                   v-else
                   :content="solutionContent"
-                  :fallback="`围绕${item.product}构建统一接入与集中管理方案，按院区、楼宇或病区分层部署。`"
                   :company-name="item.name"
                   enrich="solution"
                 />
               </div>
             </section>
 
-            <section class="detail-module effect">
+            <section v-if="effectContent" class="detail-module effect">
               <div class="module-content">
                 <h3>方案效果</h3>
                 <DetailContent
                   :content="effectContent"
-                  :fallback="`方案落地后，${item.product}在接入体验、运维效率与业务连续性方面得到明显提升。`"
                   :company-name="item.name"
                   enrich="effect"
                 />

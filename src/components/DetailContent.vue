@@ -13,7 +13,7 @@ const props = defineProps<{
 }>()
 
 const html = computed(() => {
-  const raw = (props.content || props.fallback || '').trim()
+  const raw = (props.content || '').trim()
   if (!raw) return ''
   if (props.enrich) {
     return renderMarkdown(enrichReadableMarkdown(raw, props.enrich, props.companyName))

@@ -8,7 +8,6 @@ import {
   cleanRequirementsDisplay,
   cleanSolutionDisplay,
   normalizeNumberedListBoundaries,
-  sanitizeDisplayText,
   stripPptPollution,
 } from './caseContent.ts'
 
@@ -50,8 +49,69 @@ function normalizeDensePunctuation(text: string): string {
     .replace(/[。．]{2,}/g, '。')
     .replace(/([。；;!！?？])\s{2,}/g, '$1 ')
     .replace(/\s+([。；;!！?？])/g, '$1')
+    .replace(/\s+([、，,；;：:])/g, '$1 ')
+    .replace(/([、，,；;：:])\s+/g, '$1 ')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+const BOLD_SECTION_HEADER =
+  /(?:\*\*(\d+)\*\*\s+|\s(\d+)\s+)?\*\*([^*\n]{2,24})\*\*\s*[：:]/g
+
+function hasBoldSectionHeaders(text: string): boolean {
+  return [...text.matchAll(BOLD_SECTION_HEADER)].length >= 2
+}
+
+/** ▲ 子要点展开为多段正文 */
+function formatTriangleSubBullets(body: string): string {
+  if (!/▲/.test(body)) return body
+  const parts = body
+    .split(/\s*▲\s*/)
+    .map((p) => cleanPptSectionBody(p))
+    .filter((p) => p.length >= 4)
+  if (parts.length < 2) {
+    return body.replace(/\s*▲\s*/g, ' ').trim()
+  }
+  return parts.join('\n\n')
+}
+
+/** **便捷上网**：… / **2** **极简运维**：… 类 PPT 加粗分节 */
+function splitBoldSectionItems(text: string): Array<{ title: string; body: string }> | null {
+  const markers = [...text.matchAll(BOLD_SECTION_HEADER)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const title = cleanSectionTitle((markers[i][3] || markers[i][1] || '').trim())
+    if (!title || title.length < 2) continue
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const body = formatTriangleSubBullets(
+      cleanPptSectionBody(stripTopologyTail(text.slice(start, end).trim())),
+    )
+    if (body.length >= 4) items.push({ title, body })
+  }
+  return items.length >= 2 ? items : null
+}
+
+/** PPT 三角符号分节：▲ 标题 ：正文 */
+function splitTriangleBulletItems(text: string): Array<{ title: string; body: string }> | null {
+  if (!/▲/.test(text) || hasBoldSectionHeaders(text)) return null
+  const parts = text
+    .split(/\s*▲\s*/)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 8)
+  if (parts.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (const part of parts) {
+    const m = part.match(/^(.{2,32}?)\s*[：:]\s*([\s\S]+)$/)
+    if (!m) continue
+    const title = cleanSectionTitle(m[1].trim())
+    const body = stripTopologyTail(cleanListItemBody(m[2].trim()))
+    if (title && body.length >= 4) items.push({ title, body })
+  }
+  return items.length >= 2 ? items : null
 }
 
 function stripTopologyTail(text: string): string {
@@ -331,8 +391,10 @@ function formatBulletItems(
   if (introBody) blocks.push(introBody)
 
   for (const item of items) {
-    const body = cleanListItemBody(stripTopologyTail(item.body.trim()))
-    if (!body || body.length < 4) continue
+    const body = formatTriangleSubBullets(
+      cleanPptSectionBody(cleanListItemBody(stripTopologyTail(item.body.trim()))),
+    )
+    if (!body || body.length < 4 || /^[▸▲\s*#:：]+$/.test(body)) continue
 
     let label: string
     if (/^\d+$/.test(item.title)) {
@@ -351,7 +413,7 @@ function formatBulletItems(
     }
     let plainLabel = label.includes(' ') ? label.slice(label.indexOf(' ') + 1) : label
     plainLabel = cleanSectionTitle(plainLabel)
-    const deduped = dedupeTitleFromBody(plainLabel, body)
+    const deduped = dedupeTitleFromBody(plainLabel, body).replace(/^[：:\s]+/, '').trim()
     if (isSameLabelAndBody(plainLabel, deduped) || isSameLabelAndBody(plainLabel, body)) {
       blocks.push(`**${label}**`)
     } else {
@@ -408,6 +470,7 @@ function stripTrailingFooter(text: string): string {
 /** 已有 **标题** 分块（如医疗 pain_points 抽取） */
 function cleanSectionTitle(title: string): string {
   return title
+    .replace(/^\*+|\*+$/g, '')
     .replace(/^(?:People's|Hospital|reliable)+/gi, '')
     .replace(/\d{1,2}$/, '')
     .replace(/^[\s:：\-]+/, '')
@@ -457,9 +520,11 @@ function splitEffectBoldLabels(text: string): Array<{ title: string; body: strin
     if (!title || title.length < 2 || /^\d+$/.test(title)) continue
     const start = (markers[i].index ?? 0) + markers[i][0].length
     const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
-    let body = stripTrailingFooter(text.slice(start, end).trim())
+    let body = formatTriangleSubBullets(
+      cleanPptSectionBody(stripTrailingFooter(text.slice(start, end).trim())),
+    )
     body = body.replace(/^\*\*[\u4e00-\u9fff]{2,8}\*\*\s*/, '').trim()
-    if (body.length >= 8) items.push({ title, body })
+    if (body.length >= 8 && !/^[▸▲\s*#:：]+$/.test(body)) items.push({ title, body })
   }
   return items.length >= 1 ? items : null
 }
@@ -513,13 +578,17 @@ function prepareEnrichInput(
   const raw = cleaned || text
   const normalized =
     kind === 'solution' ? normalizeNumberedListBoundaries(raw) : raw
-  return stripTrailingFooter(
-    sanitizeDisplayText(mergeConsecutiveBoldHeaders(normalized), companyName),
-  )
+  return stripTrailingFooter(mergeConsecutiveBoldHeaders(normalized))
 }
 
 function trySplitSolutionBody(body: string): { intro: string; items: Array<{ title: string; body: string }> } | null {
   const cleaned = stripTrailingFooter(normalizeDensePunctuation(body))
+
+  const boldSections = splitBoldSectionItems(cleaned)
+  if (boldSections) return { intro: '', items: boldSections }
+
+  const triangle = splitTriangleBulletItems(cleaned)
+  if (triangle) return { intro: '', items: triangle }
 
   const pptBoldTitles = splitPptNumberedBoldTitles(cleaned)
   if (pptBoldTitles) return { intro: '', items: pptBoldTitles }
@@ -646,6 +715,14 @@ function formatSolutionItems(
 function enrichSolutionMarkdown(text: string, companyName?: string): string {
   const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'solution', companyName))
 
+  const colonFirst = splitColonLabels(normalized)
+  if (colonFirst && colonFirst.length >= 2) {
+    return formatSolutionItems(colonFirst)
+  }
+
+  const boldTriangle = splitBoldSectionItems(normalized)
+  if (boldTriangle) return formatSolutionItems(boldTriangle)
+
   const { intro, body } = extractLeadingIntro(normalized)
   const numberedFirst = trySplitSolutionBody(body || normalized)
   if (numberedFirst && numberedFirst.items.length >= 2) {
@@ -714,6 +791,24 @@ function enrichEffectMarkdown(text: string, companyName?: string): string {
   return normalized.replace(/\*\*([\u4e00-\u9fff]{2,8})\*\*/g, '**✅ $1**')
 }
 
+function stripEnrichedBodyArtifacts(text: string): string {
+  return text
+    .split('\n\n')
+    .map((block) => {
+      const trimmed = block.trim()
+      if (!trimmed) return ''
+      if (/^\*\*[^\n*]+\*\*$/.test(trimmed)) return trimmed
+      return trimmed
+        .replace(/([。．！？!?；;])\s*#{1,6}\s*/g, '$1 ')
+        .replace(/\s+#{1,6}\s*$/g, '')
+        .replace(/^(?![*\s])([^\n*]{2,120})\*\*\s*$/gm, '$1')
+        .replace(/([^\n*]{2,120})\*\*\s*(?=[。．！？!?；;])/g, '$1')
+    })
+    .filter(Boolean)
+    .join('\n\n')
+    .trim()
+}
+
 /** 将客户需求 / 方案介绍 / 方案效果转为带图标分点的可读 Markdown */
 export function enrichReadableMarkdown(
   content: string | null | undefined,
@@ -723,14 +818,19 @@ export function enrichReadableMarkdown(
   const text = (content || '').trim()
   if (!text) return ''
 
+  let enriched: string
   switch (kind) {
     case 'requirements':
-      return enrichRequirementsMarkdown(text, companyName)
+      enriched = enrichRequirementsMarkdown(text, companyName)
+      break
     case 'solution':
-      return enrichSolutionMarkdown(text, companyName)
+      enriched = enrichSolutionMarkdown(text, companyName)
+      break
     case 'effect':
-      return enrichEffectMarkdown(text, companyName)
+      enriched = enrichEffectMarkdown(text, companyName)
+      break
     default:
-      return text
+      enriched = text
   }
+  return stripEnrichedBodyArtifacts(enriched)
 }

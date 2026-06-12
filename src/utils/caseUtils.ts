@@ -77,6 +77,7 @@ export function displayScale(item: Pick<CaseItem, 'scaleDisplay' | 'scaleNumber'
   const raw = item.scaleDisplay || approximateScale(item.scaleNumber, item.scale)
   if (!raw) return ''
   if (raw.startsWith('【销量：')) return raw
+  if (raw === '未标注') return '【销量：未标注】'
   return `【销量：${raw}】`
 }
 

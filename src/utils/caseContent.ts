@@ -23,6 +23,14 @@ export function isDuplicateContent(left: string, right: string): boolean {
   return shorter.length >= 40 && longer.includes(shorter)
 }
 
+/** 去掉正文开头连续重复的机构名（PPT 抽取双粘） */
+function dedupeAdjacentOrgName(text: string): string {
+  return text.replace(
+    /^([\u4e00-\u9fff（）()·A-Za-z0-9]{6,56}(?:有限责任公司|股份有限公司|有限公司|卷烟厂|医院|中心|局|馆)?)\s+\1\s*/,
+    '$1 ',
+  )
+}
+
 export function dedupeRepeatedBlock(content: string): string {
   const text = content.trim()
   if (text.length < 60) return text
@@ -57,12 +65,59 @@ export function normalizeBulletChars(text: string): string {
     .trim()
 }
 
+const TOPOLOGY_DIAGRAM_LABELS = [
+  '核心交换机',
+  '汇聚交换机',
+  '接入交换机',
+  '吸顶AP',
+  '室外AP',
+  '高密AP',
+  'POE交换机',
+  '出口路由',
+  '防火墙',
+  '网络控制器',
+]
+
+function stripHtmlTopologyPlaceholders(text: string): string {
+  return text
+    .replace(/<s>[^<]*<\/s>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/_{3,}/g, '')
+    .replace(/\s*--\s*/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+function topologyLabelHits(text: string): number {
+  return TOPOLOGY_DIAGRAM_LABELS.filter((lbl) => text.includes(lbl)).length
+}
+
+export function stripTopologyDiagramText(content: string): string {
+  let body = stripHtmlTopologyPlaceholders(content.trim())
+  if (!body) return ''
+  const hits = topologyLabelHits(body.slice(0, 220))
+  const bold = body.match(/\*\*[^*]{2,24}\*\*\s*[\u4e00-\u9fff]/)
+  if (bold && bold.index != null && bold.index > 0) {
+    const prefix = body.slice(0, bold.index)
+    if (
+      topologyLabelHits(prefix) >= 2 ||
+      (hits >= 3 && !/[。；;!?！？]/.test(prefix.slice(0, 120)))
+    ) {
+      body = body.slice(bold.index).trim()
+    }
+  } else if (hits >= 4 && !/[。；;!?！？]/.test(body.slice(0, 160))) {
+    return ''
+  }
+  return body
+}
+
 export function isInvalidSolutionContent(content: string): boolean {
-  const text = content.trim()
+  const text = stripTopologyDiagramText(content)
   if (!text || text.length < 20) return true
   if (/^[\d\s.．,，;；]+$/.test(text)) return true
   if (/^\d+\s+\d+$/.test(text)) return true
   if (text.startsWith('见原文') || text === '建设背景' || text === '**') return true
+  if (topologyLabelHits(text) >= 4 && !/[\u4e00-\u9fff]{8,}[。；;]/.test(text)) return true
   return false
 }
 
@@ -97,7 +152,10 @@ function buildTailPatterns(companyName?: string, endOnly = true): RegExp[] {
   const end = endOnly ? '$' : ''
   const flags = endOnly ? '' : 'g'
   const patterns: RegExp[] = [
-    new RegExp(`\\s+\\d{1,2}\\s+\\*\\*[^*]+\\*\\*(?:\\s+\\*\\*[^*]+\\*\\*)?\\s*${end}`, flags || 's'),
+    new RegExp(
+      `\\s+\\d{1,2}\\s+\\*\\*[^*]+\\*\\*(?:\\s+\\*\\*[^*]+\\*\\*)?(?!\\s*[：:])\\s*${end}`,
+      flags || 's',
+    ),
     new RegExp(`\\s*\\*\\*${PAGE_NUM}\\s*[^*]{2,40}\\*\\*(?:\\s+\\*\\*[^*]+\\*\\*)?\\s*${end}`, flags || 's'),
     new RegExp(`(?<=${PUNCT_BEFORE_FOOTER})\\s*\\*\\*${PAGE_NUM}\\s*[^*]{2,40}\\*\\*\\s*${end}`, flags),
     new RegExp(
@@ -194,12 +252,14 @@ export function stripMarkdownForPlainText(text: string): string {
 }
 
 export function sanitizeCustomerDisplayName(name: string | null | undefined): string {
-  const n = (name || '').trim().replace(/^\*+|\*+$/g, '')
+  let n = (name || '').trim().replace(/^\*+|\*+$/g, '')
   if (!n) return ''
-  return n
+  n = n
+    .replace(/^(?:官僚资\s*本经营的|官僚资本经营的|资本经营的|本经营的)/, '')
     .replace(/^\*\*案例介绍\*\*/, '')
     .replace(/^案例介绍[|｜\s]+/, '')
-    .trim() || n
+    .trim()
+  return n || (name || '').trim()
 }
 
 const CASE_INTRO_MARKER =
@@ -292,11 +352,49 @@ function extractProjectRequirements(text: string, companyName?: string): string 
   return body
 }
 
+/** 去掉句末/段末孤立的 ###、** 等 Markdown 残符 */
+function stripOrphanMarkdownSymbols(text: string): string {
+  return text
+    .replace(/([。．！？!?；;])\s*#{1,6}\s*/g, '$1 ')
+    .replace(/\s+#{1,6}\s+/g, ' ')
+    .replace(/\s*#{1,6}\s*$/g, '')
+    .replace(/^(?![*\s])([^\n*]{2,80})\*\*\s*$/gm, '$1')
+    .replace(/([^\n*]{2,80})\*\*\s*(?=[。．！？!?；;])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+/** 截断混入的解决方案段、页眉级 ### 与 HTML 残留 */
+function stripPptMarkdownDebris(text: string): string {
+  let body = text
+    .replace(/<s>[^<]*<\/s>/gi, '')
+    .replace(/<\/?(?:strong|em|b|i|u)[^>]*>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s*#{1,6}\s*(?=\*\*|\s*$)/g, ' ')
+    .replace(/\s*#{1,6}\s*$/g, '')
+    .trim()
+  const solutionCut = body.search(/\s*#{1,6}\s*\*\*解决方案\*\*|\s+\*\*解决方案\*\*/)
+  if (solutionCut > 40) body = body.slice(0, solutionCut).trim()
+  return stripOrphanMarkdownSymbols(body)
+}
+
+function stripTrailingTopologyLabelRun(text: string): string {
+  const match = text.match(
+    /([。．])\s*((?:核心交换机|网络控制器|汇聚交换机|吸顶AP|室外AP|高密AP|POE交换机|无线AP)\s*)+.*$/s,
+  )
+  if (!match || (match.index ?? 0) < 40) return text
+  const tail = match[0].slice(1)
+  if (topologyLabelHits(tail) >= 2) {
+    return text.slice(0, (match.index ?? 0) + 1).trim()
+  }
+  return text
+}
+
 export function cleanEffectDisplay(
   content: string | null | undefined,
   companyName?: string,
 ): string {
-  let text = sanitizeDisplayText(content, companyName)
+  let text = stripPptMarkdownDebris(sanitizeDisplayText(content, companyName))
   if (!text) return ''
   if (isIpsipFooterEffect(text)) return ''
   text = text.replace(IPSIP_EFFECT_FOOTER_RE, '').trim()
@@ -305,7 +403,29 @@ export function cleanEffectDisplay(
   text = text.replace(/装\s*备\s*制\s*造/g, '').trim()
   text = stripInlinePptFooters(text, companyName)
   text = stripPptTailArtifacts(text, companyName)
-  return stripPptPollution(text, companyName)
+  text = stripOrphanMarkdownSymbols(text)
+  return stripSecretProductContent(stripPptPollution(text, companyName))
+}
+
+/** 去除正文中的产品清单、设备型号（商业秘密，禁止展示） */
+const PRODUCT_SECTION_HEADER_RE =
+  /(?:#{1,4}\s*)?\*{0,2}(?:涉及产品|主要产品|产品清单|设备选型|产品配置|部署设备|核心设备|选用设备|产品型号|设备清单|建设清单)\*{0,2}[：:\s【\[<][\s\S]*$/i
+
+const PRODUCT_MODEL_TOKEN_RE =
+  /(?:NAP-\d[\w\-()（）海外]*|NAC-\d+[\w\-]*|RS\d{3,4}[\w\-()（）]*|XS\d{4}[\w\-]*|SIC-[\w\-]+|SI-DAS-[\w\-]+|S\d{3,4}X?\([^)]+\)|CAP-\d+|EAP-\d+|RRU-\d+|SW\d{4}|S7\d{3}[\w\-]*)/gi
+
+const PRODUCT_LIST_TAIL_RE =
+  /(?:\*\*)?产品清单(?:\*\*)?[：:\s【\[][\s\S]*$|\s*【管理平台】[\s\S]*$/i
+
+export function stripSecretProductContent(content: string | null | undefined): string {
+  let text = (content || '').trim()
+  if (!text) return ''
+  text = text.replace(PRODUCT_SECTION_HEADER_RE, '').trim()
+  text = text.replace(/<table>[\s\S]*?<\/table>/gi, '').trim()
+  text = text.replace(PRODUCT_LIST_TAIL_RE, '').trim()
+  text = text.replace(PRODUCT_MODEL_TOKEN_RE, '')
+  text = text.replace(/(?:[，,；;]\s*){2,}/g, '，').replace(/\s{2,}/g, ' ')
+  return text.trim()
 }
 
 function splitRequirementsBackground(text: string): { intro: string; needs: string } {
@@ -340,11 +460,20 @@ export function cleanRequirementsDisplay(
   if (needs && needs.length >= 12) text = needs
 
   text = cutAtPollutionBoundary(text)
+  text = stripPptCaseListFooter(text)
   text = stripPptPollution(text, companyName)
   text = text.replace(/\s*信锐解决方案\s*$/g, '').trim()
   text = text.replace(/^[（(]\d+[)）][^\n]{0,40}\n(?=[（(]\d+[)）])/gm, '').trim()
 
-  return text.trim()
+  return stripSecretProductContent(text)
+}
+
+/** 收紧加粗标记旁空格，但保留 **2** **标题** 类分节 */
+export function normalizeBoldSpacing(text: string): string {
+  return text
+    .replace(/\*\*(\d{1,2})\*\*\s+\*\*/g, '**$1** **')
+    .replace(/\*\*\s+(?!\*\*)/g, '**')
+    .replace(/(?<!\*\*)\s+\*\*/g, '**')
 }
 
 /** 修复 PPT 列表粘连：「；**3、**」→「； 3、**」等 */
@@ -361,7 +490,10 @@ export function cleanSolutionDisplay(
   content: string | null | undefined,
   companyName?: string,
 ): string {
-  let text = sanitizeDisplayText(content, companyName)
+  let text = stripTopologyDiagramText(sanitizeDisplayText(content, companyName))
+  if (!text) return ''
+  if (looksLikeRequirementsNotSolution(text)) return ''
+  text = stripPptCaseListFooter(text)
   if (!text) return ''
   if (isForeignCustomerContent(text, companyName)) return ''
 
@@ -375,7 +507,7 @@ export function cleanSolutionDisplay(
 
   text = stripNextCaseBlock(text, companyName)
   text = stripPptTailArtifacts(text, companyName)
-  text = text.replace(/\*\*\s+/g, '**').replace(/\s+\*\*/g, '**')
+  text = normalizeBoldSpacing(text)
   text = normalizeNumberedListBoundaries(text)
 
   const embeddedNeeds = text.search(/\s\*\*\d+、(?:用户|客户)/)
@@ -388,7 +520,7 @@ export function cleanSolutionDisplay(
   if (plainNeeds > 80) text = text.slice(0, plainNeeds).trim()
 
   const companyBlock = text.search(
-    /\*\*[\u4e00-\u9fff]{4,40}(?:股份有限公司|有限公司|有限责任公司|医院)\*\*/,
+    /\*\*[\u4e00-\u9fff]{4,40}(?:股份有限公司|有限公司|有限责任公司|医院|中心|局|馆)\*\*/,
   )
   if (companyBlock > 100) {
     const blockName = text.slice(companyBlock).match(/\*\*([^*]+)\*\*/)?.[1] || ''
@@ -396,6 +528,10 @@ export function cleanSolutionDisplay(
     if (name && blockName && !name.includes(blockName) && !blockName.includes(name)) {
       text = text.slice(0, companyBlock).trim()
     }
+  }
+  if (companyName) {
+    const esc = companyName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    text = text.replace(new RegExp(`\\s*\\*\\*${esc}\\*\\*[\\s\\S]*$`), '').trim()
   }
 
   const diagram = text.search(
@@ -416,6 +552,10 @@ export function cleanSolutionDisplay(
     .replace(/[;；]\s*\d{1,2}(?:\s+\*\*[^*]{2,40}\*\*)?\s*$/g, '')
     .replace(/\s+\d{1,2}\s+\*\*[^*]{2,40}\*\*\s*$/g, '')
     .replace(/\*\*0?\d{1,2}\*\*\s*$/g, '')
+    .replace(
+      /(?:\s*###\s*)?\*\*[2-9]\d*\*\*(?:\s*###\s*\*\*[2-9]\d*\*\*)+\s*$|\s*###\s*\*\*[2-9]\d*\*\*\s*$/g,
+      '',
+    )
     .trim()
 
   text = stripPptTailArtifacts(text, companyName)
@@ -429,17 +569,73 @@ export function cleanSolutionDisplay(
     const tail = text.slice(adv + '**信锐方案优势**'.length).trim()
     text = tail.length > 24 ? tail : ''
   }
-  return text
+  text = stripTrailingTopologyLabelRun(stripOrphanMarkdownSymbols(text))
+  return stripSecretProductContent(text)
 }
 
 const PPT_PROTECTED_PHRASES = ['客户需求', '用户需求', '方案设计', '方案效果', '客户简介']
 
 const PLACEHOLDER_REQUIREMENTS = /^(?:见正文|见原文|见需求|见方案|暂无需求|暂无|无|项目需求|方案价值|项目背景|信锐解决方案)$/
 
+const PPT_CASE_LIST_FOOTER =
+  /(?:部分产品|部分落地案例|更多落地案例|区域部分落地案例|行业部分落地案例|排名不分先后|扫描关注\s*信锐技术(?:公众号|微信视频号))/i
+
+const REQUIREMENTS_ONLY_HINTS =
+  /需要有保障|要求[\u4e00-\u9fa5，,、\s]{0,24}(?:统\s*一|统一|能|支持|实现)|减轻[\u4e00-\u9fa5，,、\s]{0,24}(?:压力|负担)/
+
+const BID_SPEC_SOLUTION =
+  /通过无线平台与能够有效的掌握|要求无线网络(?:能|需在|应在|支持|在)|通过(?:游客|学生).*?(?:实名认证|认证).*?要求无线网络/
+
+const REAL_SOLUTION_HINTS =
+  /采用|部署|建设|实现|组网|方案设计|全光(?:网|方案)?|Wi-?Fi|交换机|控制器|网关|NAP-|NAC-|信锐(?:提供|助力|方案)/i
+
+function stripPptCaseListFooter(text: string): string {
+  let body = text.trim()
+  if (!body) return ''
+  const patterns = [
+    /\s部分产品\s*/,
+    /部分落地案例/,
+    /更多落地案例/,
+    /扫描关注\s*信锐/,
+    /\*\*信锐服务/,
+  ]
+  let cutAt = body.length
+  for (const pattern of patterns) {
+    const match = body.match(pattern)
+    if (match && match.index !== undefined && match.index > 20 && match.index < cutAt) {
+      cutAt = match.index
+    }
+  }
+  body = body.slice(0, cutAt).trim().replace(/[。，,；;]+$/g, '')
+  body = body
+    .replace(
+      /\*\*信锐(?:贵州办)?[^*]*(?:落地案例|普教客户|职教客户|高\/职教客户)[^*]*\*\*/g,
+      '',
+    )
+    .trim()
+  return body.replace(PPT_CASE_LIST_FOOTER, '').trim()
+}
+
+function looksLikeRequirementsNotSolution(text: string): boolean {
+  const body = stripPptCaseListFooter(text)
+  if (!body || body.length < 12) return false
+  if (BID_SPEC_SOLUTION.test(body)) return true
+  if (REAL_SOLUTION_HINTS.test(body)) return false
+  const needHits =
+    (body.match(new RegExp(REQUIREMENTS_ONLY_HINTS.source, 'g')) || []).length +
+    (body.match(/要求/g) || []).length
+  if (needHits >= 1) return true
+  if (PPT_CASE_LIST_FOOTER.test(text)) return true
+  return false
+}
+
 /** 修复 PPT 抽取残缺加粗（仅补单侧 **，不改动已成对的 **标题**） */
 export function fixMalformedBold(text: string): string {
   return text
-    .replace(/\*\*([1-9])\*\*/g, '$1')
+    .replace(/\*\*([1-9])\*\*/g, (match, _digit, offset, str) => {
+      if (/^\s*\*\*[^*\d]/.test(str.slice(offset + match.length))) return match
+      return _digit
+    })
     .replace(
       /([\u4e00-\u9fffA-Za-z0-9·（）()（）\d]{2,24})\*\*(?!\*)/g,
       (match, word: string, offset: number, str: string) => {
@@ -455,7 +651,7 @@ export function fixMalformedBold(text: string): string {
 function cutAtPollutionBoundary(text: string): string {
   const patterns = [
     /\d{1,2}\s+[\u4e00-\u9fa5\s]{2,24}行业(?:精选)?案例集/,
-    /\*\*\d{1,2}\*\*/,
+    /\*\*\d{1,2}\*\*(?!\s*\*\*[^*]{2,})/,
     /\d+\.\d+\s+[\u4e00-\u9fa5]{2,16}(?:精选)?案例/,
     /(?:—N—|―{2,})\s*\*\*/,
     /\*\*(?:ABOUT|医院简介|精选案例)\*\*/i,
@@ -516,9 +712,10 @@ export function sanitizeDisplayText(
   content: string | null | undefined,
   companyName?: string,
 ): string {
-  let text = dedupeRepeatedBlock((content || '').trim())
+  let text = dedupeAdjacentOrgName(dedupeRepeatedBlock((content || '').trim()))
   if (!text) return ''
 
+  text = stripPptMarkdownDebris(text)
   text = collapsePptCharSpacing(stripPageCitations(fixMalformedBold(text)))
   text = stripPptPollution(text, companyName)
   text = stripMarkdownListMarkers(
