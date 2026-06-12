@@ -19,7 +19,13 @@ from app.services.case_mapper import (
 from app.services.case_content import _CATALOG_SEGMENT_NAMES, is_phantom_catalog_case
 from app.services.prefecture_cities import canonical_city_display
 from app.services.product_mapping_loader import load_product_tree_from_mapping
-from app.services.region_resolver import resolve_display_region, strip_admin_suffix
+from app.services.region_resolver import (
+    MUNICIPALITIES,
+    PROVINCE_CAPITALS,
+    _normalize_province_name,
+    resolve_display_region,
+    strip_admin_suffix,
+)
 
 SCALE_OPTIONS = ["100个以下", "100-500个", "500-1000个", "1000个以上"]
 
@@ -53,18 +59,52 @@ def _like(col, token: str):
 
 
 def _province_filter(col, token: str):
-    """按客户所在省筛选；不匹配 region（上报办事处，如「河南区」）。"""
-    core = strip_admin_suffix(token) or token
-    if not core:
+    """按客户所在省精确筛选；不匹配 region（上报办事处）。"""
+    raw = (token or "").strip()
+    if not raw:
         return col.is_(None)
-    return or_(
-        col == core,
-        col == f"{core}省",
-        col == f"{core}自治区",
-        col == f"{core}市",
-        col.ilike(f"{core}省%"),
-        col.ilike(f"{core}自治区%"),
-    )
+    short = strip_admin_suffix(raw) or raw
+    full = _normalize_province_name(raw) or _normalize_province_name(short)
+    variants: set[str] = set()
+    for value in (raw, short, full):
+        if not value:
+            continue
+        variants.add(value)
+        stripped = strip_admin_suffix(value)
+        if stripped:
+            variants.add(stripped)
+    for full_name in PROVINCE_CAPITALS:
+        if strip_admin_suffix(full_name) == short:
+            variants.add(full_name)
+    clauses = [col == value for value in variants]
+    suffix_targets = [name for name in variants if name in MUNICIPALITIES or name.endswith(("省", "自治区"))]
+    if short in ("北京", "上海", "天津", "重庆"):
+        suffix_targets.append(f"{short}市")
+    for target in suffix_targets:
+        clauses.append(col.like(f"%{target}"))
+    return or_(*clauses) if clauses else col.is_(None)
+
+
+def _city_filter(col, token: str):
+    """按客户所在市精确筛选，禁止子串模糊匹配。"""
+    raw = (token or "").strip()
+    if not raw:
+        return col.is_(None)
+    display = canonical_city_display(raw) or raw
+    short = strip_admin_suffix(display) or strip_admin_suffix(raw) or raw
+    variants = {raw, display, short, f"{short}市"}
+    variants = {value for value in variants if value}
+    return or_(*(col == value for value in variants))
+
+
+def _apply_area_filters(clauses: list, province_col, city_col, filters) -> None:
+    """已选省时只按省筛；仅勾选部分市时按市筛。避免省+市 AND 与 ILIKE 误匹配。"""
+    provinces = [p.strip() for p in (filters.provinces or []) if p and p.strip()]
+    cities = [c.strip() for c in (filters.cities or []) if c and c.strip()]
+    if provinces:
+        clauses.append(or_(*[_province_filter(province_col, p) for p in provinces]))
+    elif cities:
+        clauses.append(or_(*[_city_filter(city_col, c) for c in cities]))
 
 
 def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
@@ -75,19 +115,7 @@ def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
             ~SalesCase.requirements.ilike("%WLAN市场典型案例%"),
         ),
     ]
-    if filters.provinces:
-        prov_clauses = [_province_filter(SalesCase.province, p) for p in filters.provinces if p]
-        if prov_clauses:
-            clauses.append(or_(*prov_clauses))
-    if filters.cities:
-        city_clauses = []
-        for c in filters.cities:
-            if not c:
-                continue
-            core = canonical_city_display(c) or c
-            city_clauses.append(or_(_like(SalesCase.city, core), _like(SalesCase.city, c)))
-        if city_clauses:
-            clauses.append(or_(*city_clauses))
+    _apply_area_filters(clauses, SalesCase.province, SalesCase.city, filters)
     if filters.industry:
         ind_clauses = []
         for token in filters.industry:
@@ -110,6 +138,8 @@ def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
         clauses.append(func.coalesce(SalesCase.device_count, 0) >= filters.scale_min)
     if filters.scale_max is not None:
         clauses.append(func.coalesce(SalesCase.device_count, 0) <= filters.scale_max)
+    if filters.customer_name:
+        clauses.append(_like(SalesCase.customer_name, filters.customer_name.strip()))
     if filters.scale and filters.scale_min is None and filters.scale_max is None:
         scale_clauses = []
         for item in filters.scale:
@@ -142,19 +172,7 @@ def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
 
 def _apply_nonstandard_sql_filters(stmt, filters, normalized_query: str):
     clauses = [NonStandardSalesCase.status == "active"]
-    if filters.provinces:
-        prov_clauses = [_province_filter(NonStandardSalesCase.province, p) for p in filters.provinces if p]
-        if prov_clauses:
-            clauses.append(or_(*prov_clauses))
-    if filters.cities:
-        city_clauses = []
-        for c in filters.cities:
-            if not c:
-                continue
-            core = canonical_city_display(c) or c
-            city_clauses.append(or_(_like(NonStandardSalesCase.city, core), _like(NonStandardSalesCase.city, c)))
-        if city_clauses:
-            clauses.append(or_(*city_clauses))
+    _apply_area_filters(clauses, NonStandardSalesCase.province, NonStandardSalesCase.city, filters)
     if filters.industry:
         ind_clauses = []
         for token in filters.industry:
@@ -179,6 +197,8 @@ def _apply_nonstandard_sql_filters(stmt, filters, normalized_query: str):
         clauses.append(func.coalesce(NonStandardSalesCase.device_count, 0) >= filters.scale_min)
     if filters.scale_max is not None:
         clauses.append(func.coalesce(NonStandardSalesCase.device_count, 0) <= filters.scale_max)
+    if filters.customer_name:
+        clauses.append(_like(NonStandardSalesCase.customer_name, filters.customer_name.strip()))
     if filters.scale and filters.scale_min is None and filters.scale_max is None:
         scale_clauses = []
         for item in filters.scale:

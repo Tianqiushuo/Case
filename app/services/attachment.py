@@ -26,29 +26,25 @@ def get_standard_case_attachment(db: Session, case_id: int) -> tuple[bytes, str,
     att_key = _resolve_attachment_key(row) if row else None
     if not row or not att_key:
         raise AttachmentNotFoundError("该案例暂无配套 PDF")
-    # 仅查 file_data/mime_type，兼容尚未执行 oss_path 迁移的库表
     attachment = db.execute(
         text(
-            "SELECT file_data, mime_type FROM case_attachments WHERE attachment_key = :key LIMIT 1"
+            "SELECT oss_path, file_data, mime_type FROM case_attachments "
+            "WHERE attachment_key = :key LIMIT 1"
         ),
         {"key": att_key},
     ).first()
     if not attachment:
         raise AttachmentNotFoundError("配套 PDF 不存在")
 
-    file_data = attachment.file_data
     mime = attachment.mime_type or "application/pdf"
-    if not file_data:
-        # oss_path 列存在时再走 OSS（迁移后）
+    file_data: bytes | None = None
+    if attachment.oss_path:
         try:
-            oss_row = db.execute(
-                text("SELECT oss_path FROM case_attachments WHERE attachment_key = :key LIMIT 1"),
-                {"key": att_key},
-            ).first()
-            if oss_row and oss_row.oss_path:
-                file_data = fetch_oss_bytes(oss_row.oss_path)
+            file_data = fetch_oss_bytes(attachment.oss_path)
         except Exception:
-            pass
+            file_data = None
+    if not file_data and attachment.file_data:
+        file_data = bytes(attachment.file_data)
     if not file_data:
         raise AttachmentNotFoundError("配套 PDF 不存在")
     filename = f"{row.customer_name}.pdf"

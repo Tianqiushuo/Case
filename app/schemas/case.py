@@ -22,6 +22,7 @@ class SearchFilters(BaseModel):
     scale: list[str] = Field(default_factory=list)
     scale_min: int | None = None
     scale_max: int | None = None
+    customer_name: str = ""
 
 
 class CaseSearchRequest(BaseModel):

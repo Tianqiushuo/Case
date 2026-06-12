@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from app.config import settings
 from app.db.models import NonStandardSalesCase, SalesCase
 from app.db.session import SessionLocal
-from app.routers import cases, taxonomy
+from app.routers import cases, sync, taxonomy
 from app.schemas.case import HealthResponse
 
 app = FastAPI(title="DW Case Search API", version="0.1.0")
@@ -23,6 +23,7 @@ app.add_middleware(
 
 app.include_router(cases.router, prefix="/api")
 app.include_router(taxonomy.router, prefix="/api")
+app.include_router(sync.router, prefix="/api")
 
 
 @app.get("/api/health")

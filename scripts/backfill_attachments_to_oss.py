@@ -54,6 +54,7 @@ def main() -> None:
                 oss_path, storage_path = upload_pdf_bytes(bytes(row.file_data), filename)
                 row.oss_path = oss_path
                 row.storage_path = storage_path
+                row.file_data = None
                 total_ok += 1
                 print(f"OK {row.attachment_key} -> {oss_path}")
             except Exception as exc:

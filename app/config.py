@@ -10,6 +10,19 @@ class Settings(BaseSettings):
     mysql_password: str = ""
     mysql_database: str = "case_archiving"
 
+    remote_mysql_host: str = ""
+    remote_mysql_port: int = 3306
+    remote_mysql_user: str = ""
+    remote_mysql_password: str = ""
+    remote_mysql_database: str = "case_archiving"
+
+    ssh_jump_host: str = ""
+    ssh_jump_user: str = ""
+    ssh_jump_port: int = 22
+    ssh_jump_key_path: str = ""
+
+    sync_api_token: str = ""
+
     api_host: str = "0.0.0.0"
     api_port: int = 8000
     cors_origins: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"

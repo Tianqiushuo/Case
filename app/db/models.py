@@ -52,6 +52,7 @@ class SalesCase(Base):
     industry_prestige: Mapped[str | None] = mapped_column(String(512))
     product_affiliation: Mapped[list | None] = mapped_column(JSON)
     attachment_key: Mapped[str | None] = mapped_column(String(128))
+    case_key: Mapped[str | None] = mapped_column(String(64))
     raw_json: Mapped[dict | str] = mapped_column(JSON, nullable=False)
     review_flag: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
