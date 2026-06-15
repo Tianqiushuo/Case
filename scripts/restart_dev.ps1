@@ -36,7 +36,7 @@ function Test-PortListening([int]$Port) {
 
 function Test-PortHealthy([int]$Port) {
     try {
-        $resp = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/api/health" -UseBasicParsing -TimeoutSec 2
+        $resp = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/sf/api/health" -UseBasicParsing -TimeoutSec 2
         return $resp.StatusCode -eq 200
     } catch { return $false }
 }
@@ -103,7 +103,7 @@ function Set-ViteProxyPort([int]$Port) {
 }
 
 function Wait-ApiDbHealthy([int]$Port, [int]$TimeoutSec = 30) {
-    $url = "http://127.0.0.1:$Port/api/health/db"
+    $url = "http://127.0.0.1:$Port/sf/api/health/db"
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     while ((Get-Date) -lt $deadline) {
         try {
@@ -170,7 +170,7 @@ if (-not (Test-PortListening -Port $ApiPort)) {
 
 Write-Step "Wait API + DB..."
 if (Wait-ApiDbHealthy -Port $ApiPort) {
-    Write-Host "API+DB ready: http://127.0.0.1:$ApiPort/api/health/db" -ForegroundColor Green
+    Write-Host "API+DB ready: http://127.0.0.1:$ApiPort/sf/api/health/db" -ForegroundColor Green
 } else {
     Write-Host "ERROR: API or DB not ready. Check MySQL and API window." -ForegroundColor Red
     exit 1

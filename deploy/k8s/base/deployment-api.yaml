@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dw-case-api
+  labels:
+    app: dw-case-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: dw-case-api
+  template:
+    metadata:
+      labels:
+        app: dw-case-api
+    spec:
+      containers:
+        - name: api
+          # 构建后推送到内网镜像仓库，替换为实际 tag
+          image: itharbor.sangfor.com/sundray/dw-case-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: dw-case-api-config
+            - secretRef:
+                name: dw-case-api-secret
+          readinessProbe:
+            httpGet:
+              path: /sf/api/health/db
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /sf/api/health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi

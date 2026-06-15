@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     api_host: str = "0.0.0.0"
     api_port: int = 8000
+    """对外路由前缀，与项目基座 filebase 一致（如 /sf/api/cases/search）。"""
+    api_route_prefix: str = "/sf/api"
     cors_origins: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
 
     non_standard_id_offset: int = 1_000_000

@@ -21,17 +21,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(cases.router, prefix="/api")
-app.include_router(taxonomy.router, prefix="/api")
-app.include_router(sync.router, prefix="/api")
+API_PREFIX = settings.api_route_prefix.rstrip("/")
+
+app.include_router(cases.router, prefix=API_PREFIX)
+app.include_router(taxonomy.router, prefix=API_PREFIX)
+app.include_router(sync.router, prefix=API_PREFIX)
 
 
-@app.get("/api/health")
+@app.get(f"{API_PREFIX}/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/health/db", response_model=HealthResponse)
+@app.get(f"{API_PREFIX}/health/db", response_model=HealthResponse)
 def health_db() -> HealthResponse:
     db = SessionLocal()
     try:

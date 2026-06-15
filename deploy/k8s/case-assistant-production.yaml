@@ -1,0 +1,177 @@
+# 客户案例助手 — K8s 生产环境一键清单（服务器库 10.6.100.31）
+# 部署：kubectl apply -f deploy/k8s/case-assistant-production.yaml
+# 说明：密码在 Secret 中，生产环境建议改用 CI / SealedSecret 注入，勿提交到公开仓库
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: case-assistant
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dw-case-api-config
+  namespace: case-assistant
+data:
+  API_HOST: "0.0.0.0"
+  API_PORT: "8000"
+  MYSQL_HOST: "10.6.100.31"
+  MYSQL_PORT: "3306"
+  MYSQL_USER: "sdkb"
+  MYSQL_DATABASE: case_archiving
+  CORS_ORIGINS: "https://case-assistant.example.com"
+  NON_STANDARD_ID_OFFSET: "1000000"
+  OSS_UPLOAD_URL: "http://itgw.sangfor.com/platform/minio/oss/upload"
+  OSS_BUCKET_NAME: sundray-portal
+  OSS_FOLDER_PREFIX: agent/case_pdf
+  OSS_INTERNAL_HOST: itminio.sangfor.com
+  OSS_PUBLIC_BASE: "https://itminio.atrust.sangfor.com"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dw-case-api-secret
+  namespace: case-assistant
+type: Opaque
+stringData:
+  MYSQL_PASSWORD: "xID1189eiCwrwV"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dw-case-api
+  namespace: case-assistant
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: dw-case-api
+  template:
+    metadata:
+      labels:
+        app: dw-case-api
+    spec:
+      containers:
+        - name: api
+          image: itharbor.sangfor.com/sundray/dw-case-api:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: dw-case-api-config
+            - secretRef:
+                name: dw-case-api-secret
+          readinessProbe:
+            httpGet:
+              path: /sf/api/health/db
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /sf/api/health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dw-case-api
+  namespace: case-assistant
+spec:
+  selector:
+    app: dw-case-api
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dw-case-web-nginx
+  namespace: case-assistant
+data:
+  default.conf: |
+    server {
+        listen 80;
+        location /case/ {
+            alias /usr/share/nginx/html/;
+            try_files $uri $uri/ /case/index.html;
+        }
+        location /api/ {
+            proxy_pass http://dw-case-api:8000/api/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_read_timeout 120s;
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dw-case-web
+  namespace: case-assistant
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: dw-case-web
+  template:
+    metadata:
+      labels:
+        app: dw-case-web
+    spec:
+      containers:
+        - name: web
+          image: itharbor.sangfor.com/sundray/dw-case-web:latest
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: dw-case-web-nginx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dw-case-web
+  namespace: case-assistant
+spec:
+  selector:
+    app: dw-case-web
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dw-case-assistant
+  namespace: case-assistant
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: case-assistant.example.com
+      http:
+        paths:
+          - path: /case
+            pathType: Prefix
+            backend:
+              service:
+                name: dw-case-web
+                port:
+                  number: 80
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: dw-case-api
+                port:
+                  number: 8000

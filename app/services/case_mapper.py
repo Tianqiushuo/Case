@@ -7,17 +7,32 @@ from typing import Any
 
 from app.config import settings
 from app.services.case_content import (
+    clean_effect_text,
+    detect_collage_hospital_pollution,
     extract_intro_customer_name,
     is_scene_placeholder_customer_name,
     resolve_registered_company_name,
     extract_project_background,
     is_foreign_customer_content,
     normalize_display_markdown,
+    requirements_subsumed_by_background,
     resolve_case_content,
     resolve_effect_value,
+    needs_lack_description_bodies,
     sanitize_customer_display_name,
     sanitize_list_summary,
     strip_case_intro_pollution,
+    strip_collage_pollution_from_fields,
+    strip_project_scene_to_background,
+)
+from app.services.mineru_value import (
+    count_value_sections,
+    extract_requirements_from_mineru,
+    extract_value_from_mineru,
+    extract_value_from_plan,
+    looks_like_background_not_effect,
+    load_plan_case,
+    pick_best_effect_candidate,
 )
 from app.services.product_affiliation import parse_product_affiliation
 from app.services.region_resolver import resolve_display_region
@@ -129,11 +144,20 @@ def approximate_scale(scale_number: int | None, fallback: str = "") -> str:
 
 
 def _resolve_scale_fields(
-    device_count: int | None, raw: dict[str, Any] | None = None
+    device_count: int | None,
+    raw: dict[str, Any] | None = None,
 ) -> tuple[int, str, str]:
     """返回 scale_number, scale 文本, scale_display。"""
     raw_dc = (raw or {}).get("device_count") if isinstance(raw, dict) else None
+    products = (raw or {}).get("products") if isinstance(raw, dict) else None
+    product_dc = (
+        products.get("device_count_total")
+        if isinstance(products, dict)
+        else None
+    )
     val = device_count if device_count is not None else raw_dc
+    if val is None and product_dc is not None:
+        val = product_dc
     if val is None:
         return 0, "未标注", "未标注"
     try:
@@ -342,10 +366,10 @@ def _resolve_list_customer_name(row: SalesCase, raw: dict[str, Any]) -> str:
 def map_sales_case_list(row: SalesCase) -> CaseItem:
     """列表/搜索轻量映射，不做全文清洗。"""
     raw = parse_raw_json(row.raw_json)
+    display_name = _resolve_list_customer_name(row, raw)
     scale_number, scale_text, scale_display = _resolve_scale_fields(row.device_count, raw)
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
     product = extract_product(raw)
-    display_name = _resolve_list_customer_name(row, raw)
     raw_summary = row.project_scene or raw.get("project_scene") or ""
     if is_foreign_customer_content(raw_summary, display_name):
         raw_summary = ""
@@ -432,10 +456,10 @@ def map_non_standard_case_list(row: NonStandardSalesCase) -> CaseItem:
 
 def map_sales_case(row: SalesCase) -> CaseItem:
     raw = parse_raw_json(row.raw_json)
+    display_name = _resolve_list_customer_name(row, raw)
     scale_number, scale_text, scale_display = _resolve_scale_fields(row.device_count, raw)
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
     product = extract_product(raw)
-    display_name = _resolve_list_customer_name(row, raw)
     summary = (row.project_scene or raw.get("project_scene") or "").strip()
     if is_foreign_customer_content(summary, display_name):
         summary = ""
@@ -446,17 +470,40 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         row.pain_points or raw.get("pain_points"),
         display_name,
     )
+    if needs_lack_description_bodies(requirements):
+        try:
+            mineru_req = extract_requirements_from_mineru(row)
+            if mineru_req and len(mineru_req) > len(requirements or "") + 20:
+                requirements = normalize_display_markdown(mineru_req, display_name)
+        except OSError:
+            pass
+    db_scene = (row.project_scene or raw.get("project_scene") or "").strip()
+    db_solution = (row.solution or raw.get("solution") or "").strip()
+    collage_scene, collage_sol = strip_collage_pollution_from_fields(
+        db_scene, db_solution, display_name
+    )
+    if collage_scene and collage_scene != summary:
+        summary = sanitize_list_summary(collage_scene, display_name)
+    polluted, _ = detect_collage_hospital_pollution(db_scene + db_solution, display_name)
+    if polluted and collage_sol:
+        solution = normalize_display_markdown(collage_sol, display_name) or solution
     project_background = normalize_display_markdown(
         extract_project_background(
             row.requirements or raw.get("requirements"),
             row.solution or raw.get("solution"),
             display_name,
         )
-        or strip_case_intro_pollution(summary, display_name),
+        or strip_project_scene_to_background(
+            strip_case_intro_pollution(summary, display_name),
+        ),
         display_name,
     )
     if is_foreign_customer_content(project_background, display_name):
         project_background = ""
+    if requirements and requirements_subsumed_by_background(
+        requirements, project_background, summary, display_name
+    ):
+        requirements = None
     value = resolve_effect_value(
         value,
         row.pain_points or raw.get("pain_points"),
@@ -465,6 +512,62 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         solution,
         project_background,
     )
+    pain_prov = (raw.get("field_provenance") or {}).get("pain_points") or {}
+    pain_cleared = not (row.pain_points or raw.get("pain_points") or "").strip()
+    no_effect = pain_prov.get("via") in ("no_effect_confirmed", "background_cleared", "manual_no_effect")
+    pain_locked = pain_prov.get("via") in (
+        "manual_effect",
+        "manual_function_value",
+        "ipsip_highlights",
+        "section:方案价值",
+        "section:方案亮点",
+        "section:用户认可的价值",
+    )
+    if pain_cleared and no_effect:
+        value = ""
+    elif value and pain_locked and count_value_sections(value) >= 1:
+        pass
+    else:
+        try:
+            plan = load_plan_case(row.case_key or "")
+            candidates: list[tuple[str, str]] = []
+            if value and not looks_like_background_not_effect(value):
+                candidates.append((value, "resolved"))
+            for raw_val, via in (
+                (extract_value_from_mineru(row), "mineru"),
+                (extract_value_from_plan(plan), "plan_json"),
+            ):
+                if not raw_val:
+                    continue
+                cleaned = clean_effect_text(raw_val, display_name)
+                if cleaned and is_foreign_customer_content(cleaned, display_name):
+                    continue
+                if cleaned and not looks_like_background_not_effect(cleaned):
+                    candidates.append((cleaned, via))
+            best, via = pick_best_effect_candidate(candidates)
+            if best and is_foreign_customer_content(best, display_name):
+                best = ""
+            if best and (
+                not value
+                or (
+                    "**方案价值**" in best
+                    and "**方案价值**" not in (value or "")
+                )
+                or (
+                    count_value_sections(best) > count_value_sections(value)
+                    and not is_foreign_customer_content(best, display_name)
+                )
+                or (
+                    len(best) > len(value) + 40
+                    and not is_foreign_customer_content(best, display_name)
+                    and count_value_sections(value) < 2
+                )
+            ):
+                value = best
+        except OSError:
+            pass
+    if value and looks_like_background_not_effect(value):
+        value = ""
     province, city, region = resolve_display_region(
         province=row.province,
         city=row.city,
