@@ -422,6 +422,24 @@ export function cleanEffectDisplay(
   content: string | null | undefined,
   companyName?: string,
 ): string {
+  const raw = (content || '').trim()
+  if (!raw) return ''
+  const structuredEffect =
+    /\*\*方案亮点\s*\*\*/.test(raw) && /\*\*方案价值\s*\*\*/.test(raw)
+  if (structuredEffect) {
+    let text = raw
+      .replace(/<s>[^<]*<\/s>/gi, '')
+      .replace(/<[^>]+>/g, '')
+      .trim()
+    if (!text) return ''
+    if (isIpsipFooterEffect(text)) return ''
+    text = text.replace(IPSIP_EFFECT_FOOTER_RE, '').trim()
+    text = stripInlinePptFooters(text, companyName)
+    text = stripPptTailArtifacts(text, companyName)
+    text = stripSecretProductContent(text)
+    return text.replace(/\n{3,}/g, '\n\n').trim()
+  }
+
   let text = stripPptMarkdownDebris(sanitizeDisplayText(content, companyName))
   if (!text) return ''
   if (isIpsipFooterEffect(text)) return ''
@@ -448,11 +466,26 @@ const PRODUCT_LIST_TAIL_RE =
 export function stripSecretProductContent(content: string | null | undefined): string {
   let text = (content || '').trim()
   if (!text) return ''
+  const structuredEffect =
+    /\*\*方案亮点\s*\*\*/.test(text) && /\*\*方案价值\s*\*\*/.test(text)
   text = text.replace(PRODUCT_SECTION_HEADER_RE, '').trim()
   text = text.replace(/<table>[\s\S]*?<\/table>/gi, '').trim()
   text = text.replace(PRODUCT_LIST_TAIL_RE, '').trim()
+  if (!structuredEffect && /\*\*产品清单\*\*/.test(text)) {
+    text = text.replace(/\*\*方案价值\*\*[\s\S]*?(?=\*\*产品清单\*\*)/, '').trim()
+  }
+  text = text.replace(/\*\*产品清单\*\*[\s\S]*$/i, '').trim()
   text = text.replace(PRODUCT_MODEL_TOKEN_RE, '')
-  text = text.replace(/(?:[，,；;]\s*){2,}/g, '，').replace(/\s{2,}/g, ' ')
+  text = text.replace(/(?:[，,；;]\s*){2,}/g, '，')
+  if (structuredEffect) {
+    return text
+      .split('\n')
+      .map((line) => line.replace(/[ \t]{2,}/g, ' ').trimEnd())
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  }
+  text = text.replace(/\s{2,}/g, ' ')
   return text.trim()
 }
 
@@ -475,6 +508,9 @@ export function cleanRequirementsDisplay(
 ): string {
   let text = sanitizeDisplayText(content, companyName)
   if (!text || PLACEHOLDER_REQUIREMENTS.test(text) || /见原文|见正文|详见原文/.test(text)) return ''
+  if (/CONTENTS/i.test(text) || (/目录/.test(text) && /\d{2}/.test(text) && /(?:银行|景区|火锅)/.test(text))) {
+    return ''
+  }
   if (isForeignCustomerContent(text, companyName)) return ''
 
   text = extractProjectRequirements(text, companyName)
@@ -511,6 +547,16 @@ export function normalizeNumberedListBoundaries(text: string): string {
     .replace(/\*\*(\d+[、.．])/g, ' $1')
     .replace(/([。．!?！？])\s*(\d+[、.．])/g, '$1 $2')
     .replace(/(\d+[、.．])\s*\*\*([^*：:\n]{2,24})\*\*\s*[：:]/g, '$1 **$2**：')
+    .replace(/([；;])\s*(\d+[、.．])\s/g, '$1\n\n$2')
+    .replace(/([^\s*\n])\*\*([\u4e00-\u9fff]{2,24})\*\*/g, '$1\n\n**$2**')
+}
+
+/** PPT 方案优势条：**(1) 标题**—— / **(1) 标题——** 前补换行 */
+export function normalizeParenNumberedBoundaries(text: string): string {
+  return text
+    .replace(/([；;])\s*(\*\*\s*[（(])/g, '$1\n\n$2')
+    .replace(/(\*\*[^*]+?\*\*)\s*(\*\*\s*[（(])/g, '$1\n\n$2')
+    .replace(/([。！？!?])\s*(\*\*\s*[（(])/g, '$1\n\n$2')
 }
 
 /** 去掉方案介绍中 PPT 解析残留的页码、拓扑碎片与内嵌需求段 */
@@ -538,6 +584,7 @@ export function cleanSolutionDisplay(
   text = normalizeBoldSpacing(text)
   text = normalizeStarNumberedMarkers(text)
   text = normalizeNumberedListBoundaries(text)
+  text = normalizeParenNumberedBoundaries(text)
 
   const embeddedNeeds = text.search(/\s\*\*\d+、(?:用户|客户)/)
   if (embeddedNeeds > 60) text = text.slice(0, embeddedNeeds).trim()

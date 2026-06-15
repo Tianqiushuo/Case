@@ -1,10 +1,12 @@
+import { CASE_API } from '../config/apiPaths'
 import type { CaseItem } from '../types/case'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 
 const API_BASE = resolveCaseApiBase()
 
 export function caseAttachmentUrl(caseId: number, disposition: 'inline' | 'attachment' = 'inline') {
-  return `${API_BASE}/api/cases/${caseId}/attachment/pdf?disposition=${disposition}`
+  const path = CASE_API.attachmentPdf(caseId, disposition)
+  return API_BASE ? `${API_BASE}${path}` : path
 }
 
 async function fetchAttachmentBlob(item: CaseItem, disposition: 'inline' | 'attachment') {

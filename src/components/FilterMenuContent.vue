@@ -17,6 +17,7 @@ const props = defineProps<{
   selected: Record<FilterGroup, Set<string>>
   collapsedNodes: Set<string>
   searchText?: string
+  hideSearchInput?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -144,7 +145,7 @@ function primaryGroup(): FilterGroup {
 </script>
 
 <template>
-  <div v-if="options || useCascader || treeData" class="filter-menu-search">
+  <div v-if="!hideSearchInput && (options || useCascader || treeData)" class="filter-menu-search">
     <input
       class="filter-menu-search-input"
       type="search"

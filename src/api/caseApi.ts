@@ -1,3 +1,4 @@
+import { CASE_API } from '../config/apiPaths'
 import type { CaseItem, FilterGroup, SelectedFilters, SortOption, TreeNode, TypeFilter } from '../types/case'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 import { normalizeProductTree } from '../utils/productTree'
@@ -132,7 +133,7 @@ export async function searchCases(params: SearchParams) {
     page_size: params.pageSize,
     sort_reference: params.sortReference,
   }
-  const data = await request<ApiSearchResponse>('/api/cases/search', {
+  const data = await request<ApiSearchResponse>(CASE_API.search, {
     method: 'POST',
     body: JSON.stringify(payload),
   })
@@ -147,7 +148,7 @@ export async function searchCases(params: SearchParams) {
 }
 
 export async function fetchCaseDetail(id: number): Promise<CaseItem> {
-  const data = await request<ApiCaseItem>(`/api/cases/${id}`)
+  const data = await request<ApiCaseItem>(CASE_API.byId(id))
   return mapCaseItem(data)
 }
 
@@ -158,7 +159,7 @@ function normalizeTreeNodes(items: Array<TreeNode | string>): TreeNode[] {
 }
 
 export async function fetchTaxonomyFilters() {
-  const data = await request<ApiTaxonomyResponse>('/api/taxonomy/filters')
+  const data = await request<ApiTaxonomyResponse>(CASE_API.taxonomyFilters)
   return {
     provinceCities: data.areas,
     industryTreeData: normalizeTreeNodes(data.industries),

@@ -24,8 +24,8 @@ const emit = defineEmits<{
 const { isMobile } = useSharedBreakpoint()
 const { isOpen, toggle, close } = useFilterMenu(props.menuId)
 const collapsedNodes = ref(new Set<string>())
-const triggerRef = ref<HTMLInputElement | null>(null)
-const panelStyle = ref<Record<string, string>>({})
+const triggerWrapRef = ref<HTMLElement | null>(null)
+const anchorFlipRight = ref(false)
 
 const sheetOpen = computed(() => isOpen.value && isMobile.value)
 const isOptionMenu = computed(() => Boolean(props.options?.length))
@@ -54,20 +54,11 @@ function initCollapsed(nodes: Array<TreeNode | string>, prefix = '') {
 }
 
 function updatePanelPosition() {
-  if (!triggerRef.value || isMobile.value) return
-  const rect = triggerRef.value.getBoundingClientRect()
-  const panelWidth = useCascader.value ? 520 : Math.max(rect.width, 280)
+  if (!triggerWrapRef.value || isMobile.value) return
+  const rect = triggerWrapRef.value.getBoundingClientRect()
+  const panelWidth = Math.min(useCascader.value ? 520 : Math.max(rect.width, 280), window.innerWidth - 24)
   const viewportPadding = 12
-  let left = rect.left
-  if (left + panelWidth > window.innerWidth - viewportPadding) {
-    left = Math.max(viewportPadding, window.innerWidth - panelWidth - viewportPadding)
-  }
-
-  panelStyle.value = {
-    top: `${rect.bottom + 6}px`,
-    left: `${left}px`,
-    width: `${panelWidth}px`,
-  }
+  anchorFlipRight.value = rect.left + panelWidth > window.innerWidth - viewportPadding
 }
 
 function onDocumentClick(event: MouseEvent) {
@@ -112,11 +103,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="field tree-field" :data-menu-id="menuId">
+  <div class="field tree-field" :class="{ 'tree-field--open': isOpen }" :data-menu-id="menuId">
     <label>{{ label }}</label>
-    <div class="multi-trigger-wrap" :class="{ 'multi-trigger-wrap--open': isOpen }">
+    <div
+      ref="triggerWrapRef"
+      class="multi-trigger-wrap"
+      :class="{ 'multi-trigger-wrap--open': isOpen }"
+    >
       <input
-        ref="triggerRef"
         class="multi-trigger multi-trigger-input"
         :class="{ 'multi-trigger--open': isOpen }"
         type="search"
@@ -133,6 +127,26 @@ onUnmounted(() => {
         :aria-label="isOpen ? '收起' : '展开'"
         @click.stop="toggle"
       />
+      <div
+        v-if="!isMobile && useCascader && isOpen"
+        class="cascader-dropdown"
+        :class="{ 'cascader-dropdown--flip': anchorFlipRight }"
+        :data-menu-id="menuId"
+      >
+        <FilterMenuContent
+          :options="options"
+          :area-data="areaData"
+          :tree-data="treeData"
+          :group="group"
+          :selected="selected"
+          :collapsed-nodes="collapsedNodes"
+          :search-text="menuSearchText"
+          hide-search-input
+          @update:search-text="menuSearchText = $event"
+          @toggle="(g, v, c) => emit('toggle', g, v, c)"
+          @toggle-node="toggleNode"
+        />
+      </div>
     </div>
 
     <div
@@ -155,26 +169,6 @@ onUnmounted(() => {
     </div>
 
     <Teleport to="body">
-      <div
-        v-if="!isMobile && useCascader && isOpen"
-        class="cascader-dropdown"
-        :data-menu-id="menuId"
-        :style="panelStyle"
-      >
-        <FilterMenuContent
-          :options="options"
-          :area-data="areaData"
-          :tree-data="treeData"
-          :group="group"
-          :selected="selected"
-          :collapsed-nodes="collapsedNodes"
-          :search-text="menuSearchText"
-          @update:search-text="menuSearchText = $event"
-          @toggle="(g, v, c) => emit('toggle', g, v, c)"
-          @toggle-node="toggleNode"
-        />
-      </div>
-
       <div v-if="isMobile && isOpen" class="filter-sheet-mask" @click.self="close">
         <div class="filter-sheet" role="dialog" :aria-label="label">
           <div class="filter-sheet-head">

@@ -57,6 +57,25 @@ const effectContent = computed(() => {
   return value
 })
 
+const detailPills = computed(() => {
+  if (!props.item) return []
+  const region = props.item.region || `${props.item.province} / ${props.item.city}`
+  const skip = new Set(
+    [region, props.item.product, props.displayScale(props.item)].filter(
+      (value) => value && value !== '未标注产品',
+    ),
+  )
+  const seen = new Set<string>()
+  const pills: string[] = []
+  for (const value of [props.item.fame, ...props.item.tags]) {
+    const text = (value || '').trim()
+    if (!text || text === '未标注' || skip.has(text) || seen.has(text)) continue
+    seen.add(text)
+    pills.push(text)
+  }
+  return pills
+})
+
 const showCustomerIntro = computed(() =>
   shouldShowCustomerIntro(props.item?.projectBackground, props.item?.summary),
 )
@@ -85,6 +104,7 @@ const showCustomerIntro = computed(() =>
               <span class="detail-tag">{{ item.region || `${item.province} / ${item.city}` }}</span>
               <span v-if="item.product && item.product !== '未标注产品'" class="detail-tag">{{ item.product }}</span>
               <span class="detail-tag">{{ displayScale(item) }}</span>
+              <span v-for="pill in detailPills" :key="pill" class="detail-tag">{{ pill }}</span>
             </div>
           </div>
 

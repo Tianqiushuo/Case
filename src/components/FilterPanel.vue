@@ -126,7 +126,7 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
               type="number"
               min="1"
               step="1"
-              placeholder="最小值"
+              placeholder="最小值 单位：台（销售量）"
               :value="scaleMin ?? ''"
               @input="onScaleInput('min', $event)"
             />
@@ -136,7 +136,7 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
               type="number"
               min="1"
               step="1"
-              placeholder="最大值"
+              placeholder="最大值 单位：台（销售量）"
               :value="scaleMax ?? ''"
               @input="onScaleInput('max', $event)"
             />
