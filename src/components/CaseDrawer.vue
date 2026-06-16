@@ -28,7 +28,9 @@ const emit = defineEmits<{
 
 useBodyScrollLock(toRef(props, 'open'))
 
-const drawerActions = computed(() => props.item?.type === 'standard')
+const drawerActions = computed(
+  () => props.item?.type === 'standard' && Boolean(props.item?.imageReady),
+)
 
 const companyName = computed(() =>
   displayCustomerName(props.item?.name, props.item?.projectBackground || props.item?.summary),
@@ -45,9 +47,11 @@ const requirementsContent = computed(() => {
   return req
 })
 
-const solutionContent = computed(() =>
-  cleanSolutionDisplay(props.item?.solution, companyName.value),
-)
+const solutionContent = computed(() => {
+  const raw = (props.item?.solution || '').trim()
+  if (!raw) return ''
+  return cleanSolutionDisplay(raw, companyName.value) || raw
+})
 
 const effectContent = computed(() => {
   const value = cleanEffectDisplay(props.item?.value, companyName.value)

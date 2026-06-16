@@ -39,7 +39,12 @@ function pickIcon(_title?: string): string {
 function normalizeDensePunctuation(text: string, options?: { preserveLineBreaks?: boolean }): string {
   const normalized = text
     .replace(/[。．]{2,}/g, '。')
-    .replace(/([。；;!！?？])\s{2,}/g, '$1 ')
+    .replace(
+      options?.preserveLineBreaks
+        ? /([。；;!！?？])[ \t]{2,}/g
+        : /([。；;!！?？])\s{2,}/g,
+      '$1 ',
+    )
     .replace(/\s+([。；;!！?？])/g, '$1')
     .replace(/\s+([、，,；;：:])/g, '$1 ')
     .replace(/([、，,；;：:])\s+/g, '$1 ')
@@ -175,11 +180,16 @@ function stripTopologyTail(text: string): string {
 }
 
 function extractLeadingIntro(text: string): { intro: string; body: string } {
-  const match = text.match(/^([\s\S]{20,}?)(?<=[。！？!?])\s+(\d+[、.．][\s\S]*)$/)
+  const trimmed = text.trim()
+  // 以 1、2、 开头的整段为编号列表，勿把条内句号误切成「导语 + 后续列表」
+  if (/^\d+[、.．]/.test(trimmed)) {
+    return { intro: '', body: trimmed }
+  }
+  const match = trimmed.match(/^([\s\S]{20,}?)(?<=[。！？!?])\s+(\d+[、.．][\s\S]*)$/)
   if (match) {
     return { intro: match[1].trim(), body: match[2].trim() }
   }
-  return { intro: '', body: text.trim() }
+  return { intro: '', body: trimmed }
 }
 
 function dedupeTitleFromBody(title: string, body: string): string {
@@ -221,15 +231,20 @@ function splitBoldNumberedItems(text: string): Array<{ title: string; body: stri
 }
 
 function splitNumberedItems(text: string): Array<{ title: string; body: string }> | null {
-  const markers = [...text.matchAll(/(?:^|\s)(\d+)[、.．]/g)]
+  const lineMarkers = [...text.matchAll(/(?:^|[\n\r])\s*(\d+)[、.．]/gm)]
+  const markers =
+    lineMarkers.length >= 2
+      ? lineMarkers
+      : [...text.matchAll(/(?:^|\s)(\d+)[、.．]/g)]
   if (markers.length < 2) return null
 
   const items: Array<{ title: string; body: string }> = []
   for (let i = 0; i < markers.length; i += 1) {
+    const num = markers[i][1] || markers[i][2]
     const start = (markers[i].index ?? 0) + markers[i][0].length
     const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
     const chunk = stripTopologyTail(text.slice(start, end).trim())
-    if (chunk.length >= 4) items.push({ title: markers[i][1], body: chunk })
+    if (chunk.length >= 4) items.push({ title: num, body: chunk })
   }
   return items.length >= 2 ? items : null
 }
@@ -264,6 +279,64 @@ function splitMergedNumberedItems(text: string): Array<{ title: string; body: st
   const bodies = parts.filter((p) => p.length >= 12)
   if (bodies.length < 2) return null
   return bodies.map((body, index) => ({ title: String(index + 1), body }))
+}
+
+/** PPT 客户需求：导语…诉求： + 无线覆盖：… / 统一管理：… */
+function normalizeCollapsedColonLabels(tail: string): string {
+  const colonIndices = [...tail.matchAll(/[：:]/g)].map((m) => m.index ?? 0)
+  if (colonIndices.length < 2) return tail
+  let result = tail
+  for (let c = 1; c < colonIndices.length; c += 1) {
+    const colonIdx = colonIndices[c]
+    const labelMatch = result
+      .slice(Math.max(0, colonIdx - 4), colonIdx)
+      .match(/([\u4e00-\u9fff]{2,4})$/)
+    if (!labelMatch) continue
+    const labelStart = colonIdx - labelMatch[1].length
+    if (labelStart > 0 && result[labelStart - 1] !== ' ') {
+      result = `${result.slice(0, labelStart)} ${result.slice(labelStart)}`
+    }
+  }
+  return result
+}
+
+function splitIntroColonLabeledRequirements(text: string): string | null {
+  const lines = text
+    .trim()
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (lines.length >= 3 && /[：:]$/.test(lines[0])) {
+    const items: Array<{ title: string; body: string }> = []
+    for (let i = 1; i < lines.length; i += 1) {
+      const m = lines[i].match(/^([\u4e00-\u9fff]{2,10})[：:]\s*(.+)$/)
+      if (!m) break
+      items.push({ title: m[1], body: m[2].trim() })
+    }
+    if (items.length >= 2) {
+      const bullets = items.map((it) => `**${BULLET_ICON} ${it.title}** ${it.body}`).join('\n\n')
+      return `${lines[0]}\n\n${bullets}`
+    }
+  }
+
+  const trimmed = text.trim()
+  const introSplit = trimmed.match(/^([\s\S]+?[：:])\s*([\s\S]+)$/)
+  if (!introSplit) return null
+  const intro = introSplit[1].trim()
+  const tail = normalizeCollapsedColonLabels(introSplit[2].trim())
+  const markers = [...tail.matchAll(/(?:^|\s)([\u4e00-\u9fff]{2,4})[：:]\s*/g)]
+  if (markers.length < 2) return null
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const title = markers[i][1]
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? tail.length : tail.length
+    const body = tail.slice(start, end).trim()
+    if (body.length >= 4) items.push({ title, body })
+  }
+  if (items.length < 2) return null
+  const bullets = items.map((it) => `**${BULLET_ICON} ${it.title}** ${it.body}`).join('\n\n')
+  return `${intro}\n\n${bullets}`
 }
 
 function splitRequirementLabels(text: string): Array<{ title: string; body: string }> | null {
@@ -306,6 +379,7 @@ function splitColonLabels(text: string): Array<{ title: string; body: string }> 
   const items: Array<{ title: string; body: string }> = []
   for (let i = 0; i < markers.length; i += 1) {
     const title = restoreRatioColons(markers[i][1].replace(/[：:]$/, ''))
+    if (/^(主要体现在|具体如下|要求如下|如下)$/.test(title)) continue
     const start = (markers[i].index ?? 0) + markers[i][0].length
     const end = i + 1 < markers.length ? markers[i + 1].index ?? protectedText.length : protectedText.length
     const body = restoreRatioColons(stripTopologyTail(protectedText.slice(start, end).trim()))
@@ -477,7 +551,8 @@ function splitPptNumberedBoldTitles(text: string): Array<{ title: string; body: 
 function cleanListItemBody(body: string): string {
   return body
     .replace(/^[,，、\s]+/, '')
-    .replace(/^\*{0,2}([^*\n：:]{2,24})\*{0,2}\s*[：:]\s*/, '')
+    // 标题不含句号/分号，避免「网络系统具有很高的安全性。主要体现在：（1）…」被误删前缀
+    .replace(/^\*{0,2}([^*\n：:。；]{2,24})\*{0,2}\s*[：:]\s*/, '')
     .replace(/^\d+[、.．]\s*/, '')
     .replace(/\s+\d+[、.．]\s*$/g, '')
     .trim()
@@ -495,6 +570,15 @@ function splitIconLabel(label: string): { icon: string; title: string } {
 /** 仅 emoji/三角符号、无文字标题时，图标应与正文同一行 */
 function formatIconBullet(icon: string, body: string): string {
   return `**${icon}** ${body}`
+}
+
+function formatSolutionListBody(body: string): string {
+  let result = body.trim()
+  if (/主要体现在[：:]/.test(result)) {
+    result = result.replace(/主要体现在[：:]\s*/g, '主要体现在：\n')
+  }
+  result = result.replace(/[；;]\s*（(\d+)）/g, '\n（$1）')
+  return result.trim()
 }
 
 function formatBulletItems(
@@ -517,13 +601,7 @@ function formatBulletItems(
       const icon = pickIcon(body)
       const strippedBody = cleanListItemBody(body)
       if (options?.numberedFullBody) {
-        const short = inferShortTitle(strippedBody)
-        if (short) {
-          const deduped = dedupeTitleFromBody(short, strippedBody)
-          blocks.push(formatIconBullet(icon, `**${short}** ${deduped}`))
-        } else {
-          blocks.push(formatIconBullet(icon, strippedBody))
-        }
+        blocks.push(formatIconBullet(icon, formatSolutionListBody(strippedBody)))
         continue
       }
       const short = inferShortTitle(body)
@@ -547,7 +625,13 @@ function formatBulletItems(
       continue
     }
     if (!shouldSplitLabelFromBody(plainLabel, body)) {
-      blocks.push(formatIconBullet(icon || defaultIcon, body.trim()))
+      // 前端场景：标题（如「无人值守」）在正文中可能以引号/短句重复出现。
+      // 旧逻辑会判定「标题已包含在正文里」而不再拆分展示，导致用户感知为「方案效果丢失标题」。
+      // 这里改为始终在 bullet 标题处显示 plainLabel，并将其与 deduped 正文拼接。
+      const text = deduped || body.trim()
+      blocks.push(
+        formatIconBullet(icon || defaultIcon, `**${plainLabel}**：${text}`),
+      )
       continue
     }
     if (isSameLabelAndBody(plainLabel, deduped) || isSameLabelAndBody(plainLabel, body)) {
@@ -771,13 +855,16 @@ function splitStarNumberedItems(text: string): Array<{ title: string; body: stri
 }
 
 function trySplitSolutionBody(body: string): { intro: string; items: Array<{ title: string; body: string }> } | null {
-  const cleaned = stripTrailingFooter(normalizeDensePunctuation(body))
+  const cleaned = stripTrailingFooter(normalizeDensePunctuation(body, { preserveLineBreaks: true }))
 
   const starNumbered = splitStarNumberedItems(cleaned)
   if (starNumbered) return { intro: '', items: starNumbered }
 
   const boldParen = splitBoldParenNumberedBlock(cleaned)
   if (boldParen) return boldParen
+
+  const numbered = splitNumberedItems(cleaned) || splitMergedNumberedItems(cleaned)
+  if (numbered) return { intro: '', items: numbered }
 
   const parenNumbered = splitChineseParenNumberedItems(cleaned)
   if (parenNumbered) return { intro: '', items: parenNumbered }
@@ -796,12 +883,6 @@ function trySplitSolutionBody(body: string): { intro: string; items: Array<{ tit
 
   const boldNumbered = splitBoldNumberedItems(cleaned)
   if (boldNumbered) return { intro: '', items: boldNumbered }
-
-  const merged = splitMergedNumberedItems(cleaned)
-  if (merged) return { intro: '', items: merged }
-
-  const numbered = splitNumberedItems(cleaned)
-  if (numbered) return { intro: '', items: numbered }
 
   const colonLabels = splitColonLabels(cleaned)
   if (colonLabels) return { intro: '', items: colonLabels }
@@ -876,7 +957,9 @@ function splitBoldWrappedNumberedTitles(text: string): Array<{ title: string; bo
 }
 
 function enrichRequirementsMarkdown(text: string, companyName?: string): string {
-  const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'requirements', companyName))
+  const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'requirements', companyName), {
+    preserveLineBreaks: true,
+  })
 
   const numberedBold = splitNumberedBoldSections(normalized)
   if (numberedBold) return formatBulletItems(numberedBold)
@@ -888,6 +971,9 @@ function enrichRequirementsMarkdown(text: string, companyName?: string): string 
   const target = needs || normalized
 
   const formatNeeds = (body: string): string | null => {
+    const introColon = splitIntroColonLabeledRequirements(body)
+    if (introColon) return introColon
+
     const wrappedNumbered = splitBoldWrappedNumberedTitles(body)
     if (wrappedNumbered) return formatBulletItems(wrappedNumbered)
 
@@ -933,8 +1019,53 @@ function formatSolutionItems(
   return formatBulletItems(items, '▸', intro, numbered ? { numberedFullBody: true } : undefined)
 }
 
+function splitSolutionIntroSolutionSections(text: string): string | null {
+  const plain = text.replace(/\*\*/g, '').trim()
+  const match = plain.match(/^方案简介[：:]\s*([\s\S]+?)\s*解决方案[：:]\s*([\s\S]+)$/)
+  if (!match) return null
+
+  const intro = match[1].trim()
+  const solutionBody = match[2].trim()
+  if (intro.length < 8 || solutionBody.length < 8) return null
+
+  const numbered =
+    splitNumberedItems(solutionBody) ||
+    splitMergedNumberedItems(solutionBody) ||
+    splitStarNumberedItems(solutionBody)
+  const solutionFormatted =
+    numbered && numbered.length >= 2 ? formatSolutionItems(numbered) : solutionBody
+
+  return `#### 方案简介\n\n${intro}\n\n#### 解决方案\n\n${solutionFormatted}`
+}
+
 function enrichSolutionMarkdown(text: string, companyName?: string): string {
-  const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'solution', companyName))
+  const prepared = prepareEnrichInput(text, 'solution', companyName)
+  const normalized = normalizeDensePunctuation(normalizeNumberedListBoundaries(prepared), {
+    preserveLineBreaks: true,
+  })
+
+  if (/网络结构说明[：:]/.test(normalized) && /方案优势[：:]/.test(normalized)) {
+    const sections = splitColonLabels(normalized)
+    if (sections && sections.length >= 2) {
+      const blocks: string[] = []
+      for (const section of sections) {
+        if (!/^(?:网络结构说明|方案优势)$/.test(section.title)) continue
+        const sectionBody = normalizeNumberedListBoundaries(section.body)
+        const inner =
+          splitNumberedItems(sectionBody) || splitMergedNumberedItems(sectionBody)
+        if (inner && inner.length >= 2) {
+          blocks.push(`#### ${section.title}`)
+          blocks.push(formatSolutionItems(inner))
+        }
+      }
+      if (blocks.length >= 2) {
+        return blocks.join('\n\n')
+      }
+    }
+  }
+
+  const introSolution = splitSolutionIntroSolutionSections(normalized)
+  if (introSolution) return introSolution
 
   const boldSectionsEarly = splitBoldSections(normalized)
   if (boldSectionsEarly) return formatBulletItems(boldSectionsEarly)
@@ -963,6 +1094,19 @@ function enrichSolutionMarkdown(text: string, companyName?: string): string {
 
   const colonFirst = splitColonLabels(normalized)
   if (colonFirst && colonFirst.length >= 2) {
+    const expanded: Array<{ title: string; body: string }> = []
+    for (const section of colonFirst) {
+      const inner =
+        splitNumberedItems(section.body) || splitMergedNumberedItems(section.body)
+      if (inner && inner.length >= 2) {
+        expanded.push(...inner)
+        continue
+      }
+      expanded.push(section)
+    }
+    if (expanded.length >= 2) {
+      return formatSolutionItems(expanded)
+    }
     return formatSolutionItems(colonFirst)
   }
 
@@ -970,7 +1114,11 @@ function enrichSolutionMarkdown(text: string, companyName?: string): string {
   if (boldTriangle) return formatSolutionItems(boldTriangle)
 
   const { intro, body } = extractLeadingIntro(normalized)
-  const numberedFirst = trySplitSolutionBody(body || normalized)
+  const splitTarget =
+    /(?:网络结构|方案优势|方案设计|解决方案)[：:]/.test(normalized) && splitNumberedItems(normalized)
+      ? normalized
+      : body || normalized
+  const numberedFirst = trySplitSolutionBody(splitTarget)
   if (numberedFirst && numberedFirst.items.length >= 2) {
     return formatSolutionItems(numberedFirst.items, intro || numberedFirst.intro)
   }
@@ -1136,12 +1284,22 @@ function splitEffectHighlightValueBlocks(text: string): string | null {
     const highlightBody = bullets
       ? formatEffectHighlightBulletList(bullets)
       : enrichEffectSubBlock(highlightRaw)
-    blocks.push(`#### 方案亮点\n\n${highlightBody}`)
+    blocks.push(
+      value?.[1]?.trim()
+        ? `#### 方案亮点\n\n${highlightBody}`
+        : highlightBody,
+    )
   }
   if (value?.[1]?.trim()) {
-    blocks.push(`#### 方案价值\n\n${enrichEffectSubBlock(value[1].trim())}`)
+    const valueBody = enrichEffectSubBlock(value[1].trim())
+    blocks.push(
+      highlights?.[1]?.trim()
+        ? `#### 方案价值\n\n${valueBody}`
+        : valueBody,
+    )
   }
-  return blocks.length ? blocks.join('\n\n') : null
+  if (!blocks.length) return null
+  return blocks.join('\n\n')
 }
 
 function enrichEffectMarkdown(text: string, companyName?: string): string {

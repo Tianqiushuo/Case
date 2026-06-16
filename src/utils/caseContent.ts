@@ -127,7 +127,8 @@ const CHINESE_PHRASE = '[\\u4e00-\\u9fa5（）()·A-Za-z0-9]{2,40}'
 /** 页码：避免把 800m³ 里的 80、正文里的 35公里 当成页脚 */
 const PAGE_NUM = '(?<![0-9０-９])(?:0?[1-9]|[1-9][0-9])(?![0-9０-９])'
 const PPT_FOOTER_PHRASE = '(?:行业)?案例(?:集)?|页脚|第\\s*页'
-const PUNCT_BEFORE_FOOTER = '[。．.!！?？；;％%,]'
+/** 句末标点；ASCII/全角句点仅在小数以外视为页脚分界（避免 8.9万 → 8.） */
+const PUNCT_BEFORE_FOOTER = '[。；;!！?？％%,、]|(?<!\\d)[．.](?!\\d)'
 
 /** 单行是否仅为 PPT 页脚（页码 + 分类标题 [+ 公司名]） */
 function isPptFooterLine(line: string, companyName?: string): boolean {
@@ -267,9 +268,12 @@ export function extractCustomerNameFromIntro(text: string | null | undefined): s
   return match[0]
 }
 
+const INTERNAL_CASE_TAG_RE = /^【案例[-—][^】]+】\s*/
+
 export function sanitizeCustomerDisplayName(name: string | null | undefined): string {
   let n = (name || '').trim().replace(/^\*+|\*+$/g, '')
   if (!n) return ''
+  n = n.replace(INTERNAL_CASE_TAG_RE, '').trim()
   n = n
     .replace(/^(?:官僚资\s*本经营的|官僚资本经营的|资本经营的|本经营的)/, '')
     .replace(/^\*\*案例介绍\*\*/, '')
@@ -545,7 +549,7 @@ export function normalizeNumberedListBoundaries(text: string): string {
   return text
     .replace(/([；;])\s*\*\*(\d+[、.．])/g, '$1 $2')
     .replace(/\*\*(\d+[、.．])/g, ' $1')
-    .replace(/([。．!?！？])\s*(\d+[、.．])/g, '$1 $2')
+    .replace(/([。．!?！？])\s*(\d+[、.．])/g, '$1\n\n$2')
     .replace(/(\d+[、.．])\s*\*\*([^*：:\n]{2,24})\*\*\s*[：:]/g, '$1 **$2**：')
     .replace(/([；;])\s*(\d+[、.．])\s/g, '$1\n\n$2')
     .replace(/([^\s*\n])\*\*([\u4e00-\u9fff]{2,24})\*\*/g, '$1\n\n**$2**')
@@ -702,7 +706,7 @@ const BID_SPEC_SOLUTION =
   /通过无线平台与能够有效的掌握|要求无线网络(?:能|需在|应在|支持|在)|通过(?:游客|学生).*?(?:实名认证|认证).*?要求无线网络/
 
 const REAL_SOLUTION_HINTS =
-  /采用|部署|建设|实现|组网|方案设计|全光(?:网|方案)?|Wi-?Fi|交换机|控制器|网关|NAP-|NAC-|信锐(?:提供|助力|方案)/i
+  /采用|部署|建设|实现|组网|方案设计|全光(?:网|方案)?|Wi-?Fi|交换机|控制器|网关|NAP-|NAC-|信锐技术|无线网络解决方案|信锐(?:提供|助力|方案)/i
 
 function stripPptCaseListFooter(text: string): string {
   let body = text.trim()
