@@ -8,16 +8,19 @@ from typing import Any
 from app.config import settings
 from app.services.case_content import (
     clean_effect_text,
+    clean_solution_text,
     detect_collage_hospital_pollution,
     extract_intro_customer_name,
     is_scene_placeholder_customer_name,
     resolve_registered_company_name,
     extract_project_background,
     is_foreign_customer_content,
+    is_locked_requirements_field,
     normalize_display_markdown,
     requirements_subsumed_by_background,
     resolve_case_content,
     resolve_effect_value,
+    restore_locked_requirements,
     needs_lack_description_bodies,
     sanitize_customer_display_name,
     sanitize_list_summary,
@@ -470,6 +473,23 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         row.pain_points or raw.get("pain_points"),
         display_name,
     )
+    req_prov = (raw.get("field_provenance") or {}).get("requirements") or {}
+    if is_locked_requirements_field(req_prov):
+        locked_req = restore_locked_requirements(
+            row.requirements or raw.get("requirements"),
+            display_name,
+            row.project_scene or raw.get("project_scene"),
+        )
+        if locked_req:
+            requirements = locked_req
+    raw_sol = (row.solution or raw.get("solution") or "").strip()
+    sol_prov = (raw.get("field_provenance") or {}).get("solution") or {}
+    sol_locked = sol_prov.get("via") in ("manual_solution",) or str(
+        sol_prov.get("source") or ""
+    ).startswith("fix:dongbei_064")
+    if sol_locked and raw_sol:
+        cleaned_sol = clean_solution_text(raw_sol, display_name) or raw_sol
+        solution = normalize_display_markdown(cleaned_sol, display_name) or cleaned_sol
     if needs_lack_description_bodies(requirements):
         try:
             mineru_req = extract_requirements_from_mineru(row)
@@ -502,19 +522,10 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         project_background = ""
     if requirements and requirements_subsumed_by_background(
         requirements, project_background, summary, display_name
-    ):
+    ) and not is_locked_requirements_field(req_prov):
         requirements = None
-    value = resolve_effect_value(
-        value,
-        row.pain_points or raw.get("pain_points"),
-        display_name,
-        requirements,
-        solution,
-        project_background,
-    )
+    raw_pp = (row.pain_points or raw.get("pain_points") or "").strip()
     pain_prov = (raw.get("field_provenance") or {}).get("pain_points") or {}
-    pain_cleared = not (row.pain_points or raw.get("pain_points") or "").strip()
-    no_effect = pain_prov.get("via") in ("no_effect_confirmed", "background_cleared", "manual_no_effect")
     pain_locked = pain_prov.get("via") in (
         "manual_effect",
         "manual_function_value",
@@ -523,8 +534,30 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         "section:方案亮点",
         "section:用户认可的价值",
     )
+    if pain_locked and raw_pp:
+        value = resolve_effect_value(
+            "",
+            raw_pp,
+            display_name,
+            requirements,
+            solution,
+            project_background,
+        )
+    else:
+        value = resolve_effect_value(
+            value,
+            raw_pp,
+            display_name,
+            requirements,
+            solution,
+            project_background,
+        )
+    pain_cleared = not raw_pp
+    no_effect = pain_prov.get("via") in ("no_effect_confirmed", "background_cleared", "manual_no_effect")
     if pain_cleared and no_effect:
         value = ""
+    elif pain_locked and raw_pp:
+        pass
     elif value and pain_locked and count_value_sections(value) >= 1:
         pass
     else:

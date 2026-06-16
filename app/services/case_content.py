@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from typing import Any
 
 from app.services.mineru_value import strip_pain_points_pollution, looks_like_background_not_effect
 
@@ -85,7 +86,9 @@ PLAIN_BACKGROUND_MARKER = re.compile(r"(?:^|\s)(?:客户|用户)背景\s*")
 NEEDS_EFFECT_TAIL_MARKER = re.compile(
     r"(?<=[;；。!！?？])\s*(?:多区分部|同部频|同频|标准化|远程|远与程|方案价值|\*\*(?:方案|用户|客户))"
 )
-BANK_INTRO_MARKER = re.compile(r"\*\*[^*]+（[^）]+）\*\*")
+BANK_INTRO_MARKER = re.compile(
+    r"[-—\s]*\*\*[^*]+[(（][^）)]+[)）]\*\*"
+)
 ORG_INTRO_TAIL = re.compile(
     r"(?:\*\*[^*]{4,60}\*\*\s*){1,2}[，,]?\s*(?:简称|以下简称|前身|成立于|是经).+"
 )
@@ -633,6 +636,10 @@ HOSPITAL_HEADING_IN_TEXT_RE = re.compile(
     r"[\u4e00-\u9fffA-Za-z0-9·（）()]{3,32}"
     r"(?:人民医院|中医医院|中医院|附属医院|妇幼保健院|眼科医院|传染病医院|儿童医院|卫生服务中心|中心医院|总医院)"
 )
+# 简介正文中「…为一体的三级甲等妇幼保健院」等描述句，非拼图页客户标题
+_HOSPITAL_HEADING_DESC_FRAGMENT_RE = re.compile(
+    r"为一体的|等级的|满意的|建设的|位于|是我市|致力于|始终坚持|保健临床|大专科"
+)
 
 
 def _hospital_headings_in_text(text: str) -> list[tuple[int, str]]:
@@ -641,6 +648,8 @@ def _hospital_headings_in_text(text: str) -> list[tuple[int, str]]:
     hits: list[tuple[int, str]] = []
     for m in HOSPITAL_HEADING_IN_TEXT_RE.finditer(body):
         name = re.sub(r"\s+", "", m.group(0))
+        if _HOSPITAL_HEADING_DESC_FRAGMENT_RE.search(name):
+            continue
         if name in seen:
             continue
         seen.add(name)
@@ -1036,11 +1045,22 @@ def strip_bank_intro(text: str) -> str:
     if not text:
         return ""
     match = BANK_INTRO_MARKER.search(text)
-    if not match:
-        return text.strip()
-    following = text[match.end() : match.end() + 240]
-    if "成立于" in following or "全国网点" in match.group() or "全国" in following[:80]:
-        return text[: match.start()].strip()
+    if match:
+        following = text[match.end() : match.end() + 280]
+        if (
+            "成立于" in following
+            or "全国网点" in match.group()
+            or "全国" in following[:80]
+            or re.search(r"\*\*[^*]+Bank", following[:40], re.I)
+        ):
+            return text[: match.start()].strip().rstrip("-— ")
+    # 无 ** 包裹的「成立于」简介尾缀（MinerU 线性读出）
+    founded = re.search(
+        r"[-—\s]*\*\*[^*]{2,24}(?:Bank|银行)[^*]*\*\*[^。]{0,40}成立于",
+        text,
+    )
+    if founded and founded.start() > 80:
+        return text[: founded.start()].strip().rstrip("-— ")
     return text.strip()
 
 
@@ -1181,7 +1201,7 @@ BID_SPEC_SOLUTION = re.compile(
 )
 REAL_SOLUTION_HINTS = re.compile(
     r"采用|部署|建设|实现|组网|方案设计|全光(?:网|方案)?|Wi-?Fi|"
-    r"交换机|控制器|网关|NAP-|NAC-|信锐(?:提供|助力|方案)"
+    r"交换机|控制器|网关|NAP-|NAC-|信锐技术|无线网络解决方案|信锐(?:提供|助力|方案)"
 )
 LIST_MARKER_LINE = re.compile(r"^\s*[-*+•]\s+")
 
@@ -1319,16 +1339,23 @@ def looks_like_requirements_not_solution(text: str | None) -> bool:
 
 
 def looks_like_numbered_solution_value(text: str | None) -> bool:
-    """单页版「方案价值」编号段（1. 2. 3.），勿从 pain_points 提取为客户需求。"""
+    """单页版「方案价值」或 PPT 编号方案段，勿从 pain_points 提取为客户需求。"""
     body = (text or "").strip()
-    if len(re.findall(r"^\d+[.．、]\s", body, re.M)) < 2:
-        return False
-    return bool(
-        re.search(
-            r"信锐|保障和限制|大数据分析|提升.{0,8}安全|等保|可视化|零漫游|运维|识别业务应用",
-            body,
-        )
-    )
+    numbered_lines = len(re.findall(r"^\d+[.．、]\s*", body, re.M))
+    if numbered_lines < 2:
+        colon_items = re.findall(r"\d+[.．、]\s*[\u4e00-\u9fff]{2,10}[：:]", body)
+        if len(colon_items) < 2:
+            return False
+    if re.search(
+        r"信锐|保障和限制|大数据分析|提升.{0,8}安全|等保|可视化|零漫游|运维|识别业务应用",
+        body,
+    ):
+        return True
+    # PPT 方案项：1、短标题：正文（含部署/实现/采用等建设表述）
+    colon_items = re.findall(r"\d+[.．、]\s*[\u4e00-\u9fff]{2,10}[：:]", body)
+    if len(colon_items) >= 2 and REAL_SOLUTION_HINTS.search(body):
+        return True
+    return False
 
 
 def looks_like_requirements_not_effect(text: str | None) -> bool:
@@ -1929,6 +1956,12 @@ def is_foreign_customer_content(text: str | None, company_name: str | None) -> b
                 or ("医院" in name and "医院" in other)
             ):
                 return False
+            abbr = re.search(
+                r"为([\u4e00-\u9fff]{2,16}(?:学院|大学|学校|中学|职业技术学院|职业学院))",
+                head,
+            )
+            if abbr and abbr.group(1) in name:
+                return False
             return True
     return False
 
@@ -2377,6 +2410,8 @@ def pick_richer_requirements(primary: str, secondary: str) -> str:
         return primary.strip()
     if not primary:
         return secondary.strip()
+    if looks_like_numbered_solution_value(secondary):
+        return primary.strip()
     if _is_duplicate(primary, secondary):
         return secondary if "**" in secondary else primary
     if _normalize_similarity(primary) in _normalize_similarity(secondary):
@@ -2483,6 +2518,49 @@ def _is_ipsip_shell_requirements(text: str | None) -> bool:
     return True
 
 
+def _has_valid_numbered_requirements(text: str | None) -> bool:
+    """DB 已落库的编号客户需求（含满足/要求/接入等），勿被 pain_points 方案段覆盖。"""
+    body = (text or "").strip()
+    if len(re.findall(r"^\d+[.．、]\s*", body, re.M)) < 2:
+        return False
+    return bool(re.search(r"满足|要求|需要|保障|接入|承载|管控", body))
+
+
+def is_locked_requirements_field(field_provenance: dict[str, Any] | None) -> bool:
+    prov = field_provenance or {}
+    source = str(prov.get("source") or "")
+    via = str(prov.get("via") or "")
+    return (
+        source.startswith("fix:")
+        or via
+        in (
+            "requirements",
+            "manual_requirements",
+            "section:用户需求",
+            "section:客户需求",
+        )
+    )
+
+
+def restore_locked_requirements(
+    raw_requirements: str | None,
+    company_name: str | None = None,
+    project_scene: str | None = None,
+) -> str | None:
+    """人工修复/锁定的 requirements 字段，绕过 resolve 误清空。"""
+    body = strip_see_original_references(strip_case_intro_pollution(raw_requirements)).strip()
+    if not body or is_placeholder_field(body):
+        return None
+    body = extract_project_requirements(body, company_name) or body
+    _, req_only = split_requirements_background(body)
+    body = (req_only or body).strip()
+    body = strip_requirements_intro_pollution(body, project_scene, company_name)
+    body = strip_other_org_pollution(body, company_name)
+    body = strip_secret_product_content(body)
+    body = dedupe_repeated_block(body)
+    return normalize_display_markdown(body, company_name) or None
+
+
 def resolve_case_content(
     requirements_raw: str | None,
     solution_raw: str | None,
@@ -2544,10 +2622,13 @@ def resolve_case_content(
     embedded_needs = parse_embedded_customer_needs(sol_embedded_needs)
     requirements = pick_richer_requirements(req_needs_only or req_needs, embedded_needs)
     if pain_points_raw and not looks_like_numbered_solution_value(pain_points_raw):
-        pain_needs = extract_embedded_user_needs(pain_points_raw) or extract_numbered_needs_block(
-            pain_points_raw
-        )
-        requirements = pick_richer_requirements(requirements or "", pain_needs)
+        if not _has_valid_numbered_requirements(requirements or req_needs_only or req_needs):
+            pain_needs = extract_embedded_user_needs(pain_points_raw) or extract_numbered_needs_block(
+                pain_points_raw
+            )
+            if pain_needs and looks_like_numbered_solution_value(pain_needs):
+                pain_needs = ""
+            requirements = pick_richer_requirements(requirements or "", pain_needs)
     requirements = trim_requirements_effect_tail(requirements) if requirements else None
     if requirements:
         requirements = strip_requirements_intro_pollution(requirements, req_bg, customer_name)
