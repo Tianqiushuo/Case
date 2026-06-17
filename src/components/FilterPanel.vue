@@ -29,6 +29,7 @@ const emit = defineEmits<{
   'update:query': [value: string]
   'update:customerName': [value: string]
   toggleFilter: [group: FilterGroup, value: string, checked: boolean]
+  clearFilter: [field: 'area' | 'industry' | 'product']
   chip: [value: string]
   scaleRange: [min: number | null, max: number | null]
 }>()
@@ -85,6 +86,7 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
           :area-data="provinceCities"
           :selected="selectedFilters"
           @toggle="(g, v, c) => emit('toggleFilter', g, v, c)"
+          @clear="emit('clearFilter', 'area')"
         />
         <TreeFilterField
           v-if="industryTreeData.length"
@@ -95,6 +97,7 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
           :tree-data="industryTreeData"
           :selected="selectedFilters"
           @toggle="(g, v, c) => emit('toggleFilter', g, v, c)"
+          @clear="emit('clearFilter', 'industry')"
         />
         <TreeFilterField
           v-if="productTreeData.length"
@@ -105,6 +108,7 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
           :tree-data="productTreeData"
           :selected="selectedFilters"
           @toggle="(g, v, c) => emit('toggleFilter', g, v, c)"
+          @clear="emit('clearFilter', 'product')"
         />
         <div class="field customer-name-field">
           <label for="customerName">客户名</label>

@@ -154,6 +154,15 @@ export function useCaseSearch() {
     }
   }
 
+  function clearFilterField(field: 'area' | 'industry' | 'product') {
+    if (field === 'area') {
+      selectedFilters.provinces.clear()
+      selectedFilters.cities.clear()
+      return
+    }
+    selectedFilters[field].clear()
+  }
+
   function clearFilters() {
     Object.values(selectedFilters).forEach((set) => set.clear())
     scaleMin.value = null
@@ -280,6 +289,7 @@ export function useCaseSearch() {
     error,
     displayScale,
     toggleFilter,
+    clearFilterField,
     resetAll,
     search,
     smartSearch,

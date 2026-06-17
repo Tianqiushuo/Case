@@ -956,10 +956,39 @@ function splitBoldWrappedNumberedTitles(text: string): Array<{ title: string; bo
   return items.length >= 2 ? items : null
 }
 
+/** 「基础网络需求」+ 1、2、3 子条：先按需求分组，再展开编号条目 */
+function formatGroupedRequirementSections(text: string): string | null {
+  const plain = text.replace(/\*\*([^*\n]+)\*\*/g, '$1').trim()
+  if (!/[\u4e00-\u9fff]{2,12}需求/.test(plain)) return null
+  const labels = splitRequirementLabels(plain)
+  if (!labels || labels.length < 2) return null
+
+  const blocks: string[] = []
+  let expanded = false
+  for (const section of labels) {
+    const inner =
+      splitNumberedItems(section.body) ||
+      splitMergedNumberedItems(section.body) ||
+      splitBoldNumberedItems(section.body)
+    blocks.push(`#### ${section.title}`)
+    if (inner && inner.length >= 2) {
+      blocks.push(formatBulletItems(inner, BULLET_ICON, '', { numberedFullBody: true }))
+      expanded = true
+    } else if (section.body.trim()) {
+      blocks.push(formatSimpleBullets([section.body.trim()], BULLET_ICON))
+    }
+  }
+  if (!expanded) return null
+  return blocks.join('\n\n')
+}
+
 function enrichRequirementsMarkdown(text: string, companyName?: string): string {
   const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'requirements', companyName), {
     preserveLineBreaks: true,
   })
+
+  const groupedReq = formatGroupedRequirementSections(normalized)
+  if (groupedReq) return groupedReq
 
   const numberedBold = splitNumberedBoldSections(normalized)
   if (numberedBold) return formatBulletItems(numberedBold)

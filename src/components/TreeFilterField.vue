@@ -4,6 +4,7 @@ import { useBodyScrollLock } from '../composables/useBodyScrollLock'
 import { useSharedBreakpoint } from '../composables/useBreakpoint'
 import { useFilterMenu } from '../composables/useFilterMenu'
 import type { FilterGroup, TreeNode } from '../types/case'
+import { FILTER_DEFAULTS } from '../utils/caseUtils'
 import FilterMenuContent from './FilterMenuContent.vue'
 
 const props = defineProps<{
@@ -19,6 +20,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   toggle: [group: FilterGroup, value: string, checked: boolean]
+  clear: []
 }>()
 
 const { isMobile } = useSharedBreakpoint()
@@ -35,6 +37,56 @@ const useCascader = computed(
     (Boolean(props.treeData) && (props.group === 'industry' || props.group === 'product')),
 )
 const menuSearchText = ref('')
+
+const placeholderDefault = computed(() => {
+  switch (props.menuId) {
+    case 'area':
+      return FILTER_DEFAULTS.area
+    case 'industry':
+      return FILTER_DEFAULTS.industry
+    case 'product':
+      return FILTER_DEFAULTS.product
+    default:
+      return props.triggerLabel
+  }
+})
+
+const hasSelection = computed(() => props.triggerLabel !== placeholderDefault.value)
+
+const inputDisplayValue = computed(() => {
+  if (isOpen.value) return menuSearchText.value
+  if (hasSelection.value) return props.triggerLabel
+  return ''
+})
+
+const inputPlaceholder = computed(() => {
+  if (isOpen.value) return `搜索${props.label}`
+  return placeholderDefault.value
+})
+
+function onClearSelection() {
+  menuSearchText.value = ''
+  emit('clear')
+  close()
+}
+
+function onNativeSearch(event: Event) {
+  const el = event.target as HTMLInputElement
+  if (!el.value.trim()) {
+    if (isOpen.value) {
+      menuSearchText.value = ''
+      return
+    }
+    if (hasSelection.value) onClearSelection()
+  }
+}
+
+function onTriggerKeydown(event: KeyboardEvent) {
+  if (isOpen.value) return
+  const allowed = new Set(['Tab', 'Enter', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'])
+  if (allowed.has(event.key)) return
+  event.preventDefault()
+}
 
 useBodyScrollLock(sheetOpen)
 
@@ -108,18 +160,24 @@ onUnmounted(() => {
     <div
       ref="triggerWrapRef"
       class="multi-trigger-wrap"
-      :class="{ 'multi-trigger-wrap--open': isOpen }"
+      :class="{
+        'multi-trigger-wrap--open': isOpen,
+        'multi-trigger-wrap--has-value': hasSelection && !isOpen,
+      }"
     >
       <input
         class="multi-trigger multi-trigger-input"
         :class="{ 'multi-trigger--open': isOpen }"
         type="search"
-        :value="isOpen ? menuSearchText : ''"
-        :placeholder="triggerLabel"
+        :value="inputDisplayValue"
+        :placeholder="inputPlaceholder"
+        :readonly="!isOpen && !hasSelection"
         :aria-label="`${label}筛选`"
         @focus="() => { if (!isOpen) toggle() }"
         @click.stop="() => { if (!isOpen) toggle() }"
         @input="menuSearchText = ($event.target as HTMLInputElement).value"
+        @search="onNativeSearch"
+        @keydown="onTriggerKeydown"
       />
       <button
         class="multi-trigger-toggle"

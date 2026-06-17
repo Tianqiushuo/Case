@@ -196,16 +196,19 @@ const showCustomerIntro = computed(() =>
       </div>
 
       <div v-if="drawerActions" class="drawer-actions drawer-actions--sticky">
-        <button
-          class="plain-button"
-          type="button"
-          :disabled="!item.imageReady"
-          :title="item.imageReady ? '在新标签页打开案例 PDF' : '该案例暂无原始附件'"
-          @click.stop.prevent="emit('viewSource')"
-        >
-          <i class="fa-regular fa-file-pdf" aria-hidden="true" />
-          查看原始资料
-        </button>
+        <div class="drawer-action-source-wrap">
+          <span class="source-hint-bubble" aria-hidden="true">点我查看原始文件</span>
+          <button
+            class="plain-button"
+            type="button"
+            :disabled="!item.imageReady"
+            :title="item.imageReady ? '在新标签页打开案例 PDF' : '该案例暂无原始附件'"
+            @click.stop.prevent="emit('viewSource')"
+          >
+            <i class="fa-regular fa-file-pdf" aria-hidden="true" />
+            查看原始资料
+          </button>
+        </div>
         <button
           class="primary-button"
           type="button"

@@ -33,6 +33,7 @@ const {
   loading,
   error,
   toggleFilter,
+  clearFilterField,
   resetAll,
   search,
   smartSearch,
@@ -117,6 +118,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         @chip="applyChip"
         @scale-range="setScaleRange"
         @toggle-filter="toggleFilter"
+        @clear-filter="clearFilterField"
       />
 
       <section class="content">
