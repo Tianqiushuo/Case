@@ -139,7 +139,7 @@ SOLUTION_TOPOLOGY_FOOTER = re.compile(
     re.DOTALL,
 )
 PROMO_BLOCK_RE = re.compile(
-    r"(?:信锐(?:网络)?控制器自带|信锐自主研发|信锐金融精选|制造选信锐|精选方案及案例|大屏展示)"
+    r"(?:信锐(?:网络)?控制器自带(?:大屏展示)?|信锐自主研发|信锐金融精选|制造选信锐|精选方案及案例)"
     r"|(?:\s|^)信锐[\u4e00-\u9fa5]{2,20}(?:方案|交换机).{0,80}"
     r"|https?://[^\s]+",
     re.IGNORECASE,
