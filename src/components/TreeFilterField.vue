@@ -73,12 +73,17 @@ function onClearSelection() {
 function onNativeSearch(event: Event) {
   const el = event.target as HTMLInputElement
   if (!el.value.trim()) {
-    if (isOpen.value) {
-      menuSearchText.value = ''
+    if (hasSelection.value) {
+      onClearSelection()
       return
     }
-    if (hasSelection.value) onClearSelection()
+    if (isOpen.value) menuSearchText.value = ''
   }
+}
+
+function onTriggerActivate(event: Event) {
+  if ((event.target as HTMLElement).closest('.multi-trigger-clear')) return
+  if (!isOpen.value) toggle()
 }
 
 function onTriggerKeydown(event: KeyboardEvent) {
@@ -168,17 +173,27 @@ onUnmounted(() => {
       <input
         class="multi-trigger multi-trigger-input"
         :class="{ 'multi-trigger--open': isOpen }"
-        type="search"
+        :type="isOpen ? 'search' : 'text'"
         :value="inputDisplayValue"
         :placeholder="inputPlaceholder"
-        :readonly="!isOpen && !hasSelection"
+        :readonly="!isOpen && hasSelection"
         :aria-label="`${label}筛选`"
-        @focus="() => { if (!isOpen) toggle() }"
-        @click.stop="() => { if (!isOpen) toggle() }"
+        @focus="onTriggerActivate"
+        @click.stop="onTriggerActivate"
         @input="menuSearchText = ($event.target as HTMLInputElement).value"
         @search="onNativeSearch"
         @keydown="onTriggerKeydown"
       />
+      <button
+        v-if="hasSelection && !isOpen"
+        class="multi-trigger-clear"
+        type="button"
+        aria-label="清除已选"
+        @mousedown.prevent
+        @click.stop.prevent="onClearSelection"
+      >
+        ×
+      </button>
       <button
         class="multi-trigger-toggle"
         type="button"

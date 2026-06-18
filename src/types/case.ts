@@ -23,6 +23,8 @@ export interface CaseItem {
   tags: string[]
   source: string
   updatedAt: string
+  projectTime?: string
+  salesOwner?: string
   projectBackground?: string
   requirements?: string
   solution?: string

@@ -51,34 +51,41 @@ export const industryTreeData: TreeNode[] = [
   },
 ]
 
-/** API 未返回产品树时的兜底（与 data/product_mapping.json 一致） */
+/** API 未返回产品树时的兜底（与 data/product_mapping.json 一致，仅一二级） */
 export const PRODUCT_TREE_FALLBACK: TreeNode[] = [
-  { label: 'Wi-Fi 6室外AP', children: ['Wi-Fi 6室外AP'] },
+  { label: 'NSMC', children: ['NAC', 'NMC', 'SFG', 'SIG', 'vNAC', 'vNMC', '信创控制器', '旧网关', '智简网关'] },
   {
-    label: 'Wi-Fi 6放装AP',
-    children: ['Wi-Fi 6信创吸顶AP', 'Wi-Fi 6吸顶AP', 'Wi-Fi 6智感全光AP', 'Wi-Fi 6智感吸顶AP'],
+    label: '交换机',
+    children: [
+      '万兆全光', '信创交换机', '光模块', '光纤配线架', '全光4.0', '其他', '千+万POE', '千+万接入', '千+千POE',
+      '千+千光盒', '千+千接入', '千兆全光', '国产化交换机', '智感交换机', '标准框', '波分复用器', '澎湃框', '电源',
+      '百兆交换机', '网管型', '集中供电模块', '非管型',
+    ],
   },
   {
-    label: 'Wi-Fi 6面板AP',
-    children: ['Wi-Fi 6信创面板AP', 'Wi-Fi 6智感面板AP', 'Wi-Fi 6高教全光AP', 'Wi-Fi 6高教面板AP', 'Wi-Fi 7面板AP'],
+    label: '无线',
+    children: [
+      'POE接入', 'Wi-Fi 7', '一机成网', '信创AP', '光AP', '全光2.0', '全光4.0', '其他', '功分AP中端', '吸顶AP中端',
+      '吸顶AP低端', '吸顶AP高端', '吸顶XAP', '定向AP中端', '室外AP', '室外AP中端', '室外AP高端', '室外XAP',
+      '工业网关', '放装AP低端', '智联星', '海外配件', '物联网网关', '物联网网关中端', '融合AP中端', '车载AP中端',
+      '面板AP中端', '面板AP低端', '面板XAP',
+    ],
   },
-  { label: 'Wi-Fi 7室外AP', children: ['Wi-Fi 7智感室外AP'] },
-  { label: 'Wi-Fi 7放装AP', children: ['Wi-Fi 7智感吸顶AP'] },
-  { label: 'Wi-Fi 7面板AP', children: ['Wi-Fi 7智感全光AP', 'Wi-Fi 7面板AP', 'Wi-Fi 7高教全光AP'] },
-  { label: '出口安全网关', children: ['极智安全融合网关'] },
-  { label: '场景化无线', children: ['Wi-Fi 6内置定向智感AP', 'Wi-Fi 6物联融合AP', 'Wi-Fi 6零漫游'] },
-  { label: '工业网关', children: ['工业网关'] },
+  { label: '服务', children: ['服务'] },
+  { label: '深信服产品', children: ['深信服产品'] },
   {
-    label: '接入PoE交换机',
-    children: ['国产化交换机', '安视接入PoE交换机', '智感接入PoE交换机', '标准接入PoE交换机', '蜂速接入PoE交换机'],
+    label: '物联网',
+    children: [
+      'IPSIP', 'IS物联网传感器', '不统计', '会议主机', '会议投屏器', '信创IPSIP', '全向麦', '其他', '同频',
+      '同频会议管理平台', '平台网关类', '数据采集网关', '智慧会议管理平台', '智能协作屏', '服务配件类', '机房类',
+      '物联网WAC', '物联网交换机', '物联网传感器', '物联网板卡', '物联网网关', '空开类', '第三方物联网传感器',
+      '自研物联网传感器', '采集主机', '门锁类',
+    ],
   },
-  {
-    label: '接入交换机',
-    children: ['国产化交换机', '安视接入交换机', '智感接入交换机', '标准接入交换机', '蜂速接入交换机'],
-  },
-  { label: '无线控制器', children: ['iBrian NMC智能网络管理中心', '网络控制器'] },
-  { label: '核心交换机', children: ['核心交换机', '澎湃核心交换机'] },
-  { label: '汇聚交换机', children: ['国产化交换机', '安视汇聚交换机'] },
+  { label: '硬件耗损费', children: ['硬件耗损费'] },
+  { label: '移动云saas', children: ['移动云saas'] },
+  { label: '配件', children: ['光模块'] },
+  { label: '防火墙', children: ['防火墙'] },
 ]
 
 export const productTreeData: TreeNode[] = [

@@ -8,11 +8,11 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/sf/api/cases': {
-        target: 'http://127.0.0.1:8001',
+        target: 'http://127.0.0.1:8003',
         changeOrigin: true,
       },
       '/sf/api/taxonomy': {
-        target: 'http://127.0.0.1:8001',
+        target: 'http://127.0.0.1:8003',
         changeOrigin: true,
       },
     },

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { CaseItem } from '../types/case'
 import { cleanIntroDisplay, shouldShowCustomerIntro } from '../utils/caseContent'
 import { displayCustomerName } from '../utils/displayName'
+import { formatProjectDate } from '../utils/formatDisplay'
 
 const props = defineProps<{
   item: CaseItem
@@ -48,7 +49,6 @@ const customerName = computed(() =>
   displayCustomerName(props.item.name, props.item.projectBackground || props.item.summary),
 )
 
-
 const isOpenable = computed(() => props.clickable && props.item.type === 'standard')
 
 function onCardClick() {
@@ -80,6 +80,10 @@ function onCardClick() {
       </span>
       <span v-if="mergedPills.length" class="case-meta">
         <span v-for="pill in mergedPills" :key="pill" class="case-meta-item">{{ pill }}</span>
+      </span>
+      <span v-if="item.projectTime || item.type === 'standard'" class="case-meta case-meta--sale">
+        <span v-if="item.projectTime" class="case-meta-item">建设时间 {{ formatProjectDate(item.projectTime) }}</span>
+        <span v-if="item.type === 'standard'" class="case-meta-item">销售 {{ item.salesOwner || '未标注' }}</span>
       </span>
       <p v-if="showCardSummary" class="case-desc case-desc--clamped">
         {{ cleanIntroDisplay(item.projectBackground || item.summary, customerName) }}

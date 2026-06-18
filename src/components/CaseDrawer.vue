@@ -11,6 +11,7 @@ import {
   shouldShowCustomerIntro,
 } from '../utils/caseContent'
 import { displayCustomerName } from '../utils/displayName'
+import { formatProjectDate } from '../utils/formatDisplay'
 import DetailContent from './DetailContent.vue'
 
 const props = defineProps<{
@@ -83,6 +84,11 @@ const detailPills = computed(() => {
 const showCustomerIntro = computed(() =>
   shouldShowCustomerIntro(props.item?.projectBackground, props.item?.summary),
 )
+
+const caseBuildTime = computed(() => formatProjectDate(props.item?.projectTime))
+const salesOwner = computed(() => (props.item?.salesOwner || '').trim())
+const showCaseMeta = computed(() => Boolean(caseBuildTime.value || props.item?.type === 'standard'))
+const salesOwnerLabel = computed(() => salesOwner.value || '未标注')
 </script>
 
 <template>
@@ -92,6 +98,16 @@ const showCustomerIntro = computed(() =>
         <div>
           <h2 id="drawerTitle">{{ companyName }}</h2>
           <p>{{ item.region || `${item.province} / ${item.city}` }} · {{ item.industry }} · {{ displayScale(item) }}</p>
+          <p v-if="showCaseMeta" class="drawer-head-meta case-sale-meta">
+            <span v-if="caseBuildTime" class="case-sale-meta-item">
+              <i class="fa-regular fa-calendar" aria-hidden="true" />
+              案例建设时间：{{ caseBuildTime }}
+            </span>
+            <span class="case-sale-meta-item" :class="{ 'case-sale-meta-item--muted': !salesOwner }">
+              <i class="fa-regular fa-user" aria-hidden="true" />
+              销售人：{{ salesOwnerLabel }}
+            </span>
+          </p>
         </div>
         <button class="close" type="button" aria-label="关闭" @click="emit('close')">×</button>
       </div>
@@ -109,6 +125,16 @@ const showCustomerIntro = computed(() =>
               <span v-if="item.product && item.product !== '未标注产品'" class="detail-tag">{{ item.product }}</span>
               <span class="detail-tag">{{ displayScale(item) }}</span>
               <span v-for="pill in detailPills" :key="pill" class="detail-tag">{{ pill }}</span>
+            </div>
+            <div v-if="showCaseMeta" class="case-sale-meta">
+              <span v-if="caseBuildTime" class="case-sale-meta-item">
+                <i class="fa-regular fa-calendar" aria-hidden="true" />
+                案例建设时间：{{ caseBuildTime }}
+              </span>
+              <span class="case-sale-meta-item" :class="{ 'case-sale-meta-item--muted': !salesOwner }">
+                <i class="fa-regular fa-user" aria-hidden="true" />
+                销售人：{{ salesOwnerLabel }}
+              </span>
             </div>
           </div>
 
@@ -196,19 +222,16 @@ const showCustomerIntro = computed(() =>
       </div>
 
       <div v-if="drawerActions" class="drawer-actions drawer-actions--sticky">
-        <div class="drawer-action-source-wrap">
-          <span class="source-hint-bubble" aria-hidden="true">点我查看原始文件</span>
-          <button
-            class="plain-button"
-            type="button"
-            :disabled="!item.imageReady"
-            :title="item.imageReady ? '在新标签页打开案例 PDF' : '该案例暂无原始附件'"
-            @click.stop.prevent="emit('viewSource')"
-          >
-            <i class="fa-regular fa-file-pdf" aria-hidden="true" />
-            查看原始资料
-          </button>
-        </div>
+        <button
+          class="plain-button plain-button--source"
+          type="button"
+          :disabled="!item.imageReady"
+          :title="item.imageReady ? '在新标签页打开案例 PDF' : '该案例暂无原始附件'"
+          @click.stop.prevent="emit('viewSource')"
+        >
+          <i class="fa-regular fa-file-pdf" aria-hidden="true" />
+          查看原始资料
+        </button>
         <button
           class="primary-button"
           type="button"

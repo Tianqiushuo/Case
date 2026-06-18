@@ -24,6 +24,8 @@ interface ApiCaseItem {
   tags?: string[]
   source?: string
   updated_at?: string
+  project_time?: string
+  sales_owner?: string
   project_background?: string | null
   requirements?: string | null
   solution?: string | null
@@ -80,6 +82,8 @@ function mapCaseItem(raw: ApiCaseItem): CaseItem {
     tags: raw.tags || [],
     source: raw.source || '',
     updatedAt: raw.updated_at || '',
+    projectTime: raw.project_time || undefined,
+    salesOwner: raw.sales_owner || undefined,
     projectBackground: raw.project_background || undefined,
     requirements: raw.requirements || undefined,
     solution: raw.solution || undefined,
