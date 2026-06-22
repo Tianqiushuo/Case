@@ -95,3 +95,12 @@ class HealthResponse(BaseModel):
     database: str
     sales_cases: int
     non_standard_cases: int
+
+
+class CaseAuthSessionResponse(BaseModel):
+    user_code: str
+    user_name: str
+    work_no: str
+    office_name: str
+    office_region: str | None = None
+    issued_at: str

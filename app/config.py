@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     oss_internal_host: str = "itminio.sangfor.com"
     oss_public_base: str = "https://itminio.atrust.sangfor.com"
 
+    case_auth_required: bool = False
+    case_auth_aes_key: str = "254860246sundray"
+    case_auth_aes_iv: str = "sundray652202501"
+    case_auth_token_ttl_seconds: int = 28800
+    case_auth_login_url: str = "https://order.atrust.sangfor.com/sd/index.php/api/clue/caseLogin"
+
     @property
     def database_url(self) -> str:
         return (

@@ -19,8 +19,13 @@ data:
   MYSQL_PORT: "3306"
   MYSQL_USER: "sdkb"
   MYSQL_DATABASE: case_archiving
-  CORS_ORIGINS: "https://case-assistant.example.com"
+  CORS_ORIGINS: "https://filebase-sundray.atrust.sangfor.com,https://filebase.sundray.com"
   NON_STANDARD_ID_OFFSET: "1000000"
+  CASE_AUTH_REQUIRED: "true"
+  CASE_AUTH_AES_KEY: "254860246sundray"
+  CASE_AUTH_AES_IV: "sundray652202501"
+  CASE_AUTH_TOKEN_TTL_SECONDS: "28800"
+  CASE_AUTH_LOGIN_URL: "https://order.atrust.sangfor.com/sd/index.php/api/clue/caseLogin"
   OSS_UPLOAD_URL: "http://itgw.sangfor.com/platform/minio/oss/upload"
   OSS_BUCKET_NAME: sundray-portal
   OSS_FOLDER_PREFIX: agent/case_pdf
@@ -99,8 +104,8 @@ data:
             alias /usr/share/nginx/html/;
             try_files $uri $uri/ /case/index.html;
         }
-        location /api/ {
-            proxy_pass http://dw-case-api:8000/api/;
+        location /sf/api/ {
+            proxy_pass http://dw-case-api:8000/sf/api/;
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
             proxy_read_timeout 120s;
@@ -168,7 +173,7 @@ spec:
                 name: dw-case-web
                 port:
                   number: 80
-          - path: /api
+          - path: /sf/api
             pathType: Prefix
             backend:
               service:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import String, case as sql_case, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models import NonStandardSalesCase, SalesCase
@@ -16,6 +16,7 @@ from app.services.case_mapper import (
     normalize_query,
     parse_raw_json,
 )
+from app.services.case_auth import CaseUserContext
 from app.services.case_content import _CATALOG_SEGMENT_NAMES, is_phantom_catalog_case
 from app.services.prefecture_cities import canonical_city_display
 from app.services.product_mapping_loader import load_product_tree_from_mapping
@@ -233,18 +234,34 @@ def _apply_nonstandard_sql_filters(stmt, filters, normalized_query: str):
     return stmt.where(*clauses)
 
 
-def search_cases(db: Session, payload: CaseSearchRequest) -> CaseSearchResponse:
+def _apply_sort(stmt, model, *, sort: str, office_region: str | None):
+    """按照规模排序：全库按 device_count 降序，与地区无关。
+
+    综合排序：用户办事处案例优先，办事处内按规模（device_count）降序；
+    其余地区案例保持默认 id 升序。
+    """
+    if sort == "按照规模排序":
+        return stmt.order_by(func.coalesce(model.device_count, 0).desc(), model.id.asc())
+    if office_region:
+        is_home = model.region == office_region
+        return stmt.order_by(
+            sql_case((is_home, 0), else_=1).asc(),
+            sql_case((is_home, func.coalesce(model.device_count, 0)), else_=0).desc(),
+            model.id.asc(),
+        )
+    return stmt.order_by(model.id.asc())
+
+
+def search_cases(db: Session, payload: CaseSearchRequest, user: CaseUserContext | None = None) -> CaseSearchResponse:
     filters = payload.filters
     normalized = normalize_query(payload.query) if payload.query_active else ""
     page_size = max(payload.page_size, 1)
+    office_region = user.office_region if user else None
 
     if payload.type == "standard":
         base = select(SalesCase)
         base = _apply_standard_sql_filters(base, filters, normalized)
-        if payload.sort == "按照规模排序":
-            base = base.order_by(func.coalesce(SalesCase.device_count, 0).desc(), SalesCase.id.asc())
-        else:
-            base = base.order_by(SalesCase.id.asc())
+        base = _apply_sort(base, SalesCase, sort=payload.sort, office_region=office_region)
 
         total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
         page_count = max(1, (total + page_size - 1) // page_size)
@@ -255,10 +272,7 @@ def search_cases(db: Session, payload: CaseSearchRequest) -> CaseSearchResponse:
     else:
         base = select(NonStandardSalesCase)
         base = _apply_nonstandard_sql_filters(base, filters, normalized)
-        if payload.sort == "按照规模排序":
-            base = base.order_by(func.coalesce(NonStandardSalesCase.device_count, 0).desc(), NonStandardSalesCase.id.asc())
-        else:
-            base = base.order_by(NonStandardSalesCase.id.asc())
+        base = _apply_sort(base, NonStandardSalesCase, sort=payload.sort, office_region=office_region)
 
         total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
         page_count = max(1, (total + page_size - 1) // page_size)
