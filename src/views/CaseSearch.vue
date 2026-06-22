@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import CaseDrawer from '../components/CaseDrawer.vue'
 import CaseResultsPanel from '../components/CaseResultsPanel.vue'
 import FilterPanel from '../components/FilterPanel.vue'
+import MobileFilterDrawer from '../components/MobileFilterDrawer.vue'
 import { downloadCaseAttachment, openCaseAttachmentInNewTab } from '../composables/useCaseAttachment'
 import { useCaseSearch } from '../composables/useCaseSearch'
 import { useSharedBreakpoint } from '../composables/useBreakpoint'
@@ -50,12 +51,22 @@ const mobileFiltersOpen = ref(false)
 let viewSourceLock = false
 const { isMobile } = useSharedBreakpoint()
 
-async function toggleMobileFilters() {
+function toggleMobileFilters() {
   mobileFiltersOpen.value = !mobileFiltersOpen.value
-  if (mobileFiltersOpen.value) {
-    await nextTick()
-    document.querySelector('.filter-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
+}
+
+function closeMobileFilters() {
+  mobileFiltersOpen.value = false
+}
+
+function onMobileSearch() {
+  search()
+  closeMobileFilters()
+}
+
+function onMobileReset() {
+  resetAll()
+  closeMobileFilters()
 }
 
 async function onShare() {
@@ -86,7 +97,13 @@ function onViewSource() {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') closeDrawer()
+  if (event.key === 'Escape') {
+    if (mobileFiltersOpen.value) {
+      closeMobileFilters()
+      return
+    }
+    closeDrawer()
+  }
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -99,6 +116,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     <div class="shell">
       <h1 class="app-title">客户案例助手</h1>
       <FilterPanel
+        :layout="isMobile ? 'search-only' : 'full'"
         :query="query"
         :filter-labels="filterLabels"
         :selected-filters="selectedFilters"
@@ -109,9 +127,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         :scale-min="scaleMin"
         :scale-max="scaleMax"
         :active-chip="activeChip"
-        :manual-filters-open="!isMobile || mobileFiltersOpen"
         @reset="resetAll"
-        @search="search(); mobileFiltersOpen = false"
+        @search="search"
         @smart-search="smartSearch"
         @update:query="query = $event"
         @update:customer-name="customerName = $event"
@@ -120,6 +137,32 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         @toggle-filter="toggleFilter"
         @clear-filter="clearFilterField"
       />
+
+      <MobileFilterDrawer
+        v-if="isMobile"
+        :open="mobileFiltersOpen"
+        @close="closeMobileFilters"
+        @search="onMobileSearch"
+        @reset="onMobileReset"
+      >
+        <FilterPanel
+          layout="filters-only"
+          :query="query"
+          :filter-labels="filterLabels"
+          :selected-filters="selectedFilters"
+          :province-cities="provinceCities"
+          :industry-tree-data="industryTreeData"
+          :product-tree-data="productTreeData"
+          :customer-name="customerName"
+          :scale-min="scaleMin"
+          :scale-max="scaleMax"
+          :active-chip="activeChip"
+          @update:customer-name="customerName = $event"
+          @scale-range="setScaleRange"
+          @toggle-filter="toggleFilter"
+          @clear-filter="clearFilterField"
+        />
+      </MobileFilterDrawer>
 
       <section class="content">
         <CaseResultsPanel

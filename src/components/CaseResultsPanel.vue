@@ -93,10 +93,9 @@ function onJump(maxPage: number) {
     <div class="case-list">
       <div v-if="!pageItems.length" class="empty-visual">暂无匹配案例，请调整筛选条件。</div>
       <CaseCard
-        v-for="(item, index) in pageItems"
+        v-for="item in pageItems"
         :key="item.id"
         :item="item"
-        :rank="(currentPage - 1) * 10 + index + 1"
         :active="activeCaseId === item.id"
         :clickable="activeTypeFilter === 'standard'"
         :display-scale="displayScale"

@@ -71,7 +71,9 @@ export function normalizeProductTree(items: Array<TreeNode | string | Record<str
     .sort(([a], [b]) => a.localeCompare(b, 'zh-CN'))
     .map(([label, minors]) => ({
       label,
-      children: [...minors].sort((a, b) => a.localeCompare(b, 'zh-CN')),
+      children: [...minors]
+        .filter((child) => !(label === '物联网' && child === '不统计'))
+        .sort((a, b) => a.localeCompare(b, 'zh-CN')),
     }))
 }
 

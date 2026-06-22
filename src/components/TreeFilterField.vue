@@ -219,6 +219,9 @@ onUnmounted(() => {
           @toggle="(g, v, c) => emit('toggle', g, v, c)"
           @toggle-node="toggleNode"
         />
+        <div class="cascader-dropdown-footer">
+          <button class="primary-button cascader-confirm-btn" type="button" @click.stop="close">确认</button>
+        </div>
       </div>
     </div>
 

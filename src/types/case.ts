@@ -4,6 +4,11 @@ export type TypeFilter = 'standard' | 'nonstandard'
 
 export type SortOption = '综合排序' | '按照规模排序'
 
+export interface ProductAffiliationEntry {
+  major: string
+  minor: string
+}
+
 export interface CaseItem {
   id: number
   name: string
@@ -13,6 +18,7 @@ export interface CaseItem {
   region?: string
   industry: string
   product: string
+  productAffiliation?: ProductAffiliationEntry[]
   scaleNumber: number
   scale: string
   scaleDisplay: string

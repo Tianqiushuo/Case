@@ -892,6 +892,13 @@ export function repairMineruOcrGarbage(content: string | null | undefined): stri
   return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
+function stripLeadingColons(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => line.replace(/^\s*(?:[：:])+/, '').trimEnd())
+    .join('\n')
+}
+
 export function sanitizeDisplayText(
   content: string | null | undefined,
   companyName?: string,
@@ -908,6 +915,7 @@ export function sanitizeDisplayText(
   )
   text = stripPptTailArtifacts(text, companyName)
   text = stripPptPollution(text, companyName)
+  text = stripLeadingColons(text)
 
   return text.replace(/\n{3,}/g, '\n\n').trim()
 }

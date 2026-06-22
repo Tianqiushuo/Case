@@ -3,11 +3,11 @@ import { computed } from 'vue'
 import type { CaseItem } from '../types/case'
 import { cleanIntroDisplay, shouldShowCustomerIntro } from '../utils/caseContent'
 import { displayCustomerName } from '../utils/displayName'
+import { formatProductTags } from '../utils/productTags'
 import { formatProjectDate } from '../utils/formatDisplay'
 
 const props = defineProps<{
   item: CaseItem
-  rank: number
   active: boolean
   clickable: boolean
   displayScale: (item: CaseItem) => string
@@ -33,13 +33,7 @@ const mergedPills = computed(() => {
   return pills
 })
 
-const productParts = computed(() =>
-  props.item.product
-    .split(/[、,，]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 4),
-)
+const productParts = computed(() => formatProductTags(props.item))
 
 const showCardSummary = computed(() =>
   shouldShowCustomerIntro(props.item.projectBackground, props.item.summary),
@@ -70,7 +64,6 @@ function onCardClick() {
     @keydown.enter.prevent="onCardClick"
     @keydown.space.prevent="onCardClick"
   >
-    <span class="rank">{{ rank }}</span>
     <span class="case-main">
       <span class="case-title-row">
         <span class="type-badge" :class="{ simple: item.type === 'nonstandard' }">

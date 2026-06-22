@@ -14,6 +14,7 @@ interface ApiCaseItem {
   region?: string
   industry: string
   product: string
+  product_affiliation?: Array<{ major: string; minor: string }>
   scale_number: number
   scale: string
   scale_display: string
@@ -72,6 +73,10 @@ function mapCaseItem(raw: ApiCaseItem): CaseItem {
     region: raw.region || `${raw.province} / ${raw.city}`,
     industry: raw.industry,
     product: raw.product,
+    productAffiliation: (raw.product_affiliation || []).map((entry) => ({
+      major: entry.major || '',
+      minor: entry.minor || '',
+    })),
     scaleNumber: raw.scale_number,
     scale: raw.scale,
     scaleDisplay: raw.scale_display,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { FilterGroup, SelectedFilters, TreeNode } from '../types/case'
 import { QUICK_CHIPS } from '../utils/caseUtils'
 import TreeFilterField from './TreeFilterField.vue'
@@ -19,7 +20,7 @@ const props = defineProps<{
   scaleMin: number | null
   scaleMax: number | null
   activeChip: string | null
-  manualFiltersOpen?: boolean
+  layout?: 'full' | 'search-only' | 'filters-only'
 }>()
 
 const emit = defineEmits<{
@@ -34,25 +35,31 @@ const emit = defineEmits<{
   scaleRange: [min: number | null, max: number | null]
 }>()
 
+const panelLayout = computed(() => props.layout ?? 'full')
+const showSearchRow = computed(() => panelLayout.value !== 'filters-only')
+const showChips = computed(() => panelLayout.value === 'full')
+const showManualFilters = computed(() => panelLayout.value !== 'search-only')
+const showInlineActions = computed(() => panelLayout.value === 'full')
+
 function onQueryInput(event: Event) {
   emit('update:query', (event.target as HTMLInputElement).value)
 }
 
-function onScaleInput(field: 'min' | 'max', event: Event) {
+function onScaleInput(event: Event) {
   const raw = (event.target as HTMLInputElement).value.trim()
   const value = raw === '' ? null : Math.max(1, Number(raw) || 1)
-  emit('scaleRange', field === 'min' ? value : props.scaleMin, field === 'max' ? value : props.scaleMax)
+  emit('scaleRange', value, null)
 }
 </script>
 
 <template>
   <section
     class="panel filter-panel"
-    :class="{ 'manual-filters-open': manualFiltersOpen }"
+    :class="{ 'filter-panel--filters-only': panelLayout === 'filters-only' }"
     aria-label="案例筛选"
   >
     <div class="filters">
-      <div class="search-row">
+      <div v-if="showSearchRow" class="search-row">
         <input
           class="query"
           :value="query"
@@ -64,7 +71,7 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
         <button class="primary-button" type="button" @click="emit('smartSearch')">智能搜索</button>
       </div>
 
-      <div class="chips" aria-label="搜索提示词">
+      <div v-if="showChips" class="chips" aria-label="搜索提示词">
         <button
           v-for="chip in QUICK_CHIPS"
           :key="chip"
@@ -77,7 +84,7 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
         </button>
       </div>
 
-      <div class="manual-filters">
+      <div v-if="showManualFilters" class="manual-filters">
         <TreeFilterField
           v-if="Object.keys(provinceCities).length"
           label="省市区"
@@ -124,30 +131,19 @@ function onScaleInput(field: 'min' | 'max', event: Event) {
         </div>
         <div class="field scale-field">
           <label for="scaleMin">规模</label>
-          <div class="range-inputs">
-            <input
-              id="scaleMin"
-              type="number"
-              min="1"
-              step="1"
-              placeholder="最小值 单位：台（销售量）"
-              :value="scaleMin ?? ''"
-              @input="onScaleInput('min', $event)"
-            />
-            <span>~</span>
-            <input
-              id="scaleMax"
-              type="number"
-              min="1"
-              step="1"
-              placeholder="最大值 单位：台（销售量）"
-              :value="scaleMax ?? ''"
-              @input="onScaleInput('max', $event)"
-            />
-          </div>
+          <input
+            id="scaleMin"
+            class="scale-min-input"
+            type="number"
+            min="1"
+            step="1"
+            placeholder="最小值 单位：台（销售量）"
+            :value="scaleMin ?? ''"
+            @input="onScaleInput($event)"
+          />
         </div>
 
-        <div class="filter-actions">
+        <div v-if="showInlineActions" class="filter-actions">
           <button class="primary-button" type="button" @click="emit('search')">搜索</button>
           <button class="plain-button" type="button" @click="emit('reset')">重置</button>
         </div>
