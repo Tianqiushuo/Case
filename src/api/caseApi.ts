@@ -1,5 +1,7 @@
 import { CASE_API } from '../config/apiPaths'
 import type { CaseItem, FilterGroup, SelectedFilters, SortOption, TreeNode, TypeFilter } from '../types/case'
+import { handleCaseAuthFailure } from '../composables/useCaseAuth'
+import { getCaseAuthToken } from '../utils/caseAuthToken'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 import { normalizeProductTree } from '../utils/productTree'
 
@@ -114,16 +116,71 @@ function filtersPayload(
   }
 }
 
+function formatApiError(status: number, text: string): string {
+  const body = text.trim()
+  if (body.startsWith('<!') || body.includes('<html')) {
+    if (status === 404) {
+      return '案例 API 未就绪（404）：请确认网关已将 /sf/api/cases 反代到 dw_api，或检查 VITE_CASE_API_BASE_URL'
+    }
+    return `案例 API 异常（${status}），请稍后重试或联系管理员`
+  }
+  try {
+    const json = JSON.parse(body) as { detail?: string | { message?: string } }
+    if (typeof json.detail === 'string') return json.detail
+    if (json.detail && typeof json.detail === 'object' && json.detail.message) {
+      return json.detail.message
+    }
+  } catch {
+    // not json
+  }
+  return body || `请求失败: ${status}`
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getCaseAuthToken()
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8',
+    ...(init?.headers as Record<string, string> | undefined),
+  }
+  if (token) headers['X-Case-Token'] = token
+
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json; charset=utf-8', ...(init?.headers || {}) },
     ...init,
+    headers,
   })
+  if (response.status === 401) {
+    let detail: { login_url?: string } | undefined
+    try {
+      const body = await response.json()
+      detail = body?.detail
+    } catch {
+      detail = undefined
+    }
+    handleCaseAuthFailure(detail)
+    throw new Error('登录已失效，正在跳转统一权限平台…')
+  }
   if (!response.ok) {
     const text = await response.text()
-    throw new Error(text || `请求失败: ${response.status}`)
+    throw new Error(formatApiError(response.status, text))
   }
   return response.json() as Promise<T>
+}
+
+export interface CaseAuthSession {
+  user_code: string
+  user_name: string
+  work_no: string
+  office_name: string
+  office_region: string | null
+  issued_at: string
+}
+
+export async function fetchCaseAuthConfig() {
+  return request<{ required: boolean; login_url: string }>(CASE_API.authConfig)
+}
+
+export async function fetchCaseAuthSession() {
+  return request<CaseAuthSession>(CASE_API.authSession)
 }
 
 export async function searchCases(params: SearchParams) {

@@ -10,4 +10,6 @@ export const CASE_API = {
   attachmentPdf: (id: number, disposition: 'inline' | 'attachment' = 'inline') =>
     `/sf/api/cases/${id}/attachment/pdf?disposition=${disposition}`,
   taxonomyFilters: '/sf/api/taxonomy/filters',
+  authConfig: '/sf/api/cases/auth/config',
+  authSession: '/sf/api/cases/auth/session',
 } as const

@@ -1,4 +1,5 @@
 import { computed, onMounted, reactive, ref } from 'vue'
+import { ensureCaseAuth } from './useCaseAuth'
 import { fetchCaseDetail, fetchTaxonomyFilters, searchCases } from '../api/caseApi'
 import { PRODUCT_TREE_FALLBACK } from '../data/filterData'
 import {
@@ -256,6 +257,7 @@ export function useCaseSearch() {
   }
 
   onMounted(async () => {
+    await ensureCaseAuth()
     await loadTaxonomy()
     await refreshResults()
   })

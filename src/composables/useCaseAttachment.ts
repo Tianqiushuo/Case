@@ -1,16 +1,21 @@
 import { CASE_API } from '../config/apiPaths'
 import type { CaseItem } from '../types/case'
+import { appendCaseAuthQuery, getCaseAuthToken } from '../utils/caseAuthToken'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 
 const API_BASE = resolveCaseApiBase()
 
 export function caseAttachmentUrl(caseId: number, disposition: 'inline' | 'attachment' = 'inline') {
   const path = CASE_API.attachmentPdf(caseId, disposition)
-  return API_BASE ? `${API_BASE}${path}` : path
+  const withBase = API_BASE ? `${API_BASE}${path}` : path
+  return appendCaseAuthQuery(withBase)
 }
 
 async function fetchAttachmentBlob(item: CaseItem, disposition: 'inline' | 'attachment') {
-  const response = await fetch(caseAttachmentUrl(item.id, disposition))
+  const token = getCaseAuthToken()
+  const headers: Record<string, string> = {}
+  if (token) headers['X-Case-Token'] = token
+  const response = await fetch(caseAttachmentUrl(item.id, disposition), { headers })
   if (!response.ok) {
     const text = await response.text()
     throw new Error(text || 'PDF 读取失败')
