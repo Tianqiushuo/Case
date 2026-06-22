@@ -636,47 +636,115 @@ HOSPITAL_HEADING_IN_TEXT_RE = re.compile(
     r"[\u4e00-\u9fffA-Za-z0-9·（）()]{3,32}"
     r"(?:人民医院|中医医院|中医院|附属医院|妇幼保健院|眼科医院|传染病医院|儿童医院|卫生服务中心|中心医院|总医院)"
 )
+SCHOOL_ORG_HEADING_IN_TEXT_RE = re.compile(
+    r"[\u4e00-\u9fffA-Za-z0-9·（）()]{2,28}"
+    r"(?:师范大学|职业技术学院|职业学院|大学|学院|中学|小学)"
+)
 # 简介正文中「…为一体的三级甲等妇幼保健院」等描述句，非拼图页客户标题
 _HOSPITAL_HEADING_DESC_FRAGMENT_RE = re.compile(
     r"为一体的|等级的|满意的|建设的|位于|是我市|致力于|始终坚持|保健临床|大专科"
 )
+_SCHOOL_HEADING_DESC_FRAGMENT_RE = re.compile(
+    r"智慧教室|无线覆盖|数据中心|物理环境|节能减排|智能环境|人来等开|人走灯关|"
+    r"管理界面|智能巡检|稳定承载|上网权限|ALL\s*IN\s*ONE"
+)
 
 
-def _hospital_headings_in_text(text: str) -> list[tuple[int, str]]:
+def _collage_org_headings_in_text(text: str) -> list[tuple[int, str]]:
     body = re.sub(r"\s+", " ", _normalize_text(text or "")).strip()
     seen: set[str] = set()
     hits: list[tuple[int, str]] = []
-    for m in HOSPITAL_HEADING_IN_TEXT_RE.finditer(body):
-        name = re.sub(r"\s+", "", m.group(0))
-        if _HOSPITAL_HEADING_DESC_FRAGMENT_RE.search(name):
-            continue
-        if name in seen:
-            continue
-        seen.add(name)
-        hits.append((m.start(), name))
+    for pattern, desc_frag in (
+        (HOSPITAL_HEADING_IN_TEXT_RE, _HOSPITAL_HEADING_DESC_FRAGMENT_RE),
+        (SCHOOL_ORG_HEADING_IN_TEXT_RE, _SCHOOL_HEADING_DESC_FRAGMENT_RE),
+    ):
+        for m in pattern.finditer(body):
+            name = re.sub(r"\s+", "", m.group(0))
+            if desc_frag.search(name):
+                continue
+            if pattern is SCHOOL_ORG_HEADING_IN_TEXT_RE and re.search(
+                r"覆盖|巡检|安全|用电|节能|环境|管理界面|无线|组网|认证|能耗|追溯",
+                name,
+            ):
+                continue
+            if re.search(r"挂牌|附属|前身为|始建于|成立于|位于|是一所|是一家", name):
+                continue
+            if name in seen:
+                continue
+            seen.add(name)
+            hits.append((m.start(), name))
+    hits.sort(key=lambda x: x[0])
     return hits
 
 
+def _hospital_headings_in_text(text: str) -> list[tuple[int, str]]:
+    return _collage_org_headings_in_text(text)
+
+
 def detect_collage_hospital_pollution(text: str | None, customer_name: str | None) -> tuple[bool, list[str]]:
-    """PPT 拼图页：正文中出现多家医院标题。"""
+    """PPT 拼图页：正文中出现多家医院/学校/机构标题。"""
     body = (text or "").strip()
     name = sanitize_customer_display_name(customer_name) or (customer_name or "").strip()
     if not body or not name:
         return False, []
-    headings = [h for _, h in _hospital_headings_in_text(body)]
+    headings = _collage_org_headings_in_text(body)
     if len(headings) < 2:
         return False, []
-    foreign = [h for h in headings if name not in h and h not in name and name[:4] not in h]
-    return len(foreign) >= 1, foreign
+    name_compact = re.sub(r"[\s（）()]", "", name)
+    foreign: list[str] = []
+    for _, h in headings:
+        hc = re.sub(r"[\s（）()]", "", h)
+        if name in h or h in name or (len(name) >= 4 and name[:4] in h):
+            continue
+        if name_compact in hc or hc in name_compact:
+            continue
+        foreign.append(h)
+    if len(foreign) >= 2:
+        return True, foreign
+    if len(headings) >= 3 and foreign:
+        return True, foreign
+    if foreign and headings[0][0] <= 12 and headings[0][1] in foreign:
+        return True, foreign
+    return False, []
+
+
+_PLAIN_NEXT_CASE_RE = re.compile(
+    r"\n([^\n#\d]{3,28}(?:医院|中医院|人民医院|总医院|卫生院|大学|学院|中学|集团))\s*\n+\s*(?:用户简介|用户背景|###\s*\*\*用户)",
+    re.M,
+)
 
 
 def extract_collage_customer_block(text: str | None, customer_name: str | None) -> str:
     """拼图页 OCR 混排：截取当前客户名至下一客户标题之间的正文。"""
-    body = re.sub(r"\s+", " ", _normalize_text(text or "")).strip()
+    body = (text or "").strip()
     name = sanitize_customer_display_name(customer_name) or (customer_name or "").strip()
     if not body or not name:
         return body
-    headings = _hospital_headings_in_text(body)
+    for pat in (
+        rf"(?:^|\n)##\s*\*\*{re.escape(name)}\*\*",
+        rf"(?:^|\n)##\s+{re.escape(name)}\s*$",
+        rf"(?:^|\n)##\s*\*\*[^*]*{re.escape(name[:6])}[^*]*\*\*",
+        rf"\*\*{re.escape(name)}\*\*",
+        rf"\*\*[^*]*{re.escape(name[:6])}[^*]*\*\*",
+    ):
+        m = re.search(pat, body, re.M)
+        if m:
+            from app.services.mineru_value import trim_chunk_at_next_case
+
+            return trim_chunk_at_next_case(body[m.start() :]).strip()
+    plain_start = re.search(rf"(?:^|\n){re.escape(name)}\s*\n", body)
+    if plain_start:
+        tail = body[plain_start.start() :]
+        for nm in _PLAIN_NEXT_CASE_RE.finditer(tail, 40):
+            other = nm.group(1).strip()
+            if name in other or other in name or (len(name) >= 4 and name[:4] in other):
+                continue
+            return tail[: nm.start()].strip()
+        from app.services.mineru_value import trim_chunk_at_next_case
+
+        return trim_chunk_at_next_case(tail).strip()
+    flat = re.sub(r"\s+", " ", _normalize_text(body)).strip()
+    headings = _hospital_headings_in_text(flat)
     if not headings:
         return body
     my_idx: int | None = None
@@ -689,8 +757,8 @@ def extract_collage_customer_block(text: str | None, customer_name: str | None) 
     start = headings[my_idx][0]
     if my_idx + 1 < len(headings):
         end = headings[my_idx + 1][0]
-        return body[start:end].strip()
-    return body[start:].strip()
+        return flat[start:end].strip()
+    return flat[start:].strip()
 
 
 def split_collage_block_to_fields(block: str, customer_name: str | None) -> tuple[str, str]:
@@ -718,6 +786,107 @@ def split_collage_block_to_fields(block: str, customer_name: str | None) -> tupl
     else:
         solution = ""
     return scene, solution
+
+
+_BOLD_COLLAGE_NEXT_ORG_RE = re.compile(
+    r"\*\*([^*]{2,40}(?:师范大学|职业技术学院|职业学院|大学|学院|中学|小学|医院|有限公司))\*\*"
+)
+
+
+def extract_education_bold_collage_fields(
+    chunk: str | None,
+    customer_name: str | None,
+) -> dict[str, str] | None:
+    """教育拼图页：**校名** + 若干 **要点**；无客户简介/需求段则对应字段留空。"""
+    body = (chunk or "").strip()
+    name = sanitize_customer_display_name(customer_name) or (customer_name or "").strip()
+    if not body or not name:
+        return None
+    start = None
+    for pat in (
+        rf"\*\*{re.escape(name)}\*\*",
+        rf"\*\*[^*]*{re.escape(name[:6])}[^*]*\*\*",
+    ):
+        m = re.search(pat, body)
+        if m:
+            start = m.end()
+            break
+    if start is None:
+        return None
+    tail = body[start:]
+    name_compact = re.sub(r"[\s（）()]", "", name)
+    nxt = None
+    for m in _BOLD_COLLAGE_NEXT_ORG_RE.finditer(tail):
+        found = re.sub(r"[\s（）()]", "", m.group(1))
+        if found == name_compact or name_compact in found or found in name_compact:
+            continue
+        nxt = m
+        break
+    section = tail[: nxt.start()] if nxt else tail
+    section = MINERU_IMAGE_MD_RE.sub("", section)
+    bullets = [
+        b.strip()
+        for b in re.findall(r"\*\*([^*]+)\*\*", section)
+        if b.strip() and len(b.strip()) >= 2
+    ]
+    if not bullets:
+        return None
+    solution = "；".join(b.rstrip("。；;") for b in bullets) + "。"
+    return {
+        "project_scene": "",
+        "requirements": "",
+        "solution": solution,
+        "pain_points": "",
+    }
+
+
+def _locate_education_bold_collage_chunk(row: Any) -> str:
+    """教育拼图页无「客户需求」段时，按 **校名** 锚定 MinerU 块。"""
+    from app.services.mineru_value import MINERU_ROOT, trim_chunk_at_next_case
+
+    collection = (getattr(row, "source_collection", None) or "").strip()
+    name = sanitize_customer_display_name(row.customer_name) or (row.customer_name or "").strip()
+    if not collection or not name:
+        return ""
+    full_path = MINERU_ROOT / collection / "full.md"
+    if not full_path.is_file():
+        return ""
+    full = full_path.read_text(encoding="utf-8")
+    m = re.search(rf"\*\*{re.escape(name)}\*\*", full)
+    if not m and len(name) >= 6:
+        m = re.search(rf"\*\*[^*]*{re.escape(name[:6])}[^*]*\*\*", full)
+    if not m:
+        return ""
+    return trim_chunk_at_next_case(full[m.start() : m.start() + 4000])
+
+
+def try_resolve_collage_case_fields(row: Any) -> dict[str, str] | None:
+    """多案拼图：仅从 MinerU 锚定块提取；失败返回 None（调用方应清空并列入人工补全）。"""
+    from app.services.mineru_value import locate_bounded_case_chunk
+
+    chunk = locate_bounded_case_chunk(row) or _locate_education_bold_collage_chunk(row)
+    if not chunk:
+        return None
+    bold = extract_education_bold_collage_fields(chunk, row.customer_name)
+    if bold:
+        return bold
+    block = extract_collage_customer_block(chunk, row.customer_name)
+    if not block or block == chunk:
+        polluted, _ = detect_collage_hospital_pollution(chunk, row.customer_name)
+        if polluted:
+            return None
+        return None
+    scene, sol = split_collage_block_to_fields(block, row.customer_name)
+    if is_foreign_customer_content(scene, row.customer_name):
+        scene = ""
+    if not scene and not sol:
+        return None
+    return {
+        "project_scene": scene if scene and scene != (row.customer_name or "") else "",
+        "requirements": "",
+        "solution": sol,
+        "pain_points": "",
+    }
 
 
 def strip_collage_pollution_from_fields(
@@ -1472,6 +1641,102 @@ def normalize_star_numbered_markers(text: str) -> str:
     return re.sub(r"\s*\*\d{1,2}\*\*\s*$", "", body).strip()
 
 
+_PPT_HTML_UNDERLINE_RE = re.compile(r"<u>[_\s\t]*</u>", re.I)
+_PPT_FOOTER_TAIL_RE = re.compile(
+    r"(?:"
+    r"[\s。；;!！?？]"
+    r"(?:\d{1,3}\s*_\s*)+"
+    r"(?:_\s*)?"
+    r"(?:\d{1,3}\s+)?"
+    r"(?:案例集\s*)?"
+    r"(?:[\u4e00-\u9fffA-Za-z0-9]{4,32}产业链\s*)?"
+    r"|"
+    r"[\s。；;!！?？][\u4e00-\u9fffA-Za-z0-9]{4,32}产业链\s*"
+    r"|"
+    r"[\s。；;!！?？]第\d{1,3}页"
+    r"|"
+    r"[\s。；;!！?？]\d{1,2}\s*$"
+    r"|"
+    r"案例集\s*"
+    r")"
+    r"#{0,6}\s*$"
+)
+_BROKEN_SIMULATION_WORD_RE = re.compile(r"模拟\s+实\s+(?=\d)")
+_ORPHAN_TRAILING_HASH_RE = re.compile(r"(?<=[\u4e00-\u9fff。；;!！?？\d])\s+#{1,6}\s*$")
+_TEXT_LAYOUT_ARTIFACT_CHECKS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("page_footer_pollution", _PPT_FOOTER_TAIL_RE),
+    ("catalog_industry_chain_tail", re.compile(r"[\u4e00-\u9fffA-Za-z0-9]{4,28}产业链\s*(?:#{1,6}\s*)?$")),
+    ("trailing_markdown_hashes", _ORPHAN_TRAILING_HASH_RE),
+    ("orphan_page_number_end", re.compile(r"(?<=[\u4e00-\u9fff。；;!！?？])\s+\d{1,2}\s*$")),
+    ("case_set_catalog_tail", re.compile(r"案例集\s*#{0,6}\s*$")),
+    ("broken_truncated_word", _BROKEN_SIMULATION_WORD_RE),
+    ("html_u_underscore", _PPT_HTML_UNDERLINE_RE),
+)
+_IMG_PATH_GUARD_RE = re.compile(r"segments/|images/|!\[|\.jpg|\.png", re.I)
+_INCOMPLETE_PHRASE_TAIL_RE = re.compile(
+    r"(?:在运维方式上,需要|需要采用|需要实现|需要确保|需要可以|需要能够|需要进行|"
+    r"在运维|在部署|在建设|在覆盖|在管理|在认证|在接入)$"
+)
+_TRUNCATION_COMMA_TAIL_RE = re.compile(r"[,，;；]\s*$")
+_UNCLOSED_BOLD_TAIL_RE = re.compile(r"\*\*[^*\n]{2,32}$")
+_SENTENCE_END_RE = re.compile(r"[\u3002\uff01\uff1f\uff1b!?]$")
+
+
+def detect_text_truncation(text: str | None) -> list[dict[str, str]]:
+    """检测正文异常截断（句末无闭合并以需要/进行等悬尾）。"""
+    body = (text or "").strip()
+    if len(body) < 20 or _SENTENCE_END_RE.search(body):
+        return []
+    hits: list[dict[str, str]] = []
+    if _INCOMPLETE_PHRASE_TAIL_RE.search(body):
+        hits.append({"pattern": "incomplete_phrase_tail", "match": body[-28:]})
+    elif _TRUNCATION_COMMA_TAIL_RE.search(body) and len(body) > 40:
+        hits.append({"pattern": "trailing_comma", "match": body[-16:]})
+    elif _UNCLOSED_BOLD_TAIL_RE.search(body):
+        hits.append({"pattern": "unclosed_bold_tail", "match": body[-24:]})
+    return hits
+
+
+def text_ends_with_sentence(text: str | None) -> bool:
+    return bool(_SENTENCE_END_RE.search((text or "").strip()))
+
+
+def strip_ppt_layout_artifacts(text: str | None) -> str:
+    """去掉 PPT 页脚页码、<u>_</u> 下划线、目录产业链标题等 MinerU 版式残留。"""
+    body = (text or "").strip()
+    if not body:
+        return ""
+    body = _PPT_HTML_UNDERLINE_RE.sub("", body)
+    body = _BROKEN_SIMULATION_WORD_RE.sub("模拟。", body)
+
+    def _footer_repl(match: re.Match[str]) -> str:
+        frag = match.group(0)
+        return frag[0] if frag and frag[0] in "。；;!！?？" else ""
+
+    body = _PPT_FOOTER_TAIL_RE.sub(_footer_repl, body)
+    body = _ORPHAN_TRAILING_HASH_RE.sub("", body)
+    body = re.sub(r"第\d{1,3}页\s*#{0,6}\s*$", "", body)
+    body = re.sub(r"案例集\s*#{0,6}\s*$", "", body)
+    return body.strip()
+
+
+def detect_text_layout_artifacts(text: str | None) -> list[dict[str, str]]:
+    """扫描正文字段中的 PPT/MinerU 版式残留，供全库审计脚本复用。"""
+    body = text or ""
+    if not body:
+        return []
+    hits: list[dict[str, str]] = []
+    for name, pattern in _TEXT_LAYOUT_ARTIFACT_CHECKS:
+        match = pattern.search(body)
+        if not match:
+            continue
+        frag = match.group(0)
+        if _IMG_PATH_GUARD_RE.search(frag):
+            continue
+        hits.append({"pattern": name, "match": frag.strip()})
+    return hits
+
+
 def strip_mineru_markdown_artifacts(text: str | None) -> str:
     """去掉 MinerU/PPT 误导出的 **>**、孤立 > 及不成对 **。"""
     body = (text or "").strip()
@@ -1489,6 +1754,7 @@ def strip_mineru_markdown_artifacts(text: str | None) -> str:
         body = re.sub(r"\*\*([^*]{2,32})$", r"\1", body.strip())
         if body.count("**") % 2 == 1:
             body = body.replace("**", "")
+    body = strip_ppt_layout_artifacts(body)
     body = re.sub(r"\s*#{1,6}\s*$", "", body).strip()
     return re.sub(r"\n{3,}", "\n\n", body).strip()
 
@@ -2353,6 +2619,7 @@ def clean_solution_text(text: str, company_name: str | None = None) -> str:
     formatted = format_ppt_plain_title_sections(body)
     if formatted != body:
         body = formatted
+    body = re.sub(r"\s+-\s*$", "", body).strip()
     return "" if is_invalid_solution(body) else body
 
 

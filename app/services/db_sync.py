@@ -49,6 +49,14 @@ DDL_FILES = [
         Path(__file__).resolve().parents[2] / "sql" / "002_product_affiliation_major_minor.sql",
     ),
     (
+        "dw_api/sql/003_product_model_catalog.sql",
+        Path(__file__).resolve().parents[2] / "sql" / "003_product_model_catalog.sql",
+    ),
+    (
+        "dw_api/sql/004_add_sales_owner.sql",
+        Path(__file__).resolve().parents[2] / "sql" / "004_add_sales_owner.sql",
+    ),
+    (
         "dw_api/sql/migrate_v6_oss_path.sql",
         Path(__file__).resolve().parents[2] / "sql" / "migrate_v6_oss_path.sql",
     ),

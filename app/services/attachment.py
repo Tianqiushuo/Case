@@ -5,7 +5,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.models import SalesCase
-from app.services.case_mapper import decode_public_id
+from app.services.attachment_migration import resolve_display_attachment_key
+from app.services.case_mapper import decode_public_id, parse_raw_json
 from app.services.oss_client import fetch_oss_bytes
 
 
@@ -14,6 +15,10 @@ class AttachmentNotFoundError(Exception):
 
 
 def _resolve_attachment_key(row: SalesCase) -> str | None:
+    raw = parse_raw_json(row.raw_json)
+    display = resolve_display_attachment_key(row, raw)
+    if display:
+        return display
     if row.attachment_key:
         return row.attachment_key
     if row.case_key:
@@ -47,7 +52,13 @@ def get_standard_case_attachment(db: Session, case_id: int) -> tuple[bytes, str,
         file_data = bytes(attachment.file_data)
     if not file_data:
         raise AttachmentNotFoundError("配套 PDF 不存在")
-    filename = f"{row.customer_name}.pdf"
+    ext = "pdf"
+    if mime and mime != "application/pdf":
+        if "presentation" in mime or mime.endswith("pptx"):
+            ext = "pptx"
+        elif "word" in mime or mime.endswith("docx"):
+            ext = "docx"
+    filename = f"{row.customer_name}.{ext}"
     return bytes(file_data), filename, mime
 
 

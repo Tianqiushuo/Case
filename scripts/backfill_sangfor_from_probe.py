@@ -109,6 +109,7 @@ def merge_sangfor_into_raw(
     only_missing_product: bool,
     current_device_count: int | None,
     model_map: dict,
+    force_refresh: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """返回 (updated_raw, column_updates)。"""
     prov = raw.setdefault("field_provenance", {})
@@ -117,7 +118,12 @@ def merge_sangfor_into_raw(
     if (
         result.device_count is not None
         and int(result.device_count) > 0
-        and (not only_missing_scale or current_device_count is None or int(current_device_count) <= 0)
+        and (
+            force_refresh
+            or not only_missing_scale
+            or current_device_count is None
+            or int(current_device_count) <= 0
+        )
     ):
         updates["device_count"] = int(result.device_count)
         raw["device_count"] = updates["device_count"]
@@ -136,13 +142,21 @@ def merge_sangfor_into_raw(
             "at": now,
         }
 
-    if result.project_time:
+    if result.project_time and (force_refresh or not raw.get("project_time")):
         updates["project_time"] = result.project_time
-        if not raw.get("project_time"):
-            raw["project_time"] = result.project_time
+        raw["project_time"] = result.project_time
         prov["project_time"] = {
             "source": "api:sangfor_customer",
             "value": result.project_time,
+            "at": now,
+        }
+
+    if result.sales_owner:
+        updates["sales_owner"] = result.sales_owner
+        raw["sales_owner"] = result.sales_owner
+        prov["sales_owner"] = {
+            "source": "api:sangfor_customer",
+            "value": result.sales_owner,
             "at": now,
         }
 
@@ -187,7 +201,10 @@ def merge_sangfor_into_raw(
             updates["industry_minor"] = minor
 
     if (result.product_lines or result.product_models) and (
-        not only_missing_product or not isinstance(raw.get("products"), dict) or not raw.get("products")
+        force_refresh
+        or not only_missing_product
+        or not isinstance(raw.get("products"), dict)
+        or not raw.get("products")
     ):
         products = result.products
         raw["products"] = products
@@ -275,7 +292,16 @@ def apply_nonstandard_row(
         return True
 
     for key, value in updates.items():
-        if key in {"device_count", "total_amount", "project_time", "industry_detail", "industry_major", "industry_minor", "product_affiliation"}:
+        if key in {
+            "device_count",
+            "total_amount",
+            "project_time",
+            "industry_detail",
+            "industry_major",
+            "industry_minor",
+            "product_affiliation",
+            "sales_owner",
+        }:
             setattr(row, key, value)
     if gongshang_changed:
         reg = (merged.get("registered_company_name") or "").strip()

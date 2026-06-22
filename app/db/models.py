@@ -35,6 +35,7 @@ class SalesCase(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     customer_name: Mapped[str] = mapped_column(String(255), nullable=False)
     region: Mapped[str | None] = mapped_column(String(32))
+    sales_owner: Mapped[str | None] = mapped_column(String(64))
     province: Mapped[str | None] = mapped_column(String(64))
     city: Mapped[str | None] = mapped_column(String(64))
     district: Mapped[str | None] = mapped_column(String(64))
@@ -59,6 +60,17 @@ class SalesCase(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
+class ProductModelCatalog(Base):
+    __tablename__ = "product_model_catalog"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    product_line: Mapped[str] = mapped_column(String(64), nullable=False)
+    category_l2: Mapped[str] = mapped_column(String(128), nullable=False)
+    category_l3: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    model_spec: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class NonStandardSalesCase(Base):
     __tablename__ = "non_standard_sales_cases"
 
@@ -67,6 +79,7 @@ class NonStandardSalesCase(Base):
     customer_query: Mapped[str] = mapped_column(String(255), nullable=False)
     customer_name: Mapped[str | None] = mapped_column(String(255))
     region: Mapped[str | None] = mapped_column(String(32))
+    sales_owner: Mapped[str | None] = mapped_column(String(64))
     province: Mapped[str | None] = mapped_column(String(64))
     city: Mapped[str | None] = mapped_column(String(64))
     district: Mapped[str | None] = mapped_column(String(64))

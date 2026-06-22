@@ -65,6 +65,8 @@ class CaseItem(BaseModel):
     image_path: str | None = None
     product_affiliation: list[ProductAffiliationEntry] = Field(default_factory=list)
     region: str = ""
+    project_time: str = ""
+    sales_owner: str = ""
 
 
 class CaseSearchResponse(BaseModel):
