@@ -213,6 +213,32 @@ def extract_product(raw: dict[str, Any]) -> str:
     return "未标注产品"
 
 
+def display_product_minor(minor: str, major: str = "") -> str:
+    """内部小类「不统计」对用户展示为「其他」。"""
+    m = (minor or "").strip()
+    if m == "不统计":
+        return "其他"
+    return m
+
+
+def format_product_display(row: SalesCase, raw: dict[str, Any]) -> str:
+    """列表产品标签：优先 product_affiliation 小类，与筛选树一致。"""
+    entries = parse_product_affiliation(row.product_affiliation)
+    labels: list[str] = []
+    seen: set[str] = set()
+    for entry in entries:
+        minor = (entry.minor or "").strip()
+        major = (entry.major or "").strip()
+        label = display_product_minor(minor, major) or major
+        if not label or label in seen:
+            continue
+        seen.add(label)
+        labels.append(label)
+    if labels:
+        return "、".join(labels[:4])
+    return extract_product(raw)
+
+
 def _clean_prestige_labels(items: list[Any]) -> list[str]:
     labels: list[str] = []
     for item in items:
@@ -308,6 +334,16 @@ def format_datetime(value: Any) -> str:
     return text[:10] if len(text) >= 10 else text
 
 
+def resolve_project_time(row: Any, raw: dict[str, Any] | None) -> str:
+    raw = raw or {}
+    return str(getattr(row, "project_time", None) or raw.get("project_time") or "").strip()
+
+
+def resolve_sales_owner(row: Any, raw: dict[str, Any] | None) -> str:
+    raw = raw or {}
+    return str(getattr(row, "sales_owner", None) or raw.get("sales_owner") or "").strip()
+
+
 _BARE_BRANCH_NAME_RE = re.compile(r"^[\u4e00-\u9fff]{2,10}分行$")
 
 
@@ -372,7 +408,7 @@ def map_sales_case_list(row: SalesCase) -> CaseItem:
     display_name = _resolve_list_customer_name(row, raw)
     scale_number, scale_text, scale_display = _resolve_scale_fields(row.device_count, raw)
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
-    product = extract_product(raw)
+    product = format_product_display(row, raw)
     raw_summary = row.project_scene or raw.get("project_scene") or ""
     if is_foreign_customer_content(raw_summary, display_name):
         raw_summary = ""
@@ -409,6 +445,8 @@ def map_sales_case_list(row: SalesCase) -> CaseItem:
         solution=None,
         image_path=None,
         product_affiliation=parse_product_affiliation(row.product_affiliation),
+        project_time=resolve_project_time(row, raw),
+        sales_owner=resolve_sales_owner(row, raw),
     )
 
 
@@ -454,6 +492,8 @@ def map_non_standard_case_list(row: NonStandardSalesCase) -> CaseItem:
         solution=None,
         image_path=None,
         product_affiliation=parse_product_affiliation(row.product_affiliation),
+        project_time=resolve_project_time(row, merged if isinstance(merged, dict) else {}),
+        sales_owner=resolve_sales_owner(row, merged if isinstance(merged, dict) else {}),
     )
 
 
@@ -462,9 +502,13 @@ def map_sales_case(row: SalesCase) -> CaseItem:
     display_name = _resolve_list_customer_name(row, raw)
     scale_number, scale_text, scale_display = _resolve_scale_fields(row.device_count, raw)
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
-    product = extract_product(raw)
+    product = format_product_display(row, raw)
+    scene_prov = (raw.get("field_provenance") or {}).get("project_scene") or {}
+    scene_manual = scene_prov.get("via") == "manual_background" or str(
+        scene_prov.get("source") or ""
+    ).startswith("fix:manual_guidance")
     summary = (row.project_scene or raw.get("project_scene") or "").strip()
-    if is_foreign_customer_content(summary, display_name):
+    if not scene_manual and is_foreign_customer_content(summary, display_name):
         summary = ""
     summary = sanitize_list_summary(summary, display_name)
     requirements, solution, value = resolve_case_content(
@@ -490,36 +534,52 @@ def map_sales_case(row: SalesCase) -> CaseItem:
     if sol_locked and raw_sol:
         cleaned_sol = clean_solution_text(raw_sol, display_name) or raw_sol
         solution = normalize_display_markdown(cleaned_sol, display_name) or cleaned_sol
-    if needs_lack_description_bodies(requirements):
+    db_scene = (row.project_scene or raw.get("project_scene") or "").strip()
+    db_solution = (row.solution or raw.get("solution") or "").strip()
+    raw_req = (row.requirements or raw.get("requirements") or "").strip()
+    collage_polluted, _ = detect_collage_hospital_pollution(
+        db_scene + db_solution + raw_req,
+        display_name,
+    )
+    req_foreign = is_foreign_customer_content(raw_req, display_name)
+    if req_foreign or collage_polluted:
+        if not is_locked_requirements_field(req_prov):
+            requirements = None
+    if needs_lack_description_bodies(requirements) and not collage_polluted and not req_foreign:
         try:
             mineru_req = extract_requirements_from_mineru(row)
             if mineru_req and len(mineru_req) > len(requirements or "") + 20:
-                requirements = normalize_display_markdown(mineru_req, display_name)
+                if not is_foreign_customer_content(mineru_req, display_name):
+                    requirements = normalize_display_markdown(mineru_req, display_name)
         except OSError:
             pass
-    db_scene = (row.project_scene or raw.get("project_scene") or "").strip()
-    db_solution = (row.solution or raw.get("solution") or "").strip()
     collage_scene, collage_sol = strip_collage_pollution_from_fields(
         db_scene, db_solution, display_name
     )
     if collage_scene and collage_scene != summary:
-        summary = sanitize_list_summary(collage_scene, display_name)
+        if not is_foreign_customer_content(collage_scene, display_name):
+            summary = sanitize_list_summary(collage_scene, display_name)
     polluted, _ = detect_collage_hospital_pollution(db_scene + db_solution, display_name)
-    if polluted and collage_sol:
+    if polluted and collage_sol and not is_foreign_customer_content(collage_sol, display_name):
         solution = normalize_display_markdown(collage_sol, display_name) or solution
-    project_background = normalize_display_markdown(
-        extract_project_background(
-            row.requirements or raw.get("requirements"),
-            row.solution or raw.get("solution"),
+    if scene_manual and summary:
+        project_background = normalize_display_markdown(summary, display_name) or summary
+    elif collage_polluted or req_foreign:
+        project_background = None
+    else:
+        project_background = normalize_display_markdown(
+            extract_project_background(
+                row.requirements or raw.get("requirements"),
+                row.solution or raw.get("solution"),
+                display_name,
+            )
+            or strip_project_scene_to_background(
+                strip_case_intro_pollution(summary, display_name),
+            ),
             display_name,
         )
-        or strip_project_scene_to_background(
-            strip_case_intro_pollution(summary, display_name),
-        ),
-        display_name,
-    )
-    if is_foreign_customer_content(project_background, display_name):
-        project_background = ""
+        if is_foreign_customer_content(project_background, display_name):
+            project_background = ""
     if requirements and requirements_subsumed_by_background(
         requirements, project_background, summary, display_name
     ) and not is_locked_requirements_field(req_prov):
@@ -634,6 +694,8 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         solution=solution,
         image_path=None,
         product_affiliation=parse_product_affiliation(row.product_affiliation),
+        project_time=resolve_project_time(row, raw),
+        sales_owner=resolve_sales_owner(row, raw),
     )
 
 
@@ -680,6 +742,8 @@ def map_non_standard_case(row: NonStandardSalesCase) -> CaseItem:
         solution=row.solution,
         image_path=None,
         product_affiliation=parse_product_affiliation(row.product_affiliation),
+        project_time=resolve_project_time(row, merged if isinstance(merged, dict) else {}),
+        sales_owner=resolve_sales_owner(row, merged if isinstance(merged, dict) else {}),
     )
 
 

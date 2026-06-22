@@ -38,14 +38,21 @@ def _product_affiliation_filter_clauses(col, tokens: list[str]):
         text = str(token).strip()
         if not text:
             continue
-        clauses.append(
-            or_(
-                aff_text.ilike(f'%"major": "{text}"%'),
-                aff_text.ilike(f'%"major":"{text}"%'),
-                aff_text.ilike(f'%"minor": "{text}"%'),
-                aff_text.ilike(f'%"minor":"{text}"%'),
+        token_clauses = [
+            aff_text.ilike(f'%"major": "{text}"%'),
+            aff_text.ilike(f'%"major":"{text}"%'),
+            aff_text.ilike(f'%"minor": "{text}"%'),
+            aff_text.ilike(f'%"minor":"{text}"%'),
+        ]
+        # 物联网「其他」筛选项同时覆盖内部 minor=不统计
+        if text == "其他":
+            token_clauses.extend(
+                [
+                    aff_text.ilike('%"major": "物联网"%"minor": "不统计"%'),
+                    aff_text.ilike('%"major":"物联网"%"minor":"不统计"%'),
+                ]
             )
-        )
+        clauses.append(or_(*token_clauses))
     return clauses
 
 

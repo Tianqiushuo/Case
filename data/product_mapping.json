@@ -1,584 +1,4642 @@
 {
   "models": {
-    "NS3300-28M-SI-24T": {
-      "major": "接入交换机",
-      "minor": "智感接入交换机"
-    },
-    "NS5320-54X-SI-48T": {
-      "major": "接入交换机",
-      "minor": "智感接入交换机"
-    },
-    "NS3300-28M-PWR-SI-24T": {
-      "major": "接入PoE交换机",
-      "minor": "智感接入PoE交换机"
-    },
-    "NS5320-54X-EI-48T": {
-      "major": "接入交换机",
-      "minor": "国产化交换机"
-    },
-    "NS5360-54X-EI-48S": {
-      "major": "汇聚交换机",
-      "minor": "国产化交换机"
-    },
-    "NS5320-54X-PWR-EI-48T": {
-      "major": "接入PoE交换机",
-      "minor": "国产化交换机"
-    },
-    "NS5320-30X-PWR-EI-24T": {
-      "major": "接入PoE交换机",
-      "minor": "国产化交换机"
-    },
-    "NS6320-26V-EI-12T6X8V": {
-      "major": "汇聚交换机",
-      "minor": "国产化交换机"
-    },
-    "NS6320-26CQ-EI-24X": {
-      "major": "汇聚交换机",
-      "minor": "国产化交换机"
-    },
-    "NS6320-50V-EI-24T18X": {
-      "major": "汇聚交换机",
-      "minor": "国产化交换机"
-    },
-    "RS3320-12M-LI": {
-      "major": "接入交换机",
-      "minor": "安视接入交换机"
-    },
-    "RS3320-28M-SI-24T": {
-      "major": "接入交换机",
-      "minor": "安视接入交换机"
-    },
-    "RS3320-28M-SI-24T-V2": {
-      "major": "接入交换机",
-      "minor": "安视接入交换机"
-    },
-    "RS3300-28T-4F": {
-      "major": "接入交换机",
-      "minor": "安视接入交换机"
-    },
-    "RS3300-52T-4F": {
-      "major": "接入交换机",
-      "minor": "安视接入交换机"
-    },
-    "RS5300-28T-4F": {
-      "major": "接入交换机",
-      "minor": "安视接入交换机"
-    },
-    "RS5300-52T-4F": {
-      "major": "接入交换机",
-      "minor": "安视接入交换机"
-    },
-    "RS3320-12M-PWR-LI": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS3320-28M-PWR-LI": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS3300-28M-PWR-SI-24T": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS3320-28M-4MT-PWR-LI": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS2300F-10S-PWR-LI-8T": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS2300F-18S-PWR-LI-16T": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS5300-28X-PWR-SI": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS5300-52X-PWR-SI": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS5300-30Q-PWR-EI-24M4X": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS5320-30Q-PWR-SI-24HM4V": {
-      "major": "接入PoE交换机",
-      "minor": "安视接入PoE交换机"
-    },
-    "RS5300-28X-SI-24S": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS5300-52X-SI-48S": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS5300-28X-EI-24S": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS5320C-36X-EI-8T24S": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS5320C-52X-EI-48S": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "S2700F-12X-LI-8T": {
-      "major": "接入交换机",
-      "minor": "标准接入交换机"
-    },
-    "S2700F-12X-PWR-LI-8T": {
-      "major": "接入PoE交换机",
-      "minor": "标准接入PoE交换机"
-    },
-    "RS6300-20X-LI-12X": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS6300-24X-LI-12X": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS6300-24X-LI-15X": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS6300-26Q-EI-24X": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS6300-50Q-EI-24X": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS6500-54Q-EI-48X": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS6520-54Q-EI-48X": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS6800-56CQ-EI-48X": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "RS6800-56CQ-EI-48V": {
-      "major": "汇聚交换机",
-      "minor": "安视汇聚交换机"
-    },
-    "HS2300-10S-LI-8T": {
-      "major": "接入交换机",
-      "minor": "蜂速接入交换机"
-    },
-    "HS2300-28S-LI-24T": {
-      "major": "接入交换机",
-      "minor": "蜂速接入交换机"
-    },
-    "HS3100-10M-SI-8T": {
-      "major": "接入交换机",
-      "minor": "蜂速接入交换机"
-    },
-    "HS3100-28M-SI-24T": {
-      "major": "接入交换机",
-      "minor": "蜂速接入交换机"
-    },
-    "HS5100-28X-SI-24T": {
-      "major": "接入交换机",
-      "minor": "蜂速接入交换机"
-    },
-    "HS5100-52X-SI-48T": {
-      "major": "接入交换机",
-      "minor": "蜂速接入交换机"
-    },
-    "HS2300-10S-PWR-LI-8T": {
-      "major": "接入PoE交换机",
-      "minor": "蜂速接入PoE交换机"
-    },
-    "HS2300-28S-PWR-LI-24T": {
-      "major": "接入PoE交换机",
-      "minor": "蜂速接入PoE交换机"
-    },
-    "HS3100-10M-PWR-SI-8T": {
-      "major": "接入PoE交换机",
-      "minor": "蜂速接入PoE交换机"
-    },
-    "HS3100-28M-PWR-SI-24T": {
-      "major": "接入PoE交换机",
-      "minor": "蜂速接入PoE交换机"
-    },
-    "HS5100-28X-PWR-SI-24T": {
-      "major": "接入PoE交换机",
-      "minor": "蜂速接入PoE交换机"
-    },
-    "HS5100-52X-PWR-SI-48T": {
-      "major": "接入PoE交换机",
-      "minor": "蜂速接入PoE交换机"
-    },
-    "HS5120-30X-PWR-SI-24M": {
-      "major": "接入PoE交换机",
-      "minor": "蜂速接入PoE交换机"
-    },
-    "S3200G-28S-SI-24T": {
-      "major": "接入交换机",
-      "minor": "国产化交换机"
-    },
-    "S5300G-52X-EI-48T": {
-      "major": "接入交换机",
-      "minor": "国产化交换机"
-    },
-    "S3200G-28S-PWR-SI-24T": {
-      "major": "接入PoE交换机",
-      "minor": "国产化交换机"
-    },
-    "S5300G-52X-EI-48S": {
-      "major": "汇聚交换机",
-      "minor": "国产化交换机"
-    },
-    "S6300G-34Q-EI-16T8X8V": {
-      "major": "汇聚交换机",
-      "minor": "国产化交换机"
-    },
-    "TS7914": {
-      "major": "核心交换机",
-      "minor": "澎湃核心交换机"
-    },
-    "TS7908": {
-      "major": "核心交换机",
-      "minor": "澎湃核心交换机"
-    },
-    "TS7905": {
-      "major": "核心交换机",
-      "minor": "澎湃核心交换机"
-    },
-    "S7510E": {
-      "major": "核心交换机",
-      "minor": "核心交换机"
-    },
-    "S7506E": {
-      "major": "核心交换机",
-      "minor": "核心交换机"
-    },
-    "S7503E": {
-      "major": "核心交换机",
-      "minor": "核心交换机"
-    },
-    "NAP-5937(SR)": {
-      "major": "Wi-Fi 7放装AP",
-      "minor": "Wi-Fi 7智感吸顶AP"
-    },
-    "NAP-5737(SR)": {
-      "major": "Wi-Fi 7放装AP",
-      "minor": "Wi-Fi 7智感吸顶AP"
-    },
-    "NAP-3927(SR)": {
-      "major": "Wi-Fi 7放装AP",
-      "minor": "Wi-Fi 7智感吸顶AP"
-    },
-    "NAP-3827(SR)": {
-      "major": "Wi-Fi 7放装AP",
-      "minor": "Wi-Fi 7智感吸顶AP"
-    },
-    "NAP-5636-X(SR)": {
-      "major": "Wi-Fi 6放装AP",
-      "minor": "Wi-Fi 6智感吸顶AP"
-    },
-    "NAP-3825-X(SR)": {
-      "major": "Wi-Fi 6放装AP",
-      "minor": "Wi-Fi 6智感吸顶AP"
-    },
-    "NAP-3625-X(SR)-V2": {
-      "major": "Wi-Fi 6放装AP",
-      "minor": "Wi-Fi 6智感吸顶AP"
-    },
-    "NAP-3726F-X(SR)": {
-      "major": "Wi-Fi 6放装AP",
-      "minor": "Wi-Fi 6智感全光AP"
-    },
-    "NAP-3826-X": {
-      "major": "Wi-Fi 6放装AP",
-      "minor": "Wi-Fi 6信创吸顶AP"
-    },
-    "NAP-5820-X": {
-      "major": "Wi-Fi 6放装AP",
-      "minor": "Wi-Fi 6吸顶AP"
-    },
-    "NAP-3520-X": {
-      "major": "Wi-Fi 6放装AP",
-      "minor": "Wi-Fi 6吸顶AP"
-    },
-    "NAP-3827PF(SR)": {
-      "major": "Wi-Fi 7面板AP",
-      "minor": "Wi-Fi 7智感全光AP"
-    },
-    "NAP-3727P": {
-      "major": "Wi-Fi 7面板AP",
-      "minor": "Wi-Fi 7面板AP"
-    },
-    "UAP-750PF": {
-      "major": "Wi-Fi 7面板AP",
-      "minor": "Wi-Fi 7高教全光AP"
-    },
-    "NAP-3825P-X(SR)": {
-      "major": "Wi-Fi 6面板AP",
-      "minor": "Wi-Fi 6智感面板AP"
-    },
-    "NAP-3826P-X": {
-      "major": "Wi-Fi 6面板AP",
-      "minor": "Wi-Fi 6信创面板AP"
-    },
-    "NAP-3625P-X": {
-      "major": "Wi-Fi 6面板AP",
-      "minor": "Wi-Fi 7面板AP"
-    },
-    "UAP-650PF": {
-      "major": "Wi-Fi 6面板AP",
-      "minor": "Wi-Fi 6高教全光AP"
-    },
-    "UAP-625P": {
-      "major": "Wi-Fi 6面板AP",
-      "minor": "Wi-Fi 6高教面板AP"
-    },
-    "UAP-615P": {
-      "major": "Wi-Fi 6面板AP",
-      "minor": "Wi-Fi 6高教面板AP"
-    },
-    "NAP-8530-X": {
-      "major": "Wi-Fi 6室外AP",
-      "minor": "Wi-Fi 6室外AP"
-    },
-    "NAP-8220-X": {
-      "major": "Wi-Fi 6室外AP",
-      "minor": "Wi-Fi 6室外AP"
-    },
-    "NAP-8220-X(EA)": {
-      "major": "Wi-Fi 6室外AP",
-      "minor": "Wi-Fi 6室外AP"
-    },
-    "NAP-8537(SR)": {
-      "major": "Wi-Fi 7室外AP",
-      "minor": "Wi-Fi 7智感室外AP"
-    },
-    "NAP-8227(SR)": {
-      "major": "Wi-Fi 7室外AP",
-      "minor": "Wi-Fi 7智感室外AP"
-    },
-    "NAP-8227EA(SR)": {
-      "major": "Wi-Fi 7室外AP",
-      "minor": "Wi-Fi 7智感室外AP"
-    },
-    "NAP-3825HD-X(SR)": {
-      "major": "场景化无线",
-      "minor": "Wi-Fi 6内置定向智感AP"
-    },
-    "NAP-3822E-X": {
-      "major": "场景化无线",
-      "minor": "Wi-Fi 6物联融合AP"
-    },
-    "智联星": {
-      "major": "场景化无线",
-      "minor": "Wi-Fi 6零漫游"
-    },
-    "TIG-330": {
-      "major": "工业网关",
-      "minor": "工业网关"
-    },
-    "SIG-5100": {
-      "major": "出口安全网关",
-      "minor": "极智安全融合网关"
-    },
-    "SIG-5200": {
-      "major": "出口安全网关",
-      "minor": "极智安全融合网关"
-    },
-    "SIG-5300": {
-      "major": "出口安全网关",
-      "minor": "极智安全融合网关"
-    },
-    "NAC-7600H": {
-      "major": "无线控制器",
-      "minor": "网络控制器"
-    },
-    "NAC-7300H": {
-      "major": "无线控制器",
-      "minor": "网络控制器"
-    },
-    "NAC-7200H": {
-      "major": "无线控制器",
-      "minor": "网络控制器"
-    },
-    "NAC-7100H": {
-      "major": "无线控制器",
-      "minor": "网络控制器"
-    },
-    "NAC-6600H": {
-      "major": "无线控制器",
-      "minor": "网络控制器"
-    },
-    "NAC-6300H": {
-      "major": "无线控制器",
-      "minor": "网络控制器"
-    },
-    "NAC-6200H": {
-      "major": "无线控制器",
-      "minor": "网络控制器"
-    },
-    "NAC-6100H": {
-      "major": "无线控制器",
-      "minor": "网络控制器"
-    },
-    "NMC-8860": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
-    },
-    "NMC-8850": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
-    },
-    "NMC-8836": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
-    },
-    "NMC-8830": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
-    },
-    "NMC-8820": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
-    },
-    "NMC-8660": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
-    },
-    "NMC-8656": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
-    },
-    "NMC-8650": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
-    },
-    "NMC-8630": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
+    "12V,2.5A导轨电源": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS"
+    },
+    "24V,1.25A导轨电源": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS"
+    },
+    "6068霸王锁体": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "ACC-CAB-STP-2P-M1-100M": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IPSIP"
+    },
+    "ACS-TS-01-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "aNAC-6100": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "aNAC-6200": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "CAC-2000": {
+      "major": "NSMC",
+      "minor": "vNAC",
+      "tertiary": "NAC"
+    },
+    "HG-2005-P": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "iBrain智能网络管理中心": {
+      "major": "NSMC",
+      "minor": "vNMC",
+      "tertiary": "NMC"
+    },
+    "SAC-1000": {
+      "major": "NSMC",
+      "minor": "vNAC",
+      "tertiary": "NAC"
+    },
+    "NAC-6100": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-6200": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-6300": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-6380": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-6600": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-7100": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-7200": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-7300": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-7600": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-500": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-6100-IOT": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS/IPSIP"
+    },
+    "NAC-6200-H": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "NAC-6200-IOT": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS/IPSIP"
+    },
+    "NAC-7150": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
     },
     "NMC-8620": {
-      "major": "无线控制器",
-      "minor": "iBrian NMC智能网络管理中心"
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "NMC-8630": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "NMC-8650": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "NMC-8660": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "NMC-8820": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "NMC-8830": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "NMC-8850": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "NMC-8860": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "SAC-2000": {
+      "major": "NSMC",
+      "minor": "vNAC",
+      "tertiary": "NAC"
+    },
+    "SAC-5000": {
+      "major": "NSMC",
+      "minor": "vNAC",
+      "tertiary": "NAC"
+    },
+    "SFG-2200": {
+      "major": "NSMC",
+      "minor": "SFG",
+      "tertiary": "SFG"
+    },
+    "SFG-2520-PWR": {
+      "major": "NSMC",
+      "minor": "SFG",
+      "tertiary": "SFG"
+    },
+    "SFG-2600": {
+      "major": "NSMC",
+      "minor": "SFG",
+      "tertiary": "SFG"
+    },
+    "vNMC-1000": {
+      "major": "NSMC",
+      "minor": "vNMC",
+      "tertiary": "NMC"
+    },
+    "vNMC-2000": {
+      "major": "NSMC",
+      "minor": "vNMC",
+      "tertiary": "NMC"
+    },
+    "超体XAC集中控制平台": {
+      "major": "NSMC",
+      "minor": "vNAC",
+      "tertiary": "NAC"
+    },
+    "XAP-1110": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-2110P": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-2110P(V2)": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-2220P": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-2320P": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-2520P": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-3110": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-3110(V2)": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-3320": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-3520": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-3520(V2)": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-3520(V3)": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-5520-E": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-6210-E": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-6220-E": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XMC-2000": {
+      "major": "NSMC",
+      "minor": "旧网关",
+      "tertiary": "XMG"
+    },
+    "XMG-3100-PWR": {
+      "major": "NSMC",
+      "minor": "旧网关",
+      "tertiary": "XMG"
+    },
+    "XMG-3200": {
+      "major": "NSMC",
+      "minor": "智简网关",
+      "tertiary": "XMG"
+    },
+    "XMG-3200W": {
+      "major": "NSMC",
+      "minor": "智简网关",
+      "tertiary": "XMG"
+    },
+    "XMG-3300": {
+      "major": "NSMC",
+      "minor": "智简网关",
+      "tertiary": "XMG"
+    },
+    "XMG-3320-PWR": {
+      "major": "NSMC",
+      "minor": "智简网关",
+      "tertiary": "XMG"
+    },
+    "XMG-3500": {
+      "major": "NSMC",
+      "minor": "智简网关",
+      "tertiary": "XMG"
+    },
+    "XMG-5100": {
+      "major": "NSMC",
+      "minor": "旧网关",
+      "tertiary": "XMG"
+    },
+    "XMG-5200": {
+      "major": "NSMC",
+      "minor": "智简网关",
+      "tertiary": "XMG"
+    },
+    "XS1530U-10TP": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1530U-26TP": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1530U-26TP-PWR": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1530U-26TP-PWR-LP": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1530U-8T": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1530U-9P-PWR": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-10P": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-10P-PWR": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-10TP-PWR": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-10T-PWR": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-18P": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-18P-PWR": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-24T": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-26P": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-26P-PWR": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS1550U-8T": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "XS3000-10P-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3000-10P-PWR-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3000-28P-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3000-28P-PWR-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3200-12P-PWR-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3200-28P-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3200-28P-PWR-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3200-28X-PWR-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3200-28X-SI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3200-28X-SI-24S": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3200-52P-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3200-52X-SI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS5300-12P-PWR-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS5300-28P-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS5300-28P-PWR-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS5300-28X-PWR-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS5300-28X-SI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS5300-28X-SI-24S": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS5300-52P-LI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS5300-52X-SI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "信锐X-LINK体验箱": {
+      "major": "无线",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "aRS3300-28T-4F": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS3300-52T-4F": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS3320-12M-PWR-LI": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS5300-28T-4F": {
+      "major": "交换机",
+      "minor": "千+万接入",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS5300-28X-EI-24S": {
+      "major": "交换机",
+      "minor": "千兆全光",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS5300-28X-SI-24S": {
+      "major": "交换机",
+      "minor": "千兆全光",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS5300-52T-4F": {
+      "major": "交换机",
+      "minor": "千+万接入",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS6300-24X-LI-12X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS6300-24X-LI-15X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS6300-26Q-EI-24X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS6300-50Q-EI-24X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "深信服型号aRS"
+    },
+    "aRS6500-54Q-EI-48X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "深信服型号aRS"
+    },
+    "RS3300-28T-4F": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "安视交换机"
+    },
+    "RS3300-52T-4F": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "安视交换机"
+    },
+    "RS3320-12M-LI": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "安视交换机"
+    },
+    "RS3320-12M-PWR-LI": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "安视交换机"
+    },
+    "RS3320-12M-PWR-LI-IOT": {
+      "major": "物联网",
+      "minor": "物联网交换机",
+      "tertiary": "IPSIP"
+    },
+    "RS3320-28M-4MT-PWR-LI": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "安视交换机"
+    },
+    "RS3320-28M-PWR-LI": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "安视交换机"
+    },
+    "RS3320-28M-PWR-LI-IOT": {
+      "major": "物联网",
+      "minor": "物联网交换机",
+      "tertiary": "IPSIP"
+    },
+    "RS3320-28M-SI-24T-V2": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "安视交换机"
+    },
+    "RS5300-28T-4F": {
+      "major": "交换机",
+      "minor": "千+万接入",
+      "tertiary": "安视交换机"
+    },
+    "RS5300-28X-EI-24S": {
+      "major": "交换机",
+      "minor": "千兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS5300-28X-PWR-SI": {
+      "major": "交换机",
+      "minor": "千+万POE",
+      "tertiary": "安视交换机"
+    },
+    "RS5300-28X-SI-24S": {
+      "major": "交换机",
+      "minor": "千兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS5300-30Q-PWR-EI-24M4X": {
+      "major": "交换机",
+      "minor": "千+万POE",
+      "tertiary": "安视交换机"
+    },
+    "RS5300-52T-4F": {
+      "major": "交换机",
+      "minor": "千+万接入",
+      "tertiary": "安视交换机"
+    },
+    "RS5300-52X-PWR-SI": {
+      "major": "交换机",
+      "minor": "千+万POE",
+      "tertiary": "安视交换机"
+    },
+    "RS6300-20X-LI-12X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS6300-24X-LI-12X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS6300-24X-LI-15X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS6300-26Q-EI-24X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS6300-50Q-EI-24X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS6500-54Q-EI-48X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS6520-54Q-EI-48X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "安视交换机"
+    },
+    "S3100-10T-UN-F": {
+      "major": "交换机",
+      "minor": "百兆交换机",
+      "tertiary": "标准交换机"
+    },
+    "S3100-24T-PWR-UN-F": {
+      "major": "交换机",
+      "minor": "百兆交换机",
+      "tertiary": "标准交换机"
+    },
+    "S3100-26TP-UN-2F": {
+      "major": "交换机",
+      "minor": "百兆交换机",
+      "tertiary": "标准交换机"
+    },
+    "S3200-10T-2F": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "标准交换机"
+    },
+    "S3200-10T-PWR-F": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "标准交换机"
+    },
+    "S3200-10T-PWR-UN-F": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "标准交换机"
+    },
+    "S3200-28T-4F": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "标准交换机"
+    },
+    "S3200-52T-4F": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "标准交换机"
+    },
+    "S5600-24T-F-RPS": {
+      "major": "交换机",
+      "minor": "千+万接入",
+      "tertiary": "标准交换机"
+    },
+    "S7503": {
+      "major": "交换机",
+      "minor": "标准框",
+      "tertiary": "框式交换机"
+    },
+    "S7506": {
+      "major": "交换机",
+      "minor": "标准框",
+      "tertiary": "框式交换机"
+    },
+    "S7506总装机箱": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S7510": {
+      "major": "交换机",
+      "minor": "标准框",
+      "tertiary": "框式交换机"
+    },
+    "S75-LC-12GTS-V3": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-LC-12TS": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-LC-24GS-V3": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-LC-24GT-V3": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-LC-2TS-V3": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-LC-48GS-L-V3": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-LC-48GT-L-V3": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-LC-4TS-L-V3": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-MSU-M3-B": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-MSU-M6": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S75-PWR-AC1000-M2": {
+      "major": "交换机",
+      "minor": "电源",
+      "tertiary": "电源"
+    },
+    "S75-PWR-AC600-M4": {
+      "major": "交换机",
+      "minor": "电源",
+      "tertiary": "电源"
+    },
+    "S8506": {
+      "major": "交换机",
+      "minor": "标准框",
+      "tertiary": "框式交换机"
+    },
+    "S8514": {
+      "major": "交换机",
+      "minor": "标准框",
+      "tertiary": "框式交换机"
+    },
+    "S8514总装机箱": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S85-LC-48GS": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S85-LC-48GT": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S85-LC-48TS": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S85-LC-8QS": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S85-MSU": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S85-SFC-M2": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "SW-5008": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "标准交换机"
+    },
+    "SW-5010": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "标准交换机"
+    },
+    "SW-5024": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "标准交换机"
+    },
+    "TS7905": {
+      "major": "交换机",
+      "minor": "澎湃框",
+      "tertiary": "框式交换机"
+    },
+    "TS7905P": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "TS7908": {
+      "major": "交换机",
+      "minor": "澎湃框",
+      "tertiary": "框式交换机"
+    },
+    "TS7914": {
+      "major": "交换机",
+      "minor": "澎湃框",
+      "tertiary": "框式交换机"
+    },
+    "交换机功能模块及配附件": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "信锐交换机": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "业务板卡S75-LC-12GTS-V3": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "业务板卡S75-LC-12TS": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "业务板卡S75-LC-24GS-V3": {
+      "major": "交换机",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "海外配件": {
+      "major": "无线",
+      "minor": "海外配件",
+      "tertiary": "海外配件"
+    },
+    "AC-1000-A400": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "AC-1000-C400Y": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "AC-1000-D420": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "AC-1000-E600": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "AC-1000-G640": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "AD-1000-A800": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "AF-1000-B400": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "AF-1000-FA40": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "AF-2000-B3300": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "AF-2000-H642": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "AF-2000-H644": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "AF-2000-I482": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "AF-2000-J448": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "VDI授权与配件(aDESK)": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "VDS-P-7550": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "CAP-S5128": {
+      "major": "无线",
+      "minor": "POE接入",
+      "tertiary": "CAP"
+    },
+    "CRU-A300-24P": {
+      "major": "无线",
+      "minor": "POE接入",
+      "tertiary": "面板AP"
+    },
+    "CRU-B500-24P": {
+      "major": "无线",
+      "minor": "POE接入",
+      "tertiary": "面板AP"
+    },
+    "CRU-B500-48P": {
+      "major": "无线",
+      "minor": "POE接入",
+      "tertiary": "面板AP"
+    },
+    "DAC-1100": {
+      "major": "无线",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "DIS-1220": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "DIS-1320": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "DIS-1520": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "DRU-520P": {
+      "major": "无线",
+      "minor": "面板AP低端",
+      "tertiary": "面板AP"
+    },
+    "DRU-530": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "DRU-530P": {
+      "major": "无线",
+      "minor": "面板AP低端",
+      "tertiary": "面板AP"
+    },
+    "DRU-620P": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "DRU-630": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "DRU-630P": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "DRU-650P-SR": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "DRU-650-SR": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "HAP-1100": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-1500": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-1600": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-1700": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-1720-LTE": {
+      "major": "无线",
+      "minor": "放装AP低端",
+      "tertiary": "放装AP"
+    },
+    "NAP-2400": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-2400-P半入墙式": {
+      "major": "无线",
+      "minor": "面板AP低端",
+      "tertiary": "面板AP"
+    },
+    "NAP-2400-P全入墙式": {
+      "major": "无线",
+      "minor": "面板AP低端",
+      "tertiary": "面板AP"
+    },
+    "NAP-2400-S": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-2600(内置天线)": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-2600(外置天线)": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-2800(内置天线）": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-2800(外置天线）": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-2800-P": {
+      "major": "无线",
+      "minor": "面板AP低端",
+      "tertiary": "面板AP"
+    },
+    "NAP-3500-P": {
+      "major": "无线",
+      "minor": "面板AP低端",
+      "tertiary": "面板AP"
+    },
+    "NAP-3560-P": {
+      "major": "无线",
+      "minor": "面板AP低端",
+      "tertiary": "面板AP"
+    },
+    "NAP-3600(MU)": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3600(BC)": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3600(MU)内置天线": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3600(MU)外置天线": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3600(SD)": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3600-P": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "NAP-3600-P(MU)": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "NAP-3600内置天线": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3600外置天线": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3620": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3620(R3)": {
+      "major": "无线",
+      "minor": "吸顶AP高端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3625-X(SR)": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3680": {
+      "major": "无线",
+      "minor": "功分AP中端",
+      "tertiary": "功分AP"
+    },
+    "NAP-3690": {
+      "major": "无线",
+      "minor": "功分AP中端",
+      "tertiary": "功分AP"
+    },
+    "NAP-3700": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3700(D)": {
+      "major": "无线",
+      "minor": "定向AP中端",
+      "tertiary": "定向AP"
+    },
+    "NAP-3720HD-X": {
+      "major": "无线",
+      "minor": "定向AP中端",
+      "tertiary": "定向AP"
+    },
+    "NAP-3720P-X": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "NAP-3720-X": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3720-X-S": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3820P-X": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "NAP-3820-X": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3822E-X": {
+      "major": "无线",
+      "minor": "融合AP中端",
+      "tertiary": "融合AP"
+    },
+    "NAP-3825HD-X(SR)": {
+      "major": "无线",
+      "minor": "定向AP中端",
+      "tertiary": "定向AP"
+    },
+    "NAP-3825-X(SR)": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-4100V": {
+      "major": "无线",
+      "minor": "车载AP中端",
+      "tertiary": "车载AP"
+    },
+    "NAP-4600": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-4650": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-5230": {
+      "major": "无线",
+      "minor": "吸顶AP高端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-5520-X": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-5530-X": {
+      "major": "无线",
+      "minor": "吸顶AP高端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-5600": {
+      "major": "无线",
+      "minor": "吸顶AP高端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-5820-X": {
+      "major": "无线",
+      "minor": "吸顶AP高端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-7600": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "NAP-7800": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8000": {
+      "major": "无线",
+      "minor": "室外AP高端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8000(L)内置天线": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8000(L)外置天线": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8100": {
+      "major": "无线",
+      "minor": "室外AP高端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8100(L)内置天线": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8100(L)外置天线": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8100(L)-LTE": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8220-X": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8220-X(EA)": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "NAP-8530-X": {
+      "major": "无线",
+      "minor": "室外AP高端",
+      "tertiary": "室外AP"
+    },
+    "NAP收费配件": {
+      "major": "无线",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "NAP-2800": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "SDU-1200-S": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "SDU-1800内置": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "SDU-1800外置": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "SDU-3800": {
+      "major": "无线",
+      "minor": "室外AP中端",
+      "tertiary": "室外AP"
+    },
+    "UAP-610P-S": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "UAP-620P": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "WI-U1-L": {
+      "major": "物联网",
+      "minor": "物联网板卡",
+      "tertiary": "物联网板卡"
+    },
+    "免费授权，功能及配件": {
+      "major": "无线",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "无线控制器收费配件": {
+      "major": "无线",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "无线控制器收费软件": {
+      "major": "无线",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "BCM100D5X-2.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM100D5X-3.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM100D5X-4.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM100D5X-5.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM100D5X-6.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM100D5X-7.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM100D5X-8.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM500DS-TYZ-5.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM500DS-TYZ-6.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "DDS3366D": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "DS-K1T671M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "DTSD3366D-J": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "FIX550-H2-L": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "HS1SA": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "HS1SA-E": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "HS6AC-EF": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "JTY-GD-T12": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "LBS-1000-2L": {
+      "major": "无线",
+      "minor": "物联网网关",
+      "tertiary": "IS"
+    },
+    "LBS-2000-LTE": {
+      "major": "物联网",
+      "minor": "物联网网关",
+      "tertiary": "IS"
+    },
+    "LBS-7500-LTE": {
+      "major": "物联网",
+      "minor": "物联网网关",
+      "tertiary": "IS"
+    },
+    "S3-FC20": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-FC32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-FC63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-FD20": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-FD32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-FNC32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-FNC63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-FND63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-P25": {
+      "major": "物联网",
+      "minor": "物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-RS485": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TC32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TC63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TC80": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TD32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TNC32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TNC63": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS"
+    },
+    "S3-TNC80": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS"
+    },
+    "S3-TNZD32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TZC32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TZC63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TZC80": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-ZNC32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-ZNC63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S-40line": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S-60line": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "S-80line": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "SH-1000-GL": {
+      "major": "物联网",
+      "minor": "物联网网关",
+      "tertiary": "IS"
+    },
+    "SI3200-10H-PWR": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "标准交换机"
+    },
+    "SI-BA-AG-240U": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-BA-AGIR-240U": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-BA-CT-200A": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-BA-CTIR-200A": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-BA-DTIR-12V": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-BA-DTIR-2V": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-BA-DTS-12V": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-BA-HMI-7": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-BA-ZNXS-7C": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-BLETAG-A": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "SI-BTA-DM-U1": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "SIC-1200-V": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS/IPSIP"
+    },
+    "SIC-1300-V": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS/IPSIP"
+    },
+    "SIC-1400-V": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS/IPSIP"
+    },
+    "SIC-3100": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS/IPSIP"
+    },
+    "SIC-3200": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS/IPSIP"
+    },
+    "SIC-5010-IPSIP": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IPSIP"
+    },
+    "SIC-5020-IPSIP": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IPSIP"
+    },
+    "SIC-5100-IS": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS"
+    },
+    "SIC-5200-IS": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS"
+    },
+    "SI-DAS-EXT-T1": {
+      "major": "物联网",
+      "minor": "平台网关类",
+      "tertiary": "IPSIP"
+    },
+    "SI-DAS-M1200": {
+      "major": "物联网",
+      "minor": "采集主机",
+      "tertiary": "IPSIP"
+    },
+    "SI-DAS-M2500": {
+      "major": "物联网",
+      "minor": "物联网网关",
+      "tertiary": "IPSIP"
+    },
+    "SI-DAS-OYLINK-P2": {
+      "major": "物联网",
+      "minor": "数据采集网关",
+      "tertiary": "IPSIP"
+    },
+    "SI-DAS-S201-M1": {
+      "major": "物联网",
+      "minor": "数据采集网关",
+      "tertiary": "IPSIP"
+    },
+    "SI-DAS-S201-M2": {
+      "major": "物联网",
+      "minor": "数据采集网关",
+      "tertiary": "IPSIP"
+    },
+    "SI-DC-Monitor-Kit1": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-DC-Monitor-Kit3": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-EWA-MCBC-M0-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-EWA-PFD-RJ45": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-EWA-SW-T1-N-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-EWA-SW-T2-N-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-EWA-SW-T3-N-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-EX-KIT-T1": {
+      "major": "物联网",
+      "minor": "不统计",
+      "tertiary": "IS"
+    },
+    "SI-IRC-01-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-IRC-EXT-CAB-W-15M": {
+      "major": "物联网",
+      "minor": "服务配件类",
+      "tertiary": "IPSIP"
+    },
+    "SI-IRC-M2-Z": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS/IPSIP"
+    },
+    "SI-LIC-P1": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IPSIP"
+    },
+    "SI-LIC-P2": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IPSIP"
+    },
+    "SI-LOCK-S1-Z": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-LOCK-S2-Z": {
+      "major": "物联网",
+      "minor": "门锁类",
+      "tertiary": "IS"
+    },
+    "SI-M1-G6-Z": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-AVA-RS485-M1": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-MA-EWA-MT-M0-IRC": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-EWA-PFD-AC-P6-D485": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-MA-IOEX-RS485-M1": {
+      "major": "物联网",
+      "minor": "平台网关类",
+      "tertiary": "IPSIP"
+    },
+    "SI-MA-IOEX-RS485-M2": {
+      "major": "物联网",
+      "minor": "平台网关类",
+      "tertiary": "IPSIP"
+    },
+    "SI-MA-LED-PWR-M1-1200-Z": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-LED-PWR-M2-1050-Z": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-LOCK-M1-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-MC-M2-Z": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-READER-IC-M1": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-RN-M1": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-MA-RN-RJ45": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-MA-SEN-ENV-M2": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-SEN-ENV-M4": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-SEN-ENV-M5": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-SEN-LIGHT-M1-Z": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-SEN-P105-D485-1.6MPaG": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-MA-SEN-P105-W-D485-10M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-MA-TH-M2-Z": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MA-WLD-M5-P6-ASD": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-MCB-A5-1C20": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-1C32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-1C63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-2C20": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-2C32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-2C63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-3C32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-3C63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-3C80": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-4C32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-4C63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-4C80": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5R-2C20": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5R-2C32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5R-2C63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5R-4C32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5R-4C63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5R-4C80": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-ACC-LINE-40": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS"
+    },
+    "SI-MCB-ACC-LINE-60": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS"
+    },
+    "SI-MCB-ACC-LINE-80": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS"
+    },
+    "SI-MCB-ACC-PWR-25": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MD-PIR-MW-M1-ASD": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-ME-CP-FAN-M1-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-CP-FAN-M2-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-EWA-ACT-M0-R1-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-EWA-ACT-M0-R2-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-EWA-ACT-M0-R6-F": {
+      "major": "物联网",
+      "minor": "物联网网关",
+      "tertiary": "IS"
+    },
+    "SI-ME-EWA-SW-M0-G1-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-EWA-SW-M0-G2-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-EWA-SW-M0-G3-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-EWA-SW-M0-G6-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-EWA-VOL-REG-M1-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-MCP-6-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-RP-433": {
+      "major": "物联网",
+      "minor": "不统计",
+      "tertiary": "IS"
+    },
+    "SI-ME-SW-M4-G1-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-SW-M4-G2-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ME-SW-M4-G3-F": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-PAD-HMI-5": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-PDU-32X-10B2C-M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-PDU-32X-16B4C-M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-PDU-32X-16B-V": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-PDU-32X-6B4C-V": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-PDU-32X-6B-M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-PIR-MD-01-L": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-SW-M3-T1-Z": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-SW-M3-T2-Z": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-SW-M3-T3-Z": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-TH-M1-D485": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-UWG-M1-L": {
+      "major": "物联网",
+      "minor": "物联网网关",
+      "tertiary": "IS"
+    },
+    "SI-WLD-CT-M0-ASD": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-WLD-CT-M1-D485-LOC": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-WLD-M0-RJ45": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-ZGW-M1": {
+      "major": "无线",
+      "minor": "物联网网关中端",
+      "tertiary": "物联网网关"
+    },
+    "SI-ZGW-M2": {
+      "major": "无线",
+      "minor": "物联网网关中端",
+      "tertiary": "物联网网关"
+    },
+    "SPS-105A-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SSO-101A-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "SSO-161A-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "T3-803/150A": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "U86Z13A16-ZJ01(XR)": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "U86Z223A10-ZJ01(XR)": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "WS-TH-01-L": {
+      "major": "物联网",
+      "minor": "自研物联网传感器",
+      "tertiary": "IS"
+    },
+    "YD2060-J1K": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "YD2060-J1K-A": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "ZIGBEE_MODULE_1.0": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS"
+    },
+    "信锐IOT物联OS平台（标准版）": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS/IPSIP"
+    },
+    "信锐IOT物联平台": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS/IPSIP"
+    },
+    "信锐物联平台": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "IS/IPSIP"
+    },
+    "信锐物联网实训控制台": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "信锐物联网推广演示箱": {
+      "major": "物联网",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "移动云SaaS": {
+      "major": "移动云saas",
+      "minor": "移动云saas",
+      "tertiary": "移动云saas"
+    },
+    "硬件耗损费": {
+      "major": "硬件耗损费",
+      "minor": "硬件耗损费",
+      "tertiary": "硬件耗损费"
+    },
+    "S7503E": {
+      "major": "交换机",
+      "minor": "标准框",
+      "tertiary": "框式交换机"
+    },
+    "BCM500DS-TYZ-4.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM500DS-TYZ-3.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "RS5300-52X-SI-48S": {
+      "major": "交换机",
+      "minor": "千兆全光",
+      "tertiary": "安视交换机"
+    },
+    "BCM500DS-TYZ-2.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-ENV-M6-Z": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S7506E": {
+      "major": "交换机",
+      "minor": "标准框",
+      "tertiary": "框式交换机"
+    },
+    "NAP-3720-X(EA)": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "SFG-2500": {
+      "major": "NSMC",
+      "minor": "SFG",
+      "tertiary": "SFG"
+    },
+    "NAP-3825P-X(SR)": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "S7510E": {
+      "major": "交换机",
+      "minor": "标准框",
+      "tertiary": "框式交换机"
+    },
+    "SI-LMD-Z": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SAC-1500": {
+      "major": "NSMC",
+      "minor": "vNAC",
+      "tertiary": "NAC"
+    },
+    "XS1550U-26P-PWR-LP": {
+      "major": "交换机",
+      "minor": "非管型",
+      "tertiary": "XSW"
+    },
+    "BCM500DS-TYZ-8.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "BCM500DS-TYZ-7.2M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SAC-3000": {
+      "major": "NSMC",
+      "minor": "vNAC",
+      "tertiary": "NAC"
+    },
+    "SIC-5030-IPSIP": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IPSIP"
+    },
+    "SIC-5300-IS": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS"
+    },
+    "SIC-5400-IS": {
+      "major": "物联网",
+      "minor": "平台网关类",
+      "tertiary": "IS"
+    },
+    "vSIC-1200-IS": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS"
+    },
+    "vSIC-1300-IS": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS"
+    },
+    "vSIC-1400-IS": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS"
+    },
+    "vSIC-1020-IPSIP": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IPSIP"
+    },
+    "vSIC-1030-IPSIP": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IPSIP"
+    },
+    "WI-UL-ES2": {
+      "major": "无线",
+      "minor": "物联网网关中端",
+      "tertiary": "物联网网关"
+    },
+    "SI-BA-DTR-12V": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-TH-M2-RJ45": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "JQBW-8W1D": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "S3-FD63": {
+      "major": "物联网",
+      "minor": "空开类",
+      "tertiary": "IS"
+    },
+    "S3-TD80": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TD63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TND32": {
+      "major": "物联网",
+      "minor": "空开类",
+      "tertiary": "IS"
+    },
+    "S3-TND63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-ZND32": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TNZD80": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "S3-TNZD63": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "RS2300F-10S-PWR-LI-8T": {
+      "major": "交换机",
+      "minor": "千+千光盒",
+      "tertiary": "安视交换机"
+    },
+    "RS2300F-18S-PWR-LI-16T": {
+      "major": "交换机",
+      "minor": "千+千光盒",
+      "tertiary": "安视交换机"
+    },
+    "RS3320-28M-SI-24T": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "安视交换机"
+    },
+    "RS5320C-36X-EI-8T24S": {
+      "major": "交换机",
+      "minor": "千兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS5320C-52X-EI-48S": {
+      "major": "交换机",
+      "minor": "千兆全光",
+      "tertiary": "安视交换机"
+    },
+    "NAP-5636-X(SR)": {
+      "major": "无线",
+      "minor": "吸顶AP高端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3825EA-X(SR)": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "NAP-3620P-X": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "SI-MU-M3": {
+      "major": "无线",
+      "minor": "物联网网关中端",
+      "tertiary": "物联网网关"
+    },
+    "TIG-330": {
+      "major": "无线",
+      "minor": "工业网关",
+      "tertiary": "工业网关"
+    },
+    "UAP-610P": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "XAP-6210P": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-6210-S": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "XS3000-52X-SI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3000-28X-PWR-SI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "XS3000-28X-SI": {
+      "major": "交换机",
+      "minor": "网管型",
+      "tertiary": "XSW"
+    },
+    "NAC-6200H": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "XAP-6210P-S": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "XAP-5520P": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "NAC-6100H": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "SI-RM-UA-KIT": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-RM-NW-KIT": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "E3Z-D81": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-RM-SE-KIT": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "XAP-6290-D": {
+      "major": "无线",
+      "minor": "室外XAP",
+      "tertiary": "XAP"
+    },
+    "DS-K1T673M": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "NAP-5520-X-T": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "vAFU-10000": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "SI-BA-DTR-2V": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "标准86面板彩壳-灰色": {
+      "major": "无线",
+      "minor": "其他",
+      "tertiary": "其他"
+    },
+    "SIC-5150-IS": {
+      "major": "物联网",
+      "minor": "物联网WAC",
+      "tertiary": "IS"
+    },
+    "AF-1000-XR1600": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "AF-2000-XR2100": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "XAP-5520-S": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "AF-1000-XR1300": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "DRU-635-IOT": {
+      "major": "无线",
+      "minor": "融合AP中端",
+      "tertiary": "融合AP"
+    },
+    "XAP-5520-L": {
+      "major": "无线",
+      "minor": "吸顶XAP",
+      "tertiary": "XAP"
+    },
+    "YD2060-J1K-400A": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "YD2060-J1K-A-100A": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "YD2060-J1K-100A": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "YD2060-J1K-A-50A": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "SI-DAS-M1200-48V": {
+      "major": "物联网",
+      "minor": "采集主机",
+      "tertiary": "IPSIP"
+    },
+    "CAP-685": {
+      "major": "无线",
+      "minor": "智联星",
+      "tertiary": "功分AP"
+    },
+    "RRU-683": {
+      "major": "无线",
+      "minor": "智联星",
+      "tertiary": "功分AP"
+    },
+    "EAP-680": {
+      "major": "无线",
+      "minor": "智联星",
+      "tertiary": "功分AP"
+    },
+    "AFU-8000": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "AFU-9000": {
+      "major": "NSMC",
+      "minor": "NMC",
+      "tertiary": "NMC"
+    },
+    "SI-ZGW-M2（外置天线）": {
+      "major": "无线",
+      "minor": "物联网网关中端",
+      "tertiary": "物联网网关"
+    },
+    "UAP-630F": {
+      "major": "无线",
+      "minor": "全光2.0",
+      "tertiary": "吸顶AP"
+    },
+    "SFP-GE-BX-SM1550-3KM": {
+      "major": "无线",
+      "minor": "光AP",
+      "tertiary": "面板AP"
+    },
+    "UAP-630PF": {
+      "major": "无线",
+      "minor": "光AP",
+      "tertiary": "面板AP"
+    },
+    "SI-WM10": {
+      "major": "物联网",
+      "minor": "会议主机",
+      "tertiary": "同频"
+    },
+    "S5300G-52X-EI-48T": {
+      "major": "交换机",
+      "minor": "国产化交换机",
+      "tertiary": "标准交换机-国产化交换机"
+    },
+    "S6300G-34Q-EI-16T8X8V": {
+      "major": "交换机",
+      "minor": "国产化交换机",
+      "tertiary": "标准交换机-国产化交换机"
+    },
+    "SI-MCB-A5-1C40": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-2C50": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-3C40": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-3C50": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-4C40": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5-4C50": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "SI-MCB-A5R-4C50": {
+      "major": "物联网",
+      "minor": "第三方物联网传感器",
+      "tertiary": "IS"
+    },
+    "CWDMM-A4": {
+      "major": "交换机",
+      "minor": "波分复用器",
+      "tertiary": "全光配套"
+    },
+    "NAP-3726F-X(SR)": {
+      "major": "无线",
+      "minor": "全光4.0",
+      "tertiary": "吸顶AP"
+    },
+    "CPSM-24P54V": {
+      "major": "交换机",
+      "minor": "集中供电模块",
+      "tertiary": "全光配套"
+    },
+    "SODF-24LC-SM": {
+      "major": "交换机",
+      "minor": "光纤配线架",
+      "tertiary": "全光配套"
+    },
+    "RL-SMS-1000": {
+      "major": "无线",
+      "minor": "一机成网",
+      "tertiary": "一机成网"
+    },
+    "RL-CAS-1000": {
+      "major": "无线",
+      "minor": "一机成网",
+      "tertiary": "一机成网"
+    },
+    "RL-XRT5205-4P-E": {
+      "major": "无线",
+      "minor": "一机成网",
+      "tertiary": "一机成网"
+    },
+    "RL-XRT5227-8P-E": {
+      "major": "无线",
+      "minor": "一机成网",
+      "tertiary": "一机成网"
+    },
+    "NAP-3625-X(SR)-V2": {
+      "major": "无线",
+      "minor": "吸顶AP中端",
+      "tertiary": "吸顶AP"
+    },
+    "RS3300-28M-PWR-SI-24T": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "安视交换机"
+    },
+    "CWDMM-A16": {
+      "major": "交换机",
+      "minor": "波分复用器",
+      "tertiary": "全光配套"
+    },
+    "CWDMM-A8": {
+      "major": "交换机",
+      "minor": "波分复用器",
+      "tertiary": "全光配套"
+    },
+    "RS5320-30Q-PWR-SI-24HM4V": {
+      "major": "交换机",
+      "minor": "全光4.0",
+      "tertiary": "安视交换机"
+    },
+    "NAP-3825-X(SR)(WAPI)": {
+      "major": "无线",
+      "minor": "面板AP中端",
+      "tertiary": "面板AP"
+    },
+    "UAP-650PF": {
+      "major": "无线",
+      "minor": "全光4.0",
+      "tertiary": "全光4.0"
+    },
+    "SFG-2310-4P": {
+      "major": "NSMC",
+      "minor": "SFG",
+      "tertiary": "SFG"
+    },
+    "HS2300-28S-PWR-LI-24T": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "蜂速交换机"
+    },
+    "NS3300-28M-PWR-SI-24T": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "智感交换机"
+    },
+    "SI-WM05": {
+      "major": "物联网",
+      "minor": "会议主机",
+      "tertiary": "同频"
+    },
+    "HS2300-10S-PWR-LI-8T": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "蜂速交换机"
+    },
+    "HS2300-28S-LI-24T": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "蜂速交换机"
+    },
+    "SASE-AF": {
+      "major": "防火墙",
+      "minor": "防火墙",
+      "tertiary": "防火墙"
+    },
+    "HS2300-10S-LI-8T": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "蜂速交换机"
+    },
+    "NS3300-28M-SI-24T": {
+      "major": "交换机",
+      "minor": "智感交换机",
+      "tertiary": "智感交换机"
+    },
+    "SIC-G8602-IPSIP": {
+      "major": "物联网",
+      "minor": "信创IPSIP",
+      "tertiary": "IPSIP"
+    },
+    "SIC-G8601-IPSIP": {
+      "major": "物联网",
+      "minor": "信创IPSIP",
+      "tertiary": "IPSIP"
+    },
+    "S2700F-12X-LI-8T": {
+      "major": "交换机",
+      "minor": "千+万接入",
+      "tertiary": "标准交换机"
+    },
+    "S2700F-12X-PWR-LI-8T": {
+      "major": "交换机",
+      "minor": "千+万POE",
+      "tertiary": "标准交换机"
+    },
+    "NAP-5737(SR)": {
+      "major": "无线",
+      "minor": "Wi-Fi 7",
+      "tertiary": "Wi-Fi 7"
+    },
+    "NAP-3827(SR)": {
+      "major": "无线",
+      "minor": "Wi-Fi 7",
+      "tertiary": "Wi-Fi 7"
+    },
+    "NAP-3927(SR)": {
+      "major": "无线",
+      "minor": "Wi-Fi 7",
+      "tertiary": "Wi-Fi 7"
+    },
+    "NAP-3520-X": {
+      "major": "无线",
+      "minor": "吸顶AP低端",
+      "tertiary": "吸顶AP"
+    },
+    "RS6800-56CQ-EI-48V": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "安视交换机"
+    },
+    "RS6800-56CQ-EI-48X": {
+      "major": "交换机",
+      "minor": "万兆全光",
+      "tertiary": "安视交换机"
+    },
+    "NMC-8656": {
+      "major": "NSMC",
+      "minor": "信创控制器",
+      "tertiary": "NMC"
+    },
+    "NMC-8836": {
+      "major": "NSMC",
+      "minor": "信创控制器",
+      "tertiary": "NMC"
+    },
+    "AMC100-FAK30-XR": {
+      "major": "物联网",
+      "minor": "IPSIP",
+      "tertiary": "IPSIP"
+    },
+    "NAP-3625P-X": {
+      "major": "无线",
+      "minor": "面板AP低端",
+      "tertiary": "面板AP"
+    },
+    "NAP-3826-X": {
+      "major": "无线",
+      "minor": "信创AP",
+      "tertiary": "吸顶AP"
+    },
+    "SI-DAS-M680": {
+      "major": "物联网",
+      "minor": "IPSIP",
+      "tertiary": "IPSIP"
+    },
+    "XAP-6210P-S(V2)": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "AD-1000-H642": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "SIP-1000-D602": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "SD-EDR": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "aDesk-STD-200H-s": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "DAS-1000-A442": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "NIPS-2000-J448": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "WAF-1000-J448": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "STA-100-B420": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "AC-1000-L444": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "STA-100-F842": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "GAP-1000-C640": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "LAS-1000-E600": {
+      "major": "深信服产品",
+      "minor": "深信服产品",
+      "tertiary": "深信服产品"
+    },
+    "NAP-3826P-X": {
+      "major": "无线",
+      "minor": "信创AP",
+      "tertiary": "面板AP"
+    },
+    "DS-K1T6XR": {
+      "major": "物联网",
+      "minor": "IPSIP",
+      "tertiary": "IPSIP"
+    },
+    "XAP-6210P(V2)": {
+      "major": "无线",
+      "minor": "面板XAP",
+      "tertiary": "XAP"
+    },
+    "SPEAK2 75": {
+      "major": "物联网",
+      "minor": "同频",
+      "tertiary": "同频"
+    },
+    "S5300G-52X-EI-48S": {
+      "major": "交换机",
+      "minor": "国产化交换机",
+      "tertiary": "标准交换机-国产化交换机"
+    },
+    "S3200G-28S-SI-24T": {
+      "major": "交换机",
+      "minor": "国产化交换机",
+      "tertiary": "标准交换机-国产化交换机"
+    },
+    "C6-MK10": {
+      "major": "物联网",
+      "minor": "智能协作屏",
+      "tertiary": "同频"
+    },
+    "C6-65S": {
+      "major": "物联网",
+      "minor": "智能协作屏",
+      "tertiary": "同频"
+    },
+    "C6-75S": {
+      "major": "物联网",
+      "minor": "智能协作屏",
+      "tertiary": "同频"
+    },
+    "C6-86S": {
+      "major": "物联网",
+      "minor": "智能协作屏",
+      "tertiary": "同频"
+    },
+    "WA10": {
+      "major": "物联网",
+      "minor": "会议投屏器",
+      "tertiary": "同频"
+    },
+    "C8-8100": {
+      "major": "物联网",
+      "minor": "智慧会议管理平台",
+      "tertiary": "同频"
+    },
+    "A20": {
+      "major": "物联网",
+      "minor": "同频",
+      "tertiary": "同频"
+    },
+    "S3200G-28S-PWR-SI-24T": {
+      "major": "交换机",
+      "minor": "国产化交换机",
+      "tertiary": "标准交换机-国产化交换机"
+    },
+    "NAP-3727P": {
+      "major": "无线",
+      "minor": "Wi-Fi 7",
+      "tertiary": "Wi-Fi 7"
+    },
+    "NAP-8227(SR)": {
+      "major": "无线",
+      "minor": "室外AP",
+      "tertiary": "Wi-Fi 7"
+    },
+    "RL-XRT5229-24P-E": {
+      "major": "无线",
+      "minor": "一机成网",
+      "tertiary": "一机成网"
+    },
+    "HS5100-52X-SI-48T": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "蜂速交换机"
+    },
+    "SI-WM20": {
+      "major": "物联网",
+      "minor": "会议主机",
+      "tertiary": "同频"
+    },
+    "HS5100-52X-PWR-SI-48T": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "蜂速交换机"
+    },
+    "HS5100-28X-PWR-SI-24T": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "蜂速交换机"
+    },
+    "SIG-5300": {
+      "major": "NSMC",
+      "minor": "SIG",
+      "tertiary": "SFG"
+    },
+    "SIG-5200": {
+      "major": "NSMC",
+      "minor": "SIG",
+      "tertiary": "SFG"
+    },
+    "HS5100-28X-SI-24T": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "蜂速交换机"
+    },
+    "SIG-5100": {
+      "major": "NSMC",
+      "minor": "SIG",
+      "tertiary": "SFG"
+    },
+    "NS5320-54X-SI-48T": {
+      "major": "交换机",
+      "minor": "智感交换机",
+      "tertiary": "智感交换机"
+    },
+    "HS3100-10M-PWR-SI-8T": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "蜂速交换机"
+    },
+    "HS3100-28M-PWR-SI-24T": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "蜂速交换机"
+    },
+    "HS3100-10M-SI-8T": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "蜂速交换机"
+    },
+    "HS3100-28M-SI-24T": {
+      "major": "交换机",
+      "minor": "千+千接入",
+      "tertiary": "蜂速交换机"
+    },
+    "NAC-7600H": {
+      "major": "NSMC",
+      "minor": "NAC",
+      "tertiary": "NAC"
+    },
+    "交换机堆叠线缆": {
+      "major": "交换机",
+      "minor": "光模块",
+      "tertiary": "交换机"
+    },
+    "千兆单模模块": {
+      "major": "配件",
+      "minor": "光模块",
+      "tertiary": "配件"
+    },
+    "万兆单模模块": {
+      "major": "配件",
+      "minor": "光模块",
+      "tertiary": "配件"
+    },
+    "万兆多模模块": {
+      "major": "配件",
+      "minor": "光模块",
+      "tertiary": "配件"
+    },
+    "交换机光纤跳线": {
+      "major": "交换机",
+      "minor": "光模块",
+      "tertiary": "交换机"
+    },
+    "HS5120-30X-PWR-SI-24M": {
+      "major": "交换机",
+      "minor": "千+千POE",
+      "tertiary": "蜂速交换机"
+    },
+    "100G光模块": {
+      "major": "配件",
+      "minor": "光模块",
+      "tertiary": "光模块"
+    },
+    "40G光模块": {
+      "major": "配件",
+      "minor": "光模块",
+      "tertiary": "光模块"
+    },
+    "SI-WM20-AV": {
+      "major": "物联网",
+      "minor": "会议主机",
+      "tertiary": "同频"
+    },
+    "商企行业服务": {
+      "major": "服务",
+      "minor": "服务",
+      "tertiary": "服务"
+    },
+    "25G光模块": {
+      "major": "配件",
+      "minor": "光模块",
+      "tertiary": "光模块"
+    },
+    "千兆多模模块": {
+      "major": "配件",
+      "minor": "光模块",
+      "tertiary": "光模块"
+    },
+    "光转电光模块": {
+      "major": "配件",
+      "minor": "光模块",
+      "tertiary": "光模块"
+    },
+    "同频会议管理平台": {
+      "major": "物联网",
+      "minor": "同频会议管理平台",
+      "tertiary": "同频"
+    },
+    "SI-OM01": {
+      "major": "物联网",
+      "minor": "全向麦",
+      "tertiary": "同频"
+    },
+    "金融行业服务": {
+      "major": "服务",
+      "minor": "服务",
+      "tertiary": "服务"
+    },
+    "教育行业服务": {
+      "major": "服务",
+      "minor": "服务",
+      "tertiary": "服务"
+    },
+    "JTY-GD-CA2001L": {
+      "major": "物联网",
+      "minor": "物联网传感器",
+      "tertiary": "IPSIP"
+    },
+    "NS5320-30X-PWR-EI-24T": {
+      "major": "交换机",
+      "minor": "信创交换机",
+      "tertiary": "智感交换机"
+    },
+    "NS6320-26CQ-EI-24X": {
+      "major": "交换机",
+      "minor": "信创交换机",
+      "tertiary": "智感交换机"
+    },
+    "NS5320-54X-EI-48T": {
+      "major": "交换机",
+      "minor": "信创交换机",
+      "tertiary": "智感交换机"
+    },
+    "NS5320-54X-PWR-EI-48T": {
+      "major": "交换机",
+      "minor": "信创交换机",
+      "tertiary": "智感交换机"
+    },
+    "NS6320-50V-EI-24T18X": {
+      "major": "交换机",
+      "minor": "信创交换机",
+      "tertiary": "智感交换机"
+    },
+    "CAP-780": {
+      "major": "无线",
+      "minor": "智联星",
+      "tertiary": "CAP"
+    },
+    "NS6320-26V-EI-12T6X8V": {
+      "major": "交换机",
+      "minor": "信创交换机",
+      "tertiary": "智感交换机"
     }
   },
   "tree": [
     {
-      "label": "Wi-Fi 6室外AP",
+      "label": "NSMC",
       "children": [
-        "Wi-Fi 6室外AP"
+        "NAC",
+        "NMC",
+        "SFG",
+        "SIG",
+        "vNAC",
+        "vNMC",
+        "信创控制器",
+        "旧网关",
+        "智简网关"
       ]
     },
     {
-      "label": "Wi-Fi 6放装AP",
+      "label": "交换机",
       "children": [
-        "Wi-Fi 6信创吸顶AP",
-        "Wi-Fi 6吸顶AP",
-        "Wi-Fi 6智感全光AP",
-        "Wi-Fi 6智感吸顶AP"
-      ]
-    },
-    {
-      "label": "Wi-Fi 6面板AP",
-      "children": [
-        "Wi-Fi 6信创面板AP",
-        "Wi-Fi 6智感面板AP",
-        "Wi-Fi 6高教全光AP",
-        "Wi-Fi 6高教面板AP",
-        "Wi-Fi 7面板AP"
-      ]
-    },
-    {
-      "label": "Wi-Fi 7室外AP",
-      "children": [
-        "Wi-Fi 7智感室外AP"
-      ]
-    },
-    {
-      "label": "Wi-Fi 7放装AP",
-      "children": [
-        "Wi-Fi 7智感吸顶AP"
-      ]
-    },
-    {
-      "label": "Wi-Fi 7面板AP",
-      "children": [
-        "Wi-Fi 7智感全光AP",
-        "Wi-Fi 7面板AP",
-        "Wi-Fi 7高教全光AP"
-      ]
-    },
-    {
-      "label": "出口安全网关",
-      "children": [
-        "极智安全融合网关"
-      ]
-    },
-    {
-      "label": "场景化无线",
-      "children": [
-        "Wi-Fi 6内置定向智感AP",
-        "Wi-Fi 6物联融合AP",
-        "Wi-Fi 6零漫游"
-      ]
-    },
-    {
-      "label": "工业网关",
-      "children": [
-        "工业网关"
-      ]
-    },
-    {
-      "label": "接入PoE交换机",
-      "children": [
+        "万兆全光",
+        "信创交换机",
+        "光模块",
+        "光纤配线架",
+        "全光4.0",
+        "其他",
+        "千+万POE",
+        "千+万接入",
+        "千+千POE",
+        "千+千光盒",
+        "千+千接入",
+        "千兆全光",
         "国产化交换机",
-        "安视接入PoE交换机",
-        "智感接入PoE交换机",
-        "标准接入PoE交换机",
-        "蜂速接入PoE交换机"
+        "智感交换机",
+        "标准框",
+        "波分复用器",
+        "澎湃框",
+        "电源",
+        "百兆交换机",
+        "网管型",
+        "集中供电模块",
+        "非管型"
       ]
     },
     {
-      "label": "接入交换机",
+      "label": "无线",
       "children": [
-        "国产化交换机",
-        "安视接入交换机",
-        "智感接入交换机",
-        "标准接入交换机",
-        "蜂速接入交换机"
+        "POE接入",
+        "Wi-Fi 7",
+        "一机成网",
+        "信创AP",
+        "光AP",
+        "全光2.0",
+        "全光4.0",
+        "其他",
+        "功分AP中端",
+        "吸顶AP中端",
+        "吸顶AP低端",
+        "吸顶AP高端",
+        "吸顶XAP",
+        "定向AP中端",
+        "室外AP",
+        "室外AP中端",
+        "室外AP高端",
+        "室外XAP",
+        "工业网关",
+        "放装AP低端",
+        "智联星",
+        "海外配件",
+        "物联网网关",
+        "物联网网关中端",
+        "融合AP中端",
+        "车载AP中端",
+        "面板AP中端",
+        "面板AP低端",
+        "面板XAP"
       ]
     },
     {
-      "label": "无线控制器",
+      "label": "服务",
       "children": [
-        "iBrian NMC智能网络管理中心",
-        "网络控制器"
+        "服务"
       ]
     },
     {
-      "label": "核心交换机",
+      "label": "深信服产品",
       "children": [
-        "核心交换机",
-        "澎湃核心交换机"
+        "深信服产品"
       ]
     },
     {
-      "label": "汇聚交换机",
+      "label": "物联网",
       "children": [
-        "国产化交换机",
-        "安视汇聚交换机"
+        "IPSIP",
+        "IS物联网传感器",
+        "会议主机",
+        "会议投屏器",
+        "信创IPSIP",
+        "全向麦",
+        "其他",
+        "同频",
+        "同频会议管理平台",
+        "平台网关类",
+        "数据采集网关",
+        "智慧会议管理平台",
+        "智能协作屏",
+        "服务配件类",
+        "机房类",
+        "物联网WAC",
+        "物联网交换机",
+        "物联网传感器",
+        "物联网板卡",
+        "物联网网关",
+        "空开类",
+        "第三方物联网传感器",
+        "自研物联网传感器",
+        "采集主机",
+        "门锁类"
+      ]
+    },
+    {
+      "label": "硬件耗损费",
+      "children": [
+        "硬件耗损费"
+      ]
+    },
+    {
+      "label": "移动云saas",
+      "children": [
+        "移动云saas"
+      ]
+    },
+    {
+      "label": "配件",
+      "children": [
+        "光模块"
+      ]
+    },
+    {
+      "label": "防火墙",
+      "children": [
+        "防火墙"
       ]
     }
-  ]
+  ],
+  "guidance": {
+    "NSMC|NAC": {
+      "NAC": [
+        "HG-2005-P",
+        "NAC-500",
+        "NAC-6100",
+        "NAC-6100H",
+        "NAC-6200",
+        "NAC-6200-H",
+        "NAC-6200H",
+        "NAC-6300",
+        "NAC-6380",
+        "NAC-6600",
+        "NAC-7100",
+        "NAC-7150",
+        "NAC-7200",
+        "NAC-7300",
+        "NAC-7600",
+        "NAC-7600H",
+        "aNAC-6100",
+        "aNAC-6200"
+      ]
+    },
+    "NSMC|NMC": {
+      "NMC": [
+        "AFU-8000",
+        "AFU-9000",
+        "NMC-8620",
+        "NMC-8630",
+        "NMC-8650",
+        "NMC-8660",
+        "NMC-8820",
+        "NMC-8830",
+        "NMC-8850",
+        "NMC-8860",
+        "vAFU-10000"
+      ]
+    },
+    "NSMC|SFG": {
+      "SFG": [
+        "SFG-2200",
+        "SFG-2310-4P",
+        "SFG-2500",
+        "SFG-2520-PWR",
+        "SFG-2600"
+      ]
+    },
+    "NSMC|SIG": {
+      "SFG": [
+        "SIG-5100",
+        "SIG-5200",
+        "SIG-5300"
+      ]
+    },
+    "NSMC|vNAC": {
+      "NAC": [
+        "CAC-2000",
+        "SAC-1000",
+        "SAC-1500",
+        "SAC-2000",
+        "SAC-3000",
+        "SAC-5000",
+        "超体XAC集中控制平台"
+      ]
+    },
+    "NSMC|vNMC": {
+      "NMC": [
+        "iBrain智能网络管理中心",
+        "vNMC-1000",
+        "vNMC-2000"
+      ]
+    },
+    "NSMC|信创控制器": {
+      "NMC": [
+        "NMC-8656",
+        "NMC-8836"
+      ]
+    },
+    "NSMC|旧网关": {
+      "XMG": [
+        "XMC-2000",
+        "XMG-3100-PWR",
+        "XMG-5100"
+      ]
+    },
+    "NSMC|智简网关": {
+      "XMG": [
+        "XMG-3200",
+        "XMG-3200W",
+        "XMG-3300",
+        "XMG-3320-PWR",
+        "XMG-3500",
+        "XMG-5200"
+      ]
+    },
+    "交换机|万兆全光": {
+      "安视交换机": [
+        "RS6300-20X-LI-12X",
+        "RS6300-24X-LI-12X",
+        "RS6300-24X-LI-15X",
+        "RS6300-26Q-EI-24X",
+        "RS6300-50Q-EI-24X",
+        "RS6500-54Q-EI-48X",
+        "RS6520-54Q-EI-48X",
+        "RS6800-56CQ-EI-48V",
+        "RS6800-56CQ-EI-48X"
+      ],
+      "深信服型号aRS": [
+        "aRS6300-24X-LI-12X",
+        "aRS6300-24X-LI-15X",
+        "aRS6300-26Q-EI-24X",
+        "aRS6300-50Q-EI-24X",
+        "aRS6500-54Q-EI-48X"
+      ]
+    },
+    "交换机|信创交换机": {
+      "智感交换机": [
+        "NS5320-30X-PWR-EI-24T",
+        "NS5320-54X-EI-48T",
+        "NS5320-54X-PWR-EI-48T",
+        "NS6320-26CQ-EI-24X",
+        "NS6320-26V-EI-12T6X8V",
+        "NS6320-50V-EI-24T18X"
+      ],
+      "蜂速交换机": [
+        "HS5100-28X-PWR-SI-24T"
+      ]
+    },
+    "交换机|光模块": {
+      "交换机": [
+        "交换机光纤跳线",
+        "交换机堆叠线缆"
+      ]
+    },
+    "交换机|光纤配线架": {
+      "全光配套": [
+        "SODF-24LC-SM"
+      ]
+    },
+    "交换机|全光4.0": {
+      "安视交换机": [
+        "RS5320-30Q-PWR-SI-24HM4V"
+      ]
+    },
+    "交换机|其他": {
+      "其他": [
+        "S75-LC-12GTS-V3",
+        "S75-LC-12TS",
+        "S75-LC-24GS-V3",
+        "S75-LC-24GT-V3",
+        "S75-LC-2TS-V3",
+        "S75-LC-48GS-L-V3",
+        "S75-LC-48GT-L-V3",
+        "S75-LC-4TS-L-V3",
+        "S75-MSU-M3-B",
+        "S75-MSU-M6",
+        "S7506总装机箱",
+        "S85-LC-48GS",
+        "S85-LC-48GT",
+        "S85-LC-48TS",
+        "S85-LC-8QS",
+        "S85-MSU",
+        "S85-SFC-M2",
+        "S8514总装机箱",
+        "TS7905P",
+        "业务板卡S75-LC-12GTS-V3",
+        "业务板卡S75-LC-12TS",
+        "业务板卡S75-LC-24GS-V3",
+        "交换机功能模块及配附件",
+        "信锐交换机"
+      ]
+    },
+    "交换机|千+万POE": {
+      "安视交换机": [
+        "RS5300-28X-PWR-SI",
+        "RS5300-30Q-PWR-EI-24M4X",
+        "RS5300-52X-PWR-SI"
+      ],
+      "标准交换机": [
+        "S2700F-12X-PWR-LI-8T"
+      ]
+    },
+    "交换机|千+万接入": {
+      "安视交换机": [
+        "RS5300-28T-4F",
+        "RS5300-52T-4F"
+      ],
+      "标准交换机": [
+        "S2700F-12X-LI-8T",
+        "S5600-24T-F-RPS"
+      ],
+      "深信服型号aRS": [
+        "aRS5300-28T-4F",
+        "aRS5300-52T-4F"
+      ]
+    },
+    "交换机|千+千POE": {
+      "安视交换机": [
+        "RS3300-28M-PWR-SI-24T",
+        "RS3320-12M-PWR-LI",
+        "RS3320-28M-4MT-PWR-LI",
+        "RS3320-28M-PWR-LI"
+      ],
+      "智感交换机": [
+        "NS3300-28M-PWR-SI-24T"
+      ],
+      "标准交换机": [
+        "S3200-10T-PWR-F",
+        "S3200-10T-PWR-UN-F",
+        "SI3200-10H-PWR",
+        "SW-5008",
+        "SW-5010",
+        "SW-5024"
+      ],
+      "深信服型号aRS": [
+        "aRS3320-12M-PWR-LI"
+      ],
+      "蜂速交换机": [
+        "HS2300-10S-PWR-LI-8T",
+        "HS2300-28S-PWR-LI-24T",
+        "HS3100-10M-PWR-SI-8T",
+        "HS3100-28M-PWR-SI-24T",
+        "HS5100-28X-PWR-SI-24T",
+        "HS5100-52X-PWR-SI-48T",
+        "HS5120-30X-PWR-SI-24M"
+      ]
+    },
+    "交换机|千+千光盒": {
+      "安视交换机": [
+        "RS2300F-10S-PWR-LI-8T",
+        "RS2300F-18S-PWR-LI-16T"
+      ]
+    },
+    "交换机|千+千接入": {
+      "安视交换机": [
+        "RS3300-28T-4F",
+        "RS3300-52T-4F",
+        "RS3320-12M-LI",
+        "RS3320-28M-SI-24T",
+        "RS3320-28M-SI-24T-V2"
+      ],
+      "标准交换机": [
+        "S3200-10T-2F",
+        "S3200-28T-4F",
+        "S3200-52T-4F"
+      ],
+      "深信服型号aRS": [
+        "aRS3300-28T-4F",
+        "aRS3300-52T-4F"
+      ],
+      "蜂速交换机": [
+        "HS2300-10S-LI-8T",
+        "HS2300-28S-LI-24T",
+        "HS3100-10M-SI-8T",
+        "HS3100-28M-SI-24T",
+        "HS5100-28X-SI-24T",
+        "HS5100-52X-SI-48T"
+      ]
+    },
+    "交换机|千兆全光": {
+      "安视交换机": [
+        "RS5300-28X-EI-24S",
+        "RS5300-28X-SI-24S",
+        "RS5300-52X-SI-48S",
+        "RS5320C-36X-EI-8T24S",
+        "RS5320C-52X-EI-48S"
+      ],
+      "深信服型号aRS": [
+        "aRS5300-28X-EI-24S",
+        "aRS5300-28X-SI-24S"
+      ]
+    },
+    "交换机|国产化交换机": {
+      "标准交换机-国产化交换机": [
+        "S3200G-28S-PWR-SI-24T",
+        "S3200G-28S-SI-24T",
+        "S5300G-52X-EI-48S",
+        "S5300G-52X-EI-48T",
+        "S6300G-34Q-EI-16T8X8V"
+      ]
+    },
+    "交换机|智感交换机": {
+      "智感交换机": [
+        "NS3300-28M-SI-24T",
+        "NS5320-54X-SI-48T"
+      ]
+    },
+    "交换机|标准框": {
+      "框式交换机": [
+        "S7503",
+        "S7503E",
+        "S7506",
+        "S7506E",
+        "S7510",
+        "S7510E",
+        "S8506",
+        "S8514"
+      ]
+    },
+    "交换机|波分复用器": {
+      "全光配套": [
+        "CWDMM-A16",
+        "CWDMM-A4",
+        "CWDMM-A8"
+      ]
+    },
+    "交换机|澎湃框": {
+      "框式交换机": [
+        "TS7905",
+        "TS7908",
+        "TS7914"
+      ]
+    },
+    "交换机|电源": {
+      "电源": [
+        "S75-PWR-AC1000-M2",
+        "S75-PWR-AC600-M4"
+      ]
+    },
+    "交换机|百兆交换机": {
+      "标准交换机": [
+        "S3100-10T-UN-F",
+        "S3100-24T-PWR-UN-F",
+        "S3100-26TP-UN-2F"
+      ]
+    },
+    "交换机|网管型": {
+      "XSW": [
+        "XS3000-10P-LI",
+        "XS3000-10P-PWR-LI",
+        "XS3000-28P-LI",
+        "XS3000-28P-PWR-LI",
+        "XS3000-28X-PWR-SI",
+        "XS3000-28X-SI",
+        "XS3000-52X-SI",
+        "XS3200-12P-PWR-LI",
+        "XS3200-28P-LI",
+        "XS3200-28P-PWR-LI",
+        "XS3200-28X-PWR-LI",
+        "XS3200-28X-SI",
+        "XS3200-28X-SI-24S",
+        "XS3200-52P-LI",
+        "XS3200-52X-SI",
+        "XS5300-12P-PWR-LI",
+        "XS5300-28P-LI",
+        "XS5300-28P-PWR-LI",
+        "XS5300-28X-PWR-LI",
+        "XS5300-28X-SI",
+        "XS5300-28X-SI-24S",
+        "XS5300-52P-LI",
+        "XS5300-52X-SI"
+      ]
+    },
+    "交换机|集中供电模块": {
+      "全光配套": [
+        "CPSM-24P54V"
+      ]
+    },
+    "交换机|非管型": {
+      "XSW": [
+        "XS1530U-10TP",
+        "XS1530U-26TP",
+        "XS1530U-26TP-PWR",
+        "XS1530U-26TP-PWR-LP",
+        "XS1530U-8T",
+        "XS1530U-9P-PWR",
+        "XS1550U-10P",
+        "XS1550U-10P-PWR",
+        "XS1550U-10T-PWR",
+        "XS1550U-10TP-PWR",
+        "XS1550U-18P",
+        "XS1550U-18P-PWR",
+        "XS1550U-24T",
+        "XS1550U-26P",
+        "XS1550U-26P-PWR",
+        "XS1550U-26P-PWR-LP",
+        "XS1550U-8T"
+      ]
+    },
+    "无线|POE接入": {
+      "CAP": [
+        "CAP-S5128"
+      ],
+      "面板AP": [
+        "CRU-A300-24P",
+        "CRU-B500-24P",
+        "CRU-B500-48P"
+      ]
+    },
+    "无线|Wi-Fi 7": {
+      "Wi-Fi 7": [
+        "NAP-3727P",
+        "NAP-3827(SR)",
+        "NAP-3927(SR)",
+        "NAP-5737(SR)"
+      ]
+    },
+    "无线|一机成网": {
+      "一机成网": [
+        "RL-CAS-1000",
+        "RL-SMS-1000",
+        "RL-XRT5205-4P-E",
+        "RL-XRT5227-8P-E",
+        "RL-XRT5229-24P-E"
+      ]
+    },
+    "无线|信创AP": {
+      "吸顶AP": [
+        "NAP-3826-X"
+      ],
+      "面板AP": [
+        "NAP-3826P-X"
+      ]
+    },
+    "无线|光AP": {
+      "面板AP": [
+        "SFP-GE-BX-SM1550-3KM",
+        "UAP-630PF"
+      ]
+    },
+    "无线|全光2.0": {
+      "吸顶AP": [
+        "UAP-630F"
+      ]
+    },
+    "无线|全光4.0": {
+      "全光4.0": [
+        "UAP-650PF"
+      ],
+      "吸顶AP": [
+        "NAP-3726F-X(SR)"
+      ]
+    },
+    "无线|其他": {
+      "其他": [
+        "DAC-1100",
+        "NAP收费配件",
+        "信锐X-LINK体验箱",
+        "免费授权，功能及配件",
+        "无线控制器收费软件",
+        "无线控制器收费配件",
+        "标准86面板彩壳-灰色"
+      ]
+    },
+    "无线|功分AP中端": {
+      "功分AP": [
+        "NAP-3680",
+        "NAP-3690"
+      ]
+    },
+    "无线|吸顶AP中端": {
+      "吸顶AP": [
+        "DIS-1520",
+        "DRU-630",
+        "DRU-650-SR",
+        "NAP-3600(BC)",
+        "NAP-3600(MU)",
+        "NAP-3600(MU)内置天线",
+        "NAP-3600(MU)外置天线",
+        "NAP-3600(SD)",
+        "NAP-3600内置天线",
+        "NAP-3600外置天线",
+        "NAP-3620",
+        "NAP-3625-X(SR)",
+        "NAP-3625-X(SR)-V2",
+        "NAP-3700",
+        "NAP-3720-X",
+        "NAP-3720-X(EA)",
+        "NAP-3720-X-S",
+        "NAP-3820-X",
+        "NAP-3825-X(SR)",
+        "NAP-3825EA-X(SR)",
+        "NAP-4600",
+        "NAP-4650",
+        "NAP-5520-X",
+        "NAP-5520-X-T",
+        "SDU-1800内置",
+        "SDU-1800外置"
+      ]
+    },
+    "无线|吸顶AP低端": {
+      "吸顶AP": [
+        "DIS-1220",
+        "DIS-1320",
+        "DRU-530",
+        "HAP-1100",
+        "NAP-1500",
+        "NAP-1600",
+        "NAP-1700",
+        "NAP-2400",
+        "NAP-2400-S",
+        "NAP-2600(内置天线)",
+        "NAP-2600(外置天线)",
+        "NAP-2800",
+        "NAP-2800(内置天线）",
+        "NAP-2800(外置天线）",
+        "NAP-3520-X",
+        "SDU-1200-S"
+      ]
+    },
+    "无线|吸顶AP高端": {
+      "吸顶AP": [
+        "NAP-3620(R3)",
+        "NAP-5230",
+        "NAP-5530-X",
+        "NAP-5600",
+        "NAP-5636-X(SR)",
+        "NAP-5820-X"
+      ]
+    },
+    "无线|吸顶XAP": {
+      "XAP": [
+        "XAP-1110",
+        "XAP-3110",
+        "XAP-3110(V2)",
+        "XAP-3320",
+        "XAP-3520",
+        "XAP-3520(V2)",
+        "XAP-3520(V3)",
+        "XAP-5520-E",
+        "XAP-5520-L",
+        "XAP-5520-S",
+        "XAP-6210-E",
+        "XAP-6210-S",
+        "XAP-6220-E"
+      ]
+    },
+    "无线|定向AP中端": {
+      "定向AP": [
+        "NAP-3700(D)",
+        "NAP-3720HD-X",
+        "NAP-3825HD-X(SR)"
+      ]
+    },
+    "无线|室外AP": {
+      "Wi-Fi 7": [
+        "NAP-8227(SR)"
+      ]
+    },
+    "无线|室外AP中端": {
+      "室外AP": [
+        "NAP-7600",
+        "NAP-7800",
+        "NAP-8000(L)内置天线",
+        "NAP-8000(L)外置天线",
+        "NAP-8100(L)-LTE",
+        "NAP-8100(L)内置天线",
+        "NAP-8100(L)外置天线",
+        "NAP-8220-X",
+        "NAP-8220-X(EA)",
+        "SDU-3800"
+      ]
+    },
+    "无线|室外AP高端": {
+      "室外AP": [
+        "NAP-8000",
+        "NAP-8100",
+        "NAP-8530-X"
+      ]
+    },
+    "无线|室外XAP": {
+      "XAP": [
+        "XAP-6290-D"
+      ]
+    },
+    "无线|工业网关": {
+      "工业网关": [
+        "TIG-330"
+      ]
+    },
+    "无线|放装AP低端": {
+      "放装AP": [
+        "NAP-1720-LTE"
+      ]
+    },
+    "无线|智联星": {
+      "CAP": [
+        "CAP-780"
+      ],
+      "功分AP": [
+        "CAP-685",
+        "EAP-680",
+        "RRU-683"
+      ]
+    },
+    "无线|海外配件": {
+      "海外配件": [
+        "海外配件"
+      ]
+    },
+    "无线|物联网网关": {
+      "IS": [
+        "LBS-1000-2L"
+      ]
+    },
+    "无线|物联网网关中端": {
+      "物联网网关": [
+        "SI-MU-M3",
+        "SI-ZGW-M1",
+        "SI-ZGW-M2",
+        "SI-ZGW-M2（外置天线）",
+        "WI-UL-ES2"
+      ]
+    },
+    "无线|融合AP中端": {
+      "融合AP": [
+        "DRU-635-IOT",
+        "NAP-3822E-X"
+      ]
+    },
+    "无线|车载AP中端": {
+      "车载AP": [
+        "NAP-4100V"
+      ]
+    },
+    "无线|面板AP中端": {
+      "面板AP": [
+        "DRU-620P",
+        "DRU-630P",
+        "DRU-650P-SR",
+        "NAP-3600-P",
+        "NAP-3600-P(MU)",
+        "NAP-3620P-X",
+        "NAP-3720P-X",
+        "NAP-3820P-X",
+        "NAP-3825-X(SR)(WAPI)",
+        "NAP-3825P-X(SR)",
+        "UAP-610P",
+        "UAP-610P-S",
+        "UAP-620P"
+      ]
+    },
+    "无线|面板AP低端": {
+      "面板AP": [
+        "DRU-520P",
+        "DRU-530P",
+        "NAP-2400-P全入墙式",
+        "NAP-2400-P半入墙式",
+        "NAP-2800-P",
+        "NAP-3500-P",
+        "NAP-3560-P",
+        "NAP-3625P-X"
+      ]
+    },
+    "无线|面板XAP": {
+      "XAP": [
+        "XAP-2110P",
+        "XAP-2110P(V2)",
+        "XAP-2220P",
+        "XAP-2320P",
+        "XAP-2520P",
+        "XAP-5520P",
+        "XAP-6210P",
+        "XAP-6210P(V2)",
+        "XAP-6210P-S",
+        "XAP-6210P-S(V2)"
+      ]
+    },
+    "服务|服务": {
+      "服务": [
+        "商企行业服务",
+        "教育行业服务",
+        "金融行业服务"
+      ]
+    },
+    "深信服产品|深信服产品": {
+      "深信服产品": [
+        "AC-1000-A400",
+        "AC-1000-C400Y",
+        "AC-1000-D420",
+        "AC-1000-E600",
+        "AC-1000-G640",
+        "AC-1000-L444",
+        "AD-1000-A800",
+        "AD-1000-H642",
+        "DAS-1000-A442",
+        "GAP-1000-C640",
+        "LAS-1000-E600",
+        "NIPS-2000-J448",
+        "SD-EDR",
+        "SIP-1000-D602",
+        "STA-100-B420",
+        "STA-100-F842",
+        "VDI授权与配件(aDESK)",
+        "VDS-P-7550",
+        "WAF-1000-J448",
+        "aDesk-STD-200H-s"
+      ]
+    },
+    "物联网|IPSIP": {
+      "IPSIP": [
+        "AMC100-FAK30-XR",
+        "DS-K1T6XR",
+        "SI-DAS-M680"
+      ]
+    },
+    "物联网|IS物联网传感器": {
+      "IS": [
+        "SI-LOCK-S1-Z",
+        "SI-LOCK-S2-Z"
+      ]
+    },
+    "物联网|不统计": {
+      "IS": [
+        "SI-EX-KIT-T1",
+        "SI-ME-RP-433"
+      ]
+    },
+    "物联网|会议主机": {
+      "同频": [
+        "SI-WM05",
+        "SI-WM10",
+        "SI-WM20",
+        "SI-WM20-AV"
+      ]
+    },
+    "物联网|会议投屏器": {
+      "同频": [
+        "WA10"
+      ]
+    },
+    "物联网|信创IPSIP": {
+      "IPSIP": [
+        "SIC-G8601-IPSIP",
+        "SIC-G8602-IPSIP"
+      ]
+    },
+    "物联网|全向麦": {
+      "同频": [
+        "SI-OM01"
+      ]
+    },
+    "物联网|其他": {
+      "IPSIP": [
+        "ACC-CAB-STP-2P-M1-100M",
+        "SI-LIC-P1",
+        "SI-LIC-P2"
+      ],
+      "IS": [
+        "12V,2.5A导轨电源",
+        "24V,1.25A导轨电源",
+        "S3-TNC63",
+        "S3-TNC80",
+        "SI-MCB-ACC-LINE-40",
+        "SI-MCB-ACC-LINE-60",
+        "SI-MCB-ACC-LINE-80",
+        "ZIGBEE_MODULE_1.0"
+      ],
+      "IS/IPSIP": [
+        "信锐IOT物联OS平台（标准版）",
+        "信锐IOT物联平台",
+        "信锐物联平台"
+      ],
+      "其他": [
+        "S-40line",
+        "S-60line",
+        "S-80line",
+        "SI-BLETAG-A",
+        "SI-BTA-DM-U1",
+        "信锐物联网实训控制台",
+        "信锐物联网推广演示箱"
+      ]
+    },
+    "物联网|同频": {
+      "同频": [
+        "A20",
+        "SPEAK2 75"
+      ]
+    },
+    "物联网|同频会议管理平台": {
+      "同频": [
+        "同频会议管理平台"
+      ]
+    },
+    "物联网|平台网关类": {
+      "IPSIP": [
+        "SI-DAS-EXT-T1",
+        "SI-MA-IOEX-RS485-M1",
+        "SI-MA-IOEX-RS485-M2",
+        "SIC-3100"
+      ],
+      "IS": [
+        "SIC-5400-IS"
+      ]
+    },
+    "物联网|数据采集网关": {
+      "IPSIP": [
+        "SI-DAS-OYLINK-P2",
+        "SI-DAS-S201-M1",
+        "SI-DAS-S201-M2"
+      ]
+    },
+    "物联网|智慧会议管理平台": {
+      "同频": [
+        "C8-8100"
+      ]
+    },
+    "物联网|智能协作屏": {
+      "同频": [
+        "C6-65S",
+        "C6-75S",
+        "C6-86S",
+        "C6-MK10"
+      ]
+    },
+    "物联网|服务配件类": {
+      "IPSIP": [
+        "SI-IRC-EXT-CAB-W-15M"
+      ]
+    },
+    "物联网|机房类": {
+      "IPSIP": [
+        "SI-DC-Monitor-Kit3"
+      ]
+    },
+    "物联网|物联网WAC": {
+      "IPSIP": [
+        "SIC-5010-IPSIP",
+        "SIC-5020-IPSIP",
+        "SIC-5030-IPSIP",
+        "vSIC-1020-IPSIP",
+        "vSIC-1030-IPSIP"
+      ],
+      "IS": [
+        "SIC-5100-IS",
+        "SIC-5150-IS",
+        "SIC-5200-IS",
+        "SIC-5300-IS",
+        "vSIC-1200-IS",
+        "vSIC-1300-IS",
+        "vSIC-1400-IS"
+      ],
+      "IS/IPSIP": [
+        "NAC-6100-IOT",
+        "NAC-6200-IOT",
+        "SIC-1200-V",
+        "SIC-1300-V",
+        "SIC-1400-V",
+        "SIC-3100",
+        "SIC-3200"
+      ]
+    },
+    "物联网|物联网交换机": {
+      "IPSIP": [
+        "RS3320-12M-PWR-LI-IOT",
+        "RS3320-28M-PWR-LI-IOT"
+      ]
+    },
+    "物联网|物联网传感器": {
+      "IPSIP": [
+        "JTY-GD-CA2001L"
+      ],
+      "IS": [
+        "S3-P25"
+      ]
+    },
+    "物联网|物联网板卡": {
+      "物联网板卡": [
+        "WI-U1-L"
+      ]
+    },
+    "物联网|物联网网关": {
+      "IPSIP": [
+        "SI-DAS-M2500"
+      ],
+      "IS": [
+        "LBS-2000-LTE",
+        "LBS-7500-LTE",
+        "SH-1000-GL",
+        "SI-ME-EWA-ACT-M0-R6-F",
+        "SI-UWG-M1-L"
+      ]
+    },
+    "物联网|空开类": {
+      "IS": [
+        "S3-FD63",
+        "S3-TND32"
+      ]
+    },
+    "物联网|第三方物联网传感器": {
+      "IPSIP": [
+        "DDS3366D",
+        "DS-K1T671M",
+        "DS-K1T673M",
+        "DTSD3366D-J",
+        "E3Z-D81",
+        "FIX550-H2-L",
+        "JQBW-8W1D",
+        "JTY-GD-T12",
+        "SI-BA-AG-240U",
+        "SI-BA-AGIR-240U",
+        "SI-BA-CT-200A",
+        "SI-BA-CTIR-200A",
+        "SI-BA-DTIR-12V",
+        "SI-BA-DTIR-2V",
+        "SI-BA-DTR-12V",
+        "SI-BA-DTR-2V",
+        "SI-BA-DTS-12V",
+        "SI-BA-HMI-7",
+        "SI-BA-ZNXS-7C",
+        "SI-DC-Monitor-Kit1",
+        "SI-DC-Monitor-Kit3",
+        "SI-EWA-PFD-RJ45",
+        "SI-MA-AVA-RS485-M1",
+        "SI-MA-EWA-PFD-AC-P6-D485",
+        "SI-MA-RN-M1",
+        "SI-MA-RN-RJ45",
+        "SI-MA-SEN-P105-D485-1.6MPaG",
+        "SI-MA-SEN-P105-W-D485-10M",
+        "SI-MA-WLD-M5-P6-ASD",
+        "SI-MD-PIR-MW-M1-ASD",
+        "SI-PDU-32X-10B2C-M",
+        "SI-PDU-32X-16B-V",
+        "SI-PDU-32X-16B4C-M",
+        "SI-PDU-32X-6B-M",
+        "SI-PDU-32X-6B4C-V",
+        "SI-RM-NW-KIT",
+        "SI-RM-SE-KIT",
+        "SI-RM-UA-KIT",
+        "SI-TH-M1-D485",
+        "SI-TH-M2-RJ45",
+        "SI-WLD-CT-M0-ASD",
+        "SI-WLD-CT-M1-D485-LOC",
+        "SI-WLD-M0-RJ45",
+        "YD2060-J1K",
+        "YD2060-J1K-100A",
+        "YD2060-J1K-400A",
+        "YD2060-J1K-A",
+        "YD2060-J1K-A-100A",
+        "YD2060-J1K-A-50A"
+      ],
+      "IS": [
+        "6068霸王锁体",
+        "BCM100D5X-2.2M",
+        "BCM100D5X-3.2M",
+        "BCM100D5X-4.2M",
+        "BCM100D5X-5.2M",
+        "BCM100D5X-6.2M",
+        "BCM100D5X-7.2M",
+        "BCM100D5X-8.2M",
+        "BCM500DS-TYZ-2.2M",
+        "BCM500DS-TYZ-3.2M",
+        "BCM500DS-TYZ-4.2M",
+        "BCM500DS-TYZ-5.2M",
+        "BCM500DS-TYZ-6.2M",
+        "BCM500DS-TYZ-7.2M",
+        "BCM500DS-TYZ-8.2M",
+        "HS1SA",
+        "HS1SA-E",
+        "HS6AC-EF",
+        "S3-FC20",
+        "S3-FC32",
+        "S3-FC63",
+        "S3-FD20",
+        "S3-FD32",
+        "S3-FNC32",
+        "S3-FNC63",
+        "S3-FND63",
+        "S3-RS485",
+        "S3-TC32",
+        "S3-TC63",
+        "S3-TC80",
+        "S3-TD32",
+        "S3-TD63",
+        "S3-TD80",
+        "S3-TNC32",
+        "S3-TND63",
+        "S3-TNZD32",
+        "S3-TNZD63",
+        "S3-TNZD80",
+        "S3-TZC32",
+        "S3-TZC63",
+        "S3-TZC80",
+        "S3-ZNC32",
+        "S3-ZNC63",
+        "S3-ZND32",
+        "SI-ENV-M6-Z",
+        "SI-LMD-Z",
+        "SI-M1-G6-Z",
+        "SI-MA-EWA-MT-M0-IRC",
+        "SI-MA-LED-PWR-M1-1200-Z",
+        "SI-MA-LED-PWR-M2-1050-Z",
+        "SI-MA-MC-M2-Z",
+        "SI-MA-READER-IC-M1",
+        "SI-MA-SEN-ENV-M2",
+        "SI-MA-SEN-ENV-M4",
+        "SI-MA-SEN-ENV-M5",
+        "SI-MA-SEN-LIGHT-M1-Z",
+        "SI-MA-TH-M2-Z",
+        "SI-MCB-A5-1C20",
+        "SI-MCB-A5-1C32",
+        "SI-MCB-A5-1C40",
+        "SI-MCB-A5-1C63",
+        "SI-MCB-A5-2C20",
+        "SI-MCB-A5-2C32",
+        "SI-MCB-A5-2C50",
+        "SI-MCB-A5-2C63",
+        "SI-MCB-A5-3C32",
+        "SI-MCB-A5-3C40",
+        "SI-MCB-A5-3C50",
+        "SI-MCB-A5-3C63",
+        "SI-MCB-A5-3C80",
+        "SI-MCB-A5-4C32",
+        "SI-MCB-A5-4C40",
+        "SI-MCB-A5-4C50",
+        "SI-MCB-A5-4C63",
+        "SI-MCB-A5-4C80",
+        "SI-MCB-A5R-2C20",
+        "SI-MCB-A5R-2C32",
+        "SI-MCB-A5R-2C63",
+        "SI-MCB-A5R-4C32",
+        "SI-MCB-A5R-4C50",
+        "SI-MCB-A5R-4C63",
+        "SI-MCB-A5R-4C80",
+        "SI-MCB-ACC-PWR-25",
+        "SI-ME-CP-FAN-M1-F",
+        "SI-ME-CP-FAN-M2-F",
+        "SI-ME-EWA-ACT-M0-R1-F",
+        "SI-ME-EWA-ACT-M0-R2-F",
+        "SI-ME-EWA-SW-M0-G1-F",
+        "SI-ME-EWA-SW-M0-G2-F",
+        "SI-ME-EWA-SW-M0-G3-F",
+        "SI-ME-EWA-SW-M0-G6-F",
+        "SI-ME-EWA-VOL-REG-M1-F",
+        "SI-ME-MCP-6-F",
+        "SI-ME-SW-M4-G1-F",
+        "SI-ME-SW-M4-G2-F",
+        "SI-ME-SW-M4-G3-F",
+        "SI-PAD-HMI-5",
+        "SI-PIR-MD-01-L",
+        "T3-803/150A",
+        "U86Z13A16-ZJ01(XR)",
+        "U86Z223A10-ZJ01(XR)"
+      ]
+    },
+    "物联网|自研物联网传感器": {
+      "IS": [
+        "ACS-TS-01-L",
+        "SI-EWA-MCBC-M0-L",
+        "SI-EWA-SW-T1-N-L",
+        "SI-EWA-SW-T2-N-L",
+        "SI-EWA-SW-T3-N-L",
+        "SI-IRC-01-L",
+        "SI-LOCK-S1-Z",
+        "SI-MA-LOCK-M1-L",
+        "SI-SW-M3-T1-Z",
+        "SI-SW-M3-T2-Z",
+        "SI-SW-M3-T3-Z",
+        "SPS-105A-L",
+        "SSO-101A-L",
+        "SSO-161A-L",
+        "WS-TH-01-L"
+      ],
+      "IS/IPSIP": [
+        "SI-IRC-M2-Z"
+      ]
+    },
+    "物联网|采集主机": {
+      "IPSIP": [
+        "SI-DAS-M1200",
+        "SI-DAS-M1200-48V"
+      ]
+    },
+    "物联网|门锁类": {
+      "IS": [
+        "SI-LOCK-S1-Z",
+        "SI-LOCK-S2-Z"
+      ]
+    },
+    "硬件耗损费|硬件耗损费": {
+      "硬件耗损费": [
+        "硬件耗损费"
+      ]
+    },
+    "移动云saas|移动云saas": {
+      "移动云saas": [
+        "移动云SaaS"
+      ]
+    },
+    "配件|光模块": {
+      "光模块": [
+        "100G光模块",
+        "25G光模块",
+        "40G光模块",
+        "光转电光模块",
+        "千兆多模模块"
+      ],
+      "配件": [
+        "万兆单模模块",
+        "万兆多模模块",
+        "千兆单模模块"
+      ]
+    },
+    "防火墙|防火墙": {
+      "防火墙": [
+        "AF-1000-B400",
+        "AF-1000-FA40",
+        "AF-1000-XR1300",
+        "AF-1000-XR1600",
+        "AF-2000-B3300",
+        "AF-2000-H642",
+        "AF-2000-H644",
+        "AF-2000-I482",
+        "AF-2000-J448",
+        "AF-2000-XR2100",
+        "SASE-AF"
+      ]
+    }
+  },
+  "source": "product_catalog.xlsx"
 }
