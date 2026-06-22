@@ -77,6 +77,13 @@
     }
 
     .filter-panel { position: relative; z-index: 4; margin-bottom: 16px; overflow: visible; }
+    .filter-panel.filter-panel--filters-only {
+      margin-bottom: 0;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+    }
     .filter-panel.collapsed .filters { display: none; }
     .filter-panel.collapsed .panel-title { border-bottom: 0; }
     .manual-filters { display: contents; }

@@ -32,6 +32,12 @@ const TOPOLOGY_DIAGRAM_LINE =
 
 const BULLET_ICON = '▸'
 
+/** 行首已有 N、 编号列表（≥2 条）时不走冒号短标签切分，避免宿州农行类错乱 */
+function hasStructuredNumberedList(text: string, minItems = 2): boolean {
+  const matches = text.match(/(?:^|\n)\s*[1-9]\d?[、.．]\s*\S/gm)
+  return (matches?.length ?? 0) >= minItems
+}
+
 function pickIcon(_title?: string): string {
   return BULLET_ICON
 }
@@ -301,6 +307,7 @@ function normalizeCollapsedColonLabels(tail: string): string {
 }
 
 function splitIntroColonLabeledRequirements(text: string): string | null {
+  if (hasStructuredNumberedList(text)) return null
   const lines = text
     .trim()
     .split(/\n+/)
@@ -368,6 +375,7 @@ function restoreRatioColons(text: string): string {
 }
 
 function splitColonLabels(text: string): Array<{ title: string; body: string }> | null {
+  if (hasStructuredNumberedList(text)) return null
   const protectedText = protectRatioColons(text)
   const markers = [
     ...protectedText.matchAll(
@@ -579,6 +587,55 @@ function formatSolutionListBody(body: string): string {
   }
   result = result.replace(/[；;]\s*（(\d+)）/g, '\n（$1）')
   return result.trim()
+}
+
+function formatNumberedRequirementItems(
+  items: Array<{ title: string; body: string }>,
+): string {
+  const blocks: string[] = []
+  for (const item of items) {
+    const num = (item.title || '').trim()
+    const rawBody = stripTopologyTail(item.body.trim())
+    if (!rawBody) continue
+    const headingMatch = rawBody.match(/^([\u4e00-\u9fff]{2,24}[：:])\s*([\s\S]*)$/)
+    if (headingMatch && /^\d+$/.test(num)) {
+      const sectionTitle = headingMatch[1].replace(/[：:]$/, '')
+      const rest = headingMatch[2].trim()
+      blocks.push(`#### ${num}、${sectionTitle}`)
+      const sub = splitColonLabels(rest)
+      if (sub && sub.length >= 1 && !hasStructuredNumberedList(rest, 1)) {
+        blocks.push(
+          sub
+            .map((s) => `- **${s.title}**：${cleanListItemBody(s.body)}`)
+            .join('\n\n'),
+        )
+      } else {
+        const subLines = rest
+          .split(/\n+/)
+          .map((ln) => ln.trim())
+          .filter(Boolean)
+        if (subLines.length >= 2 && subLines.every((ln) => /^[\u4e00-\u9fff]{2,12}[：:]/.test(ln))) {
+          blocks.push(
+            subLines
+              .map((ln) => {
+                const m = ln.match(/^([\u4e00-\u9fff]{2,12}[：:])\s*(.+)$/)
+                return m ? `- **${m[1].replace(/[：:]$/, '')}**：${m[2]}` : `- ${ln}`
+              })
+              .join('\n\n'),
+          )
+        } else {
+          blocks.push(rest)
+        }
+      }
+      continue
+    }
+    if (/^\d+$/.test(num)) {
+      blocks.push(`#### ${num}、${rawBody}`)
+    } else {
+      blocks.push(formatBulletItems([item], BULLET_ICON))
+    }
+  }
+  return blocks.join('\n\n').trim()
 }
 
 function formatBulletItems(
@@ -1000,26 +1057,26 @@ function enrichRequirementsMarkdown(text: string, companyName?: string): string 
   const target = needs || normalized
 
   const formatNeeds = (body: string): string | null => {
-    const introColon = splitIntroColonLabeledRequirements(body)
-    if (introColon) return introColon
-
     const wrappedNumbered = splitBoldWrappedNumberedTitles(body)
     if (wrappedNumbered) return formatBulletItems(wrappedNumbered)
-
-    const parenNumbered = splitChineseParenNumberedItems(body)
-    if (parenNumbered) return formatBulletItems(parenNumbered)
 
     const bold = splitBoldNumberedItems(body)
     if (bold) return formatBulletItems(bold)
 
-    const explicit = splitExplicitNeedClauses(body)
-    if (explicit) return formatBulletItems(explicit)
+    const numbered = splitNumberedItems(body) || splitMergedNumberedItems(body)
+    if (numbered) return formatNumberedRequirementItems(numbered)
+
+    const introColon = splitIntroColonLabeledRequirements(body)
+    if (introColon) return introColon
+
+    const parenNumbered = splitChineseParenNumberedItems(body)
+    if (parenNumbered) return formatBulletItems(parenNumbered)
 
     const reqLabels = splitRequirementLabels(body)
     if (reqLabels) return formatBulletItems(reqLabels)
 
-    const numbered = splitNumberedItems(body)
-    if (numbered) return formatBulletItems(numbered)
+    const explicit = splitExplicitNeedClauses(body)
+    if (explicit) return formatBulletItems(explicit)
 
     const semicolon = splitSemicolonClauses(body)
     if (semicolon) return formatSimpleBullets(semicolon, BULLET_ICON)
@@ -1122,7 +1179,7 @@ function enrichSolutionMarkdown(text: string, companyName?: string): string {
   }
 
   const colonFirst = splitColonLabels(normalized)
-  if (colonFirst && colonFirst.length >= 2) {
+  if (colonFirst && colonFirst.length >= 2 && !hasStructuredNumberedList(normalized)) {
     const expanded: Array<{ title: string; body: string }> = []
     for (const section of colonFirst) {
       const inner =
