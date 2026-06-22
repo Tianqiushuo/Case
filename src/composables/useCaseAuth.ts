@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { fetchCaseAuthConfig, fetchCaseAuthSession, type CaseAuthSession } from '../api/caseApi'
+import { fetchCaseAuthConfig, fetchCaseAuthSession, isCaseApiUnavailable, type CaseAuthSession } from '../api/caseApi'
 import { CASE_AUTH_REQUIRED, CASE_LOGIN_URL } from '../config/caseAuth'
 import {
   captureTokenFromUrl,
@@ -30,8 +30,12 @@ export async function ensureCaseAuth(): Promise<CaseAuthSession | null> {
     const config = await fetchCaseAuthConfig()
     authRequired = config.required
     loginUrl = config.login_url || loginUrl
-  } catch {
-    // 配置接口不可用时沿用前端环境变量
+  } catch (err) {
+    if (isCaseApiUnavailable(err)) {
+      ready.value = true
+      throw err
+    }
+    // 配置接口其它错误时沿用前端环境变量
   }
 
   const token = captureTokenFromUrl() || getCaseAuthToken()
@@ -51,6 +55,10 @@ export async function ensureCaseAuth(): Promise<CaseAuthSession | null> {
     ready.value = true
     return profile
   } catch (err) {
+    if (isCaseApiUnavailable(err)) {
+      ready.value = true
+      throw err
+    }
     clearCaseAuthToken()
     if (authRequired) {
       redirectToLogin(loginUrl)

@@ -257,7 +257,13 @@ export function useCaseSearch() {
   }
 
   onMounted(async () => {
-    await ensureCaseAuth()
+    try {
+      await ensureCaseAuth()
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : '案例服务不可用'
+      resultMeta.value = '服务不可用'
+      return
+    }
     await loadTaxonomy()
     await refreshResults()
   })

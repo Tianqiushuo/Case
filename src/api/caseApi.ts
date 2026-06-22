@@ -120,7 +120,7 @@ function formatApiError(status: number, text: string): string {
   const body = text.trim()
   if (body.startsWith('<!') || body.includes('<html')) {
     if (status === 404) {
-      return '案例 API 未就绪（404）：请确认网关已将 /sf/api/cases 反代到 dw_api，或检查 VITE_CASE_API_BASE_URL'
+      return '案例 API 未就绪（404）：网关未将 /sf/api/ 反代到 dw_api，请联系运维配置 nginx（见 deploy/nginx/filebase-sundray-case-api.conf）'
     }
     return `案例 API 异常（${status}），请稍后重试或联系管理员`
   }
@@ -134,6 +134,20 @@ function formatApiError(status: number, text: string): string {
     // not json
   }
   return body || `请求失败: ${status}`
+}
+
+export class CaseApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'CaseApiError'
+    this.status = status
+  }
+}
+
+export function isCaseApiUnavailable(err: unknown): boolean {
+  return err instanceof CaseApiError && (err.status === 404 || err.status === 502 || err.status === 503)
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -161,7 +175,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     const text = await response.text()
-    throw new Error(formatApiError(response.status, text))
+    throw new CaseApiError(response.status, formatApiError(response.status, text))
   }
   return response.json() as Promise<T>
 }
