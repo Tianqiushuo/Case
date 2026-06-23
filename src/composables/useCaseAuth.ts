@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { fetchCaseAuthConfig, fetchCaseAuthSession, isCaseApiUnavailable, type CaseAuthSession } from '../api/caseApi'
+import { buildCaseAiDevMockSession } from '../config/caseAiDevMock'
 import { CASE_AUTH_REQUIRED, CASE_LOGIN_URL } from '../config/caseAuth'
 import {
   captureTokenFromUrl,
@@ -43,6 +44,12 @@ export async function ensureCaseAuth(): Promise<CaseAuthSession | null> {
     if (authRequired) {
       redirectToLogin(loginUrl)
       return null
+    }
+    const devSession = buildCaseAiDevMockSession()
+    if (devSession) {
+      session.value = devSession
+      ready.value = true
+      return devSession
     }
     ready.value = true
     return null

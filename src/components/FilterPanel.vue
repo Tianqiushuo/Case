@@ -20,6 +20,7 @@ const props = defineProps<{
   scaleMin: number | null
   scaleMax: number | null
   activeChip: string | null
+  searching?: boolean
   layout?: 'full' | 'search-only' | 'filters-only'
 }>()
 
@@ -68,7 +69,14 @@ function onScaleInput(event: Event) {
           @input="onQueryInput"
           @keydown.enter.prevent="emit('smartSearch')"
         />
-        <button class="primary-button" type="button" @click="emit('smartSearch')">智能搜索</button>
+        <button
+          class="primary-button"
+          type="button"
+          :disabled="searching"
+          @click="emit('smartSearch')"
+        >
+          智能搜索
+        </button>
       </div>
 
       <div v-if="showChips" class="chips" aria-label="搜索提示词">
@@ -144,7 +152,7 @@ function onScaleInput(event: Event) {
         </div>
 
         <div v-if="showInlineActions" class="filter-actions">
-          <button class="primary-button" type="button" @click="emit('search')">搜索</button>
+          <button class="primary-button" type="button" @click="emit('search')">条件搜索</button>
           <button class="plain-button" type="button" @click="emit('reset')">重置</button>
         </div>
       </div>

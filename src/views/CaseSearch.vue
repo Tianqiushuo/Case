@@ -127,6 +127,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         :scale-min="scaleMin"
         :scale-max="scaleMax"
         :active-chip="activeChip"
+        :searching="loading"
         @reset="resetAll"
         @search="search"
         @smart-search="smartSearch"

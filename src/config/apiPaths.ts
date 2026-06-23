@@ -4,6 +4,7 @@
  */
 export const CASE_API = {
   search: '/sf/api/cases/search',
+  smartSearch: '/sf/api/cases/smart-search',
   agentSearch: '/sf/api/cases/agent/search',
   agentSchema: '/sf/api/cases/agent/schema',
   byId: (id: number) => `/sf/api/cases/${id}`,
@@ -12,4 +13,10 @@ export const CASE_API = {
   taxonomyFilters: '/sf/api/cases/taxonomy/filters',
   authConfig: '/sf/api/cases/auth/config',
   authSession: '/sf/api/cases/auth/session',
+} as const
+
+/** 广场直用 Agent（基座 Flask /api/agent） */
+export const AGENT_API = {
+  provision: '/sf/api/agent/provision',
+  chat: '/sf/api/agent/chat',
 } as const

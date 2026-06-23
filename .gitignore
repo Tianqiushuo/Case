@@ -4,3 +4,5 @@ dist/
 .env.local
 *.log
 .DS_Store
+# 本地 AI 查询测试模拟（工号等写死在 caseAiDevMock.local.ts）
+src/config/caseAiDevMock.local.ts

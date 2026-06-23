@@ -507,13 +507,37 @@ export function cleanEffectDisplay(
 
 /** 去除正文中的产品清单、设备型号（商业秘密，禁止展示） */
 const PRODUCT_SECTION_HEADER_RE =
-  /(?:#{1,4}\s*)?\*{0,2}(?:涉及产品|主要产品|产品清单|设备选型|产品配置|部署设备|核心设备|选用设备|产品型号|设备清单|建设清单)\*{0,2}[：:\s【\[<][\s\S]*$/i
+  /(?:#{1,4}\s*)?\*{0,2}(?:涉及产品|主要产品|产品清单|产品与订单|设备选型|产品配置|部署设备|核心设备|选用设备|产品型号|设备清单|建设清单|型号明细|产品线聚类)\*{0,2}[：:\s【\[<][\s\S]*$/i
 
 const PRODUCT_MODEL_TOKEN_RE =
   /(?:NAP-\d[\w\-()（）海外]*|NAC-\d+[\w\-]*|RS\d{3,4}[\w\-()（）]*|XS\d{4}[\w\-]*|SIC-[\w\-]+|SI-DAS-[\w\-]+|S\d{3,4}X?\([^)]+\)|CAP-\d+|EAP-\d+|RRU-\d+|SW\d{4}|S7\d{3}[\w\-]*)/gi
 
 const PRODUCT_LIST_TAIL_RE =
-  /(?:\*\*)?产品清单(?:\*\*)?[：:\s【\[][\s\S]*$|\s*【管理平台】[\s\S]*$/i
+  /(?:\*\*)?产品清单(?:\*\*)?[：:\s【\[][\s\S]*$|(?:见原文方案段\s*)?(?:#{1,4}\s*)?\*{0,2}产品与订单[^*\n]*(?:\*\*)?[\s\S]*$|\*\*设备总台数\*\*[\s\S]*$|\s*【管理平台】[\s\S]*$/i
+
+const ARCHIVAL_META_MARKER_RE =
+  /(?:^|[\s\-—#])(?:\*\*)?(?:序号|来源合集|源文件|工商信息|业界知名度|设备台数|建设时间)(?:\*\*)?[：:【\]]|inbox\/[^/\s]+\/|\{'tags':\s*\[/g
+
+export function isArchivalMetadataBlob(content: string | null | undefined): boolean {
+  const body = (content || '').trim()
+  if (!body) return false
+  const markers = body.match(ARCHIVAL_META_MARKER_RE)
+  if ((markers?.length || 0) >= 2) return true
+  if (markers && /(?:来源合集|源文件|序号)/.test(body)) return true
+  if (body.startsWith('# ') && body.includes('**序号**')) return true
+  return false
+}
+
+export function stripArchivalMetadataBlob(content: string | null | undefined): string {
+  const body = (content || '').trim()
+  if (!body || !isArchivalMetadataBlob(body)) return body
+  const sceneMatch = body.match(/##\s*项目场景\s*(.+?)(?=\n##|$)/s)
+  if (sceneMatch?.[1]) {
+    const scene = sceneMatch[1].trim()
+    if (scene && !isArchivalMetadataBlob(scene)) return scene
+  }
+  return ''
+}
 
 export function stripSecretProductContent(content: string | null | undefined): string {
   let text = (content || '').trim()
@@ -1072,7 +1096,7 @@ export function cleanIntroDisplay(
   if (!text) return ''
   if (isForeignCustomerContent(text, companyName)) return ''
 
-  text = stripCaseIntroPollution(text)
+  text = stripArchivalMetadataBlob(stripCaseIntroPollution(text))
   text = stripChapterCatalogPrefix(text, companyName)
 
   const needsIdx = text.search(/(?:\*\*)?(?:客户|用户)需求(?:\*\*)?\s+/)

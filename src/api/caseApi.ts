@@ -204,6 +204,17 @@ export async function fetchCaseAuthSession() {
   return request<CaseAuthSession>(CASE_API.authSession)
 }
 
+function mapSearchResponse(data: ApiSearchResponse) {
+  return {
+    items: data.items.map(mapCaseItem),
+    total: data.total,
+    page: data.page,
+    pageSize: data.page_size,
+    pageCount: data.page_count,
+    meta: data.meta,
+  }
+}
+
 export async function searchCases(params: SearchParams) {
   const payload = {
     query: params.query,
@@ -224,14 +235,30 @@ export async function searchCases(params: SearchParams) {
     method: 'POST',
     body: JSON.stringify(payload),
   })
-  return {
-    items: data.items.map(mapCaseItem),
-    total: data.total,
-    page: data.page,
-    pageSize: data.page_size,
-    pageCount: data.page_count,
-    meta: data.meta,
+  return mapSearchResponse(data)
+}
+
+export async function smartSearchCases(params: {
+  query: string
+  type: TypeFilter
+  sort: SortOption
+  page: number
+  pageSize: number
+  sortReference?: { lat: number; lng: number }
+}) {
+  const payload = {
+    query: params.query,
+    type: params.type,
+    sort: params.sort,
+    page: params.page,
+    page_size: params.pageSize,
+    sort_reference: params.sortReference,
   }
+  const data = await request<ApiSearchResponse>(CASE_API.smartSearch, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return mapSearchResponse(data)
 }
 
 export async function fetchCaseDetail(id: number): Promise<CaseItem> {

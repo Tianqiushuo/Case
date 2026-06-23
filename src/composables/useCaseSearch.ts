@@ -1,6 +1,6 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ensureCaseAuth } from './useCaseAuth'
-import { fetchCaseDetail, fetchTaxonomyFilters, searchCases } from '../api/caseApi'
+import { fetchCaseDetail, fetchTaxonomyFilters, searchCases, smartSearchCases } from '../api/caseApi'
 import { PRODUCT_TREE_FALLBACK } from '../data/filterData'
 import {
   collapseAreaLabels,
@@ -21,7 +21,13 @@ import {
   labelFromValues,
 } from '../utils/caseUtils'
 
+type SearchMode = 'filter' | 'smart'
+
 const QUERY_PLACEHOLDER = ''
+const SEARCH_MODE_LABEL: Record<SearchMode, string> = {
+  filter: '条件筛选',
+  smart: '智能搜索',
+}
 
 function createEmptyFilters(): SelectedFilters {
   return {
@@ -35,7 +41,7 @@ function createEmptyFilters(): SelectedFilters {
 
 export function useCaseSearch() {
   const query = ref(QUERY_PLACEHOLDER)
-  const queryActive = ref(false)
+  const searchMode = ref<SearchMode>('filter')
   const activeTypeFilter = ref<TypeFilter>('standard')
   const activeChip = ref<string | null>(null)
   const sort = ref<SortOption>('综合排序')
@@ -97,15 +103,21 @@ export function useCaseSearch() {
     }
   }
 
-  async function refreshResults() {
+  function formatResultMeta(mode: SearchMode, total: number, apiMeta?: string) {
+    const prefix = `【${SEARCH_MODE_LABEL[mode]}】`
+    if (apiMeta) return `${prefix}${apiMeta}`
+    return `${prefix}匹配 ${total} 条`
+  }
+
+  async function refreshFilterResults() {
     const requestSeq = ++searchRequestSeq
     loading.value = true
     error.value = null
     try {
       const refCoords = getSortReference(selectedFilters)
       const data = await searchCases({
-        query: query.value,
-        queryActive: queryActive.value,
+        query: '',
+        queryActive: false,
         customerName: customerName.value,
         type: activeTypeFilter.value,
         selectedFilters,
@@ -121,17 +133,66 @@ export function useCaseSearch() {
       totalCount.value = data.total
       pageCount.value = data.pageCount
       currentPage.value = data.page
-      resultMeta.value = data.meta.resultMeta || `匹配 ${data.total} 条`
+      resultMeta.value = formatResultMeta('filter', data.total, data.meta.resultMeta)
     } catch (err) {
       if (requestSeq !== searchRequestSeq) return
       error.value = err instanceof Error ? err.message : '搜索失败'
       pageItems.value = []
       totalCount.value = 0
       pageCount.value = 1
-      resultMeta.value = '搜索失败，请稍后重试'
+      resultMeta.value = '【条件筛选】搜索失败，请稍后重试'
     } finally {
       if (requestSeq === searchRequestSeq) loading.value = false
     }
+  }
+
+  async function refreshSmartResults() {
+    const text = query.value.trim()
+    if (!text) {
+      searchMode.value = 'filter'
+      return refreshFilterResults()
+    }
+
+    const requestSeq = ++searchRequestSeq
+    loading.value = true
+    error.value = null
+    try {
+      const refCoords = getSortReference(selectedFilters)
+      const data = await smartSearchCases({
+        query: text,
+        type: activeTypeFilter.value,
+        sort: sort.value,
+        page: currentPage.value,
+        pageSize: PAGE_SIZE,
+        sortReference: { lat: refCoords[0], lng: refCoords[1] },
+      })
+      if (requestSeq !== searchRequestSeq) return
+      pageItems.value = data.items
+      totalCount.value = data.total
+      pageCount.value = data.pageCount
+      currentPage.value = data.page
+      resultMeta.value = formatResultMeta('smart', data.total, data.meta.resultMeta)
+    } catch (err) {
+      if (requestSeq !== searchRequestSeq) return
+      error.value = err instanceof Error ? err.message : '智能搜索失败'
+      pageItems.value = []
+      totalCount.value = 0
+      pageCount.value = 1
+      resultMeta.value = '【智能搜索】搜索失败，请稍后重试'
+    } finally {
+      if (requestSeq === searchRequestSeq) loading.value = false
+    }
+  }
+
+  function refreshCurrentResults() {
+    if (searchMode.value === 'smart') {
+      return refreshSmartResults()
+    }
+    return refreshFilterResults()
+  }
+
+  async function refreshResults() {
+    return refreshCurrentResults()
   }
 
   function toggleFilter(group: FilterGroup, value: string, checked: boolean) {
@@ -179,52 +240,55 @@ export function useCaseSearch() {
   function resetAll() {
     clearFilters()
     query.value = QUERY_PLACEHOLDER
-    queryActive.value = false
+    searchMode.value = 'filter'
     activeTypeFilter.value = 'standard'
     activeChip.value = null
     sort.value = '综合排序'
     currentPage.value = 1
     closeDrawer()
-    refreshResults()
+    refreshFilterResults()
   }
 
   function search() {
-    queryActive.value = false
+    searchMode.value = 'filter'
     currentPage.value = 1
-    refreshResults()
+    closeDrawer()
+    refreshFilterResults()
   }
 
-  function smartSearch() {
-    queryActive.value = Boolean(query.value.trim())
+  async function smartSearch() {
+    const text = query.value.trim()
+    if (!text) return
+
+    searchMode.value = 'smart'
     currentPage.value = 1
-    refreshResults()
+    closeDrawer()
+    await refreshSmartResults()
   }
 
   function applyChip(chip: string) {
     activeChip.value = chip
     activeTypeFilter.value = 'standard'
     query.value = chip
-    queryActive.value = true
-    currentPage.value = 1
-    refreshResults()
+    void smartSearch()
   }
 
   function setTypeFilter(type: TypeFilter) {
     activeTypeFilter.value = type
     if (type === 'nonstandard') closeDrawer()
     currentPage.value = 1
-    refreshResults()
+    refreshCurrentResults()
   }
 
   function setSort(value: SortOption) {
     sort.value = value
     currentPage.value = 1
-    refreshResults()
+    refreshCurrentResults()
   }
 
   function goToPage(page: number) {
     currentPage.value = Math.max(1, page)
-    refreshResults()
+    refreshCurrentResults()
   }
 
   async function openDrawer(id: number) {
@@ -265,12 +329,12 @@ export function useCaseSearch() {
       return
     }
     await loadTaxonomy()
-    await refreshResults()
+    await refreshFilterResults()
   })
 
   return {
     query,
-    queryActive,
+    searchMode,
     queryExample: QUERY_PLACEHOLDER,
     quickChips: QUICK_CHIPS,
     activeTypeFilter,

@@ -7,7 +7,16 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // ?????/sf/api -> dw_api /api???? strip /sf ??????
+      '/sf/api/cases': {
+        target: 'http://127.0.0.1:8001',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/sf/, ''),
+      },
+      '/sf/api/agent': {
+        target: 'http://127.0.0.1:5000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/sf/, ''),
+      },
       '/sf/api': {
         target: 'http://127.0.0.1:8001',
         changeOrigin: true,

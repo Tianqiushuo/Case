@@ -1,0 +1,190 @@
+/* AIT Design 样式指南 01 — 设计令牌与基础组件态 */
+:root {
+  /* 主色 */
+  --ait-primary: #1c6eff;
+  --ait-primary-hover: #458fff;
+  --ait-primary-active: #0d51d9;
+  --ait-primary-bg: #e6f1ff;
+
+  /* 中性色 — 线 */
+  --ait-line: #e5e6eb;
+  --ait-line-deep: #c9cdd4;
+
+  /* 中性色 — 填充 */
+  --ait-fill-1: #f7f8fa;
+  --ait-fill-2: #f2f3f5;
+  --ait-fill-3: #e5e6e8;
+
+  /* 文字 */
+  --ait-text-primary: #2f3540;
+  --ait-text-table-head: #454c59;
+  --ait-text-secondary: #6f7785;
+  --ait-text-disabled: #a1a7b3;
+
+  /* 功能色 */
+  --ait-success: #39c317;
+  --ait-success-bg: #edf9e8;
+  --ait-warning: #faad14;
+  --ait-warning-bg: #fff8e6;
+  --ait-danger: #f52727;
+  --ait-danger-bg: #fff1f0;
+
+  /* 遮罩 */
+  --ait-mask: rgba(0, 0, 0, 0.5);
+
+  /* 圆角 / 阴影 */
+  --ait-radius: 4px;
+  --ait-radius-lg: 6px;
+  --ait-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --ait-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --ait-focus-ring: 0 0 0 2px rgba(28, 110, 255, 0.16);
+
+  /* 字号 */
+  --ait-font-xs: 12px;
+  --ait-font-sm: 13px;
+  --ait-font-base: 14px;
+  --ait-font-md: 16px;
+  --ait-font-lg: 20px;
+  --ait-font-xl: 24px;
+
+  /* 兼容 case-search 历史变量名 */
+  --bg: var(--ait-fill-1);
+  --panel: #fff;
+  --text: var(--ait-text-primary);
+  --muted: var(--ait-text-secondary);
+  --line: var(--ait-line);
+  --line-strong: var(--ait-line-deep);
+  --blue: var(--ait-primary);
+  --blue-soft: var(--ait-primary-bg);
+  --green: var(--ait-success);
+  --green-soft: var(--ait-success-bg);
+  --orange: #d48806;
+  --orange-soft: var(--ait-warning-bg);
+  --shadow: var(--ait-shadow-sm);
+  --radius: var(--ait-radius-lg);
+  --cyan: var(--ait-primary-hover);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--ait-font-base);
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.ait-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* 按钮四态 */
+.ghost-button,
+.plain-button,
+.primary-button,
+.page-button {
+  min-height: 32px;
+  border-radius: var(--radius);
+  white-space: nowrap;
+  font-weight: 500;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.ghost-button {
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  color: var(--ait-text-primary);
+  background: #fff;
+}
+
+.plain-button {
+  min-height: 32px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  color: var(--ait-text-primary);
+  background: #fff;
+}
+
+.primary-button {
+  min-height: 32px;
+  padding: 0 16px;
+  border: 1px solid var(--ait-primary);
+  color: #fff;
+  background: var(--ait-primary);
+  box-shadow: none;
+}
+
+.ghost-button:hover:not(:disabled),
+.plain-button:hover:not(:disabled) {
+  border-color: var(--ait-primary-hover);
+  color: var(--ait-primary);
+}
+
+.primary-button:hover:not(:disabled) {
+  border-color: var(--ait-primary-hover);
+  background: var(--ait-primary-hover);
+}
+
+.ghost-button:active:not(:disabled),
+.plain-button:active:not(:disabled) {
+  border-color: var(--ait-primary-active);
+  color: var(--ait-primary-active);
+}
+
+.primary-button:active:not(:disabled) {
+  border-color: var(--ait-primary-active);
+  background: var(--ait-primary-active);
+}
+
+.ghost-button:disabled,
+.plain-button:disabled,
+.primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 输入框 */
+.control,
+.multi-trigger,
+.query,
+.customer-name-input,
+.filter-menu-search-input,
+.range-inputs input {
+  border-color: var(--ait-line);
+  color: var(--ait-text-primary);
+}
+
+.control:focus,
+.multi-trigger:focus,
+.query:focus,
+.customer-name-input:focus,
+.filter-menu-search-input:focus,
+.range-inputs input:focus,
+.page-jump input:focus {
+  border-color: var(--ait-primary);
+  box-shadow: var(--ait-focus-ring);
+  outline: none;
+}
