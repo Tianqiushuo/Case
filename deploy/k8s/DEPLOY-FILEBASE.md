@@ -39,7 +39,7 @@ curl -s http://dw-case-api.case-assistant.svc.cluster.local:8000/api/health/db
 
 ## 基座侧（一般不用动）
 
-`config.py` 默认：
+`config.py` 与 **`.env.pro.example`** 默认：
 
 ```text
 DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000
@@ -50,7 +50,7 @@ DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000
 
 **不必**重发基座镜像也能先试：在现有 Flask 部署加一条  
 `DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000`  
-（当前 502 是因为旧默认 `127.0.0.1:8001`）
+（当前 502 是因为旧默认 `127.0.0.1:8001` 或正式 `.env` 未含该变量）
 
 ## 前端
 

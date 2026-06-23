@@ -4,7 +4,7 @@ metadata:
   name: dw-case-api-config
 data:
   APP_ENV: "production"
-  # 服务器 MySQL（case_archiving）
+  # 线上生产库 case_archiving @ 10.6.100.31（sdkb）
   MYSQL_HOST: "10.6.100.31"
   MYSQL_USER: "sdkb"
   # 按实际前端域名修改
