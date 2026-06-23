@@ -1,4 +1,4 @@
-"""SSH 跳板机端口转发，用于访问内网 MySQL。"""
+"""SSH 跳板机端口转发，用于访问内网 MySQL（支持密钥或密码）。"""
 from __future__ import annotations
 
 import socket
@@ -15,6 +15,7 @@ class TunnelConfig:
     jump_user: str
     jump_port: int = 22
     jump_key_path: str | None = None
+    jump_password: str | None = None
     remote_host: str = "127.0.0.1"
     remote_port: int = 3306
     local_port: int = 0
@@ -40,6 +41,31 @@ def _wait_port(port: int, timeout: float = 15.0) -> None:
 @contextmanager
 def ssh_tunnel(cfg: TunnelConfig) -> Iterator[int]:
     local_port = cfg.local_port or _pick_free_port()
+
+    if cfg.jump_password or not cfg.jump_key_path:
+        from sshtunnel import SSHTunnelForwarder
+
+        kwargs: dict = {
+            "ssh_address_or_host": (cfg.jump_host, cfg.jump_port),
+            "ssh_username": cfg.jump_user,
+            "remote_bind_address": (cfg.remote_host, cfg.remote_port),
+            "local_bind_address": ("127.0.0.1", local_port),
+        }
+        if cfg.jump_password:
+            kwargs["ssh_password"] = cfg.jump_password
+        if cfg.jump_key_path:
+            kwargs["ssh_pkey"] = cfg.jump_key_path
+
+        tunnel = SSHTunnelForwarder(**kwargs)
+        tunnel.start()
+        try:
+            bound_port = int(tunnel.local_bind_port)
+            _wait_port(bound_port)
+            yield bound_port
+        finally:
+            tunnel.stop()
+        return
+
     cmd = [
         "ssh",
         "-N",
@@ -51,11 +77,10 @@ def ssh_tunnel(cfg: TunnelConfig) -> Iterator[int]:
         f"{local_port}:{cfg.remote_host}:{cfg.remote_port}",
         "-p",
         str(cfg.jump_port),
+        "-i",
+        cfg.jump_key_path,
+        f"{cfg.jump_user}@{cfg.jump_host}",
     ]
-    if cfg.jump_key_path:
-        cmd[1:1] = ["-i", cfg.jump_key_path]
-    cmd.append(f"{cfg.jump_user}@{cfg.jump_host}")
-
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
         _wait_port(local_port)

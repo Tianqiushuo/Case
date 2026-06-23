@@ -94,6 +94,7 @@ def open_connection(
             jump_user=settings.ssh_jump_user,
             jump_port=settings.ssh_jump_port,
             jump_key_path=settings.ssh_jump_key_path or None,
+            jump_password=settings.ssh_jump_password or None,
             remote_host=host,
             remote_port=port,
         )

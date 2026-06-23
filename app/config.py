@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     ssh_jump_user: str = ""
     ssh_jump_port: int = 22
     ssh_jump_key_path: str = ""
+    ssh_jump_password: str = ""
 
     sync_api_token: str = ""
 
