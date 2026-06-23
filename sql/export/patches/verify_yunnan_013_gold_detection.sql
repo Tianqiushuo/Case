@@ -36,12 +36,13 @@ WHERE case_key = '云南:013'
     OR JSON_UNQUOTE(JSON_EXTRACT(raw_json, '$.requirements')) <> requirements
   );
 
--- 4) 附件页码（应为 58-60，共 3 页；若 page_end=58 或 file_size 异常需 reslice）
+-- 4) 附件页码与 OSS（应为 58-60，共 3 页；oss_path 非空）
 SELECT
   attachment_key,
   page_start,
   page_end,
   file_size,
+  oss_path,
   updated_at
 FROM case_attachments
 WHERE attachment_key = 'att:云南:013';

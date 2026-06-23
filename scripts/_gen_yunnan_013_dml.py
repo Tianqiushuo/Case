@@ -12,7 +12,7 @@ from sqlalchemy import select
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.db.models import SalesCase  # noqa: E402
+from app.db.models import CaseAttachment, SalesCase  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from scripts.sql_esc import esc  # noqa: E402
 
@@ -28,6 +28,11 @@ def main() -> None:
         row = db.scalar(select(SalesCase).where(SalesCase.case_key == CASE_KEY))
         if not row:
             raise SystemExit(f"{CASE_KEY} not found")
+        att = db.scalar(
+            select(CaseAttachment).where(CaseAttachment.attachment_key == row.attachment_key)
+        )
+        if not att or not att.oss_path:
+            raise SystemExit(f"{CASE_KEY} attachment missing OSS path; run fix_attachment_reslice_pages.py first")
         raw = json.loads(row.raw_json) if isinstance(row.raw_json, str) else dict(row.raw_json or {})
         for f in FIELDS:
             if hasattr(row, f):
@@ -47,8 +52,19 @@ def main() -> None:
             f"  `updated_at` = '{TS}'",
             f"WHERE `case_key` = '{CASE_KEY}';",
             "",
-            "-- 附件页码需另行执行 reslice；或运行 fix_attachment_reslice_pages.py --case-key 云南:013",
-            "SELECT attachment_key, page_start, page_end, file_size FROM case_attachments WHERE attachment_key = 'att:云南:013';",
+            f"-- {att.attachment_key} 附件 OSS（开发/线上共用 MinIO，本地已上传）",
+            "UPDATE `case_attachments` SET",
+            f"  `oss_path` = '{att.oss_path}',",
+            f"  `storage_path` = '{att.storage_path}',",
+            "  `file_data` = NULL,",
+            f"  `file_size` = {att.file_size},",
+            f"  `sha256` = '{att.sha256}',",
+            f"  `page_start` = {att.page_start},",
+            f"  `page_end` = {att.page_end},",
+            f"  `updated_at` = '{TS}'",
+            f"WHERE `attachment_key` = '{att.attachment_key}';",
+            "",
+            "SELECT attachment_key, page_start, page_end, file_size, oss_path FROM case_attachments WHERE attachment_key = 'att:云南:013';",
         ]
         out = PATCH / "manual_sync_yunnan_013_gold_detection_full.sql"
         out.write_text("\n".join(lines), encoding="utf-8")
