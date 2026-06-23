@@ -36,7 +36,7 @@ const mergedPills = computed(() => {
 const productParts = computed(() => formatProductTags(props.item))
 
 const showCardSummary = computed(() =>
-  shouldShowCustomerIntro(props.item.projectBackground, props.item.summary),
+  shouldShowCustomerIntro(props.item.projectBackground, props.item.summary, customerName.value),
 )
 
 const customerName = computed(() =>

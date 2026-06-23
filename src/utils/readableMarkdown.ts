@@ -38,6 +38,77 @@ function hasStructuredNumberedList(text: string, minItems = 2): boolean {
   return (matches?.length ?? 0) >= minItems
 }
 
+/** PPT 手工编号 ①②③（如桂发祥方案三条） */
+function hasCircleNumberedList(text: string, minItems = 2): boolean {
+  return (text.match(/[①②③④⑤⑥⑦⑧⑨⑩⑪⑫]/g)?.length ?? 0) >= minItems
+}
+
+/** API 清洗后 1引入 / 2搭建 类编号（数字紧贴中文，无顿号） */
+function hasDigitLeadList(text: string, minItems = 2): boolean {
+  return (text.match(/(?:^|\n)\s*\d+(?=[\u4e00-\u9fff])/g)?.length ?? 0) >= minItems
+}
+
+const CIRCLE_DIGITS = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫'
+
+function digitToCircle(digit: string): string {
+  const n = Number.parseInt(digit, 10)
+  if (n >= 1 && n <= CIRCLE_DIGITS.length) return CIRCLE_DIGITS[n - 1]
+  return digit
+}
+
+function splitCircleNumberedItems(text: string): Array<{ title: string; body: string }> | null {
+  const markers = [...text.matchAll(/[①②③④⑤⑥⑦⑧⑨⑩⑪⑫]/g)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const marker = markers[i][0]
+    const start = (markers[i].index ?? 0) + marker.length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const body = stripTopologyTail(
+      text
+        .slice(start, end)
+        .trim()
+        .replace(/^[；;]\s*/, '')
+        .replace(/[；;]\s*$/, ''),
+    )
+    if (body.length >= 4) items.push({ title: marker, body })
+  }
+  return items.length >= 2 ? items : null
+}
+
+function formatCircleNumberedItems(items: Array<{ title: string; body: string }>): string {
+  return items
+    .map((item) => {
+      const body = cleanListItemBody(item.body)
+      const label = /^\d+$/.test(item.title) ? digitToCircle(item.title) : item.title
+      return `**${BULLET_ICON} ${label}** ${body}`
+    })
+    .filter((line) => line.length > 6)
+    .join('\n\n')
+}
+
+function splitDigitLeadItems(text: string): Array<{ title: string; body: string }> | null {
+  const markers = [...text.matchAll(/(?:^|[\n；;。！？!?])\s*(\d+)(?=[\u4e00-\u9fff])/g)]
+  if (markers.length < 2) return null
+
+  const items: Array<{ title: string; body: string }> = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const digit = markers[i][1]
+    const start = (markers[i].index ?? 0) + markers[i][0].length
+    const end = i + 1 < markers.length ? markers[i + 1].index ?? text.length : text.length
+    const body = stripTopologyTail(
+      text
+        .slice(start, end)
+        .trim()
+        .replace(/^[；;]\s*/, '')
+        .replace(/[；;]\s*$/, ''),
+    )
+    if (body.length >= 4) items.push({ title: digit, body })
+  }
+  return items.length >= 2 ? items : null
+}
+
 function pickIcon(_title?: string): string {
   return BULLET_ICON
 }
@@ -127,6 +198,7 @@ function splitBoldSectionItems(text: string): Array<{ title: string; body: strin
 function splitPptPlainTitleSections(
   text: string,
 ): Array<{ title: string; body: string }> | null {
+  if (hasCircleNumberedList(text) || hasDigitLeadList(text)) return null
   if (!text || text.includes('**') && (text.match(/\*\*/g) || []).length >= 4) return null
   const markers = [...text.matchAll(PLAIN_TITLE_SECTION_MARKER)]
   if (markers.length < 2) return null
@@ -375,7 +447,9 @@ function restoreRatioColons(text: string): string {
 }
 
 function splitColonLabels(text: string): Array<{ title: string; body: string }> | null {
-  if (hasStructuredNumberedList(text)) return null
+  if (hasStructuredNumberedList(text) || hasCircleNumberedList(text) || hasDigitLeadList(text)) {
+    return null
+  }
   const protectedText = protectRatioColons(text)
   const markers = [
     ...protectedText.matchAll(
@@ -914,6 +988,12 @@ function splitStarNumberedItems(text: string): Array<{ title: string; body: stri
 function trySplitSolutionBody(body: string): { intro: string; items: Array<{ title: string; body: string }> } | null {
   const cleaned = stripTrailingFooter(normalizeDensePunctuation(body, { preserveLineBreaks: true }))
 
+  const circleNumbered = splitCircleNumberedItems(cleaned)
+  if (circleNumbered) return { intro: '', items: circleNumbered }
+
+  const digitLead = splitDigitLeadItems(cleaned)
+  if (digitLead) return { intro: '', items: digitLead }
+
   const starNumbered = splitStarNumberedItems(cleaned)
   if (starNumbered) return { intro: '', items: starNumbered }
 
@@ -1125,10 +1205,31 @@ function splitSolutionIntroSolutionSections(text: string): string | null {
 }
 
 function enrichSolutionMarkdown(text: string, companyName?: string): string {
+  const raw = (text || '').trim()
+
+  const circleRaw = splitCircleNumberedItems(raw)
+  if (circleRaw) return formatCircleNumberedItems(circleRaw)
+
+  const digitRaw = splitDigitLeadItems(raw)
+  if (digitRaw) return formatCircleNumberedItems(digitRaw)
+
   const prepared = prepareEnrichInput(text, 'solution', companyName)
+
+  const circleEarly = splitCircleNumberedItems(prepared)
+  if (circleEarly) return formatCircleNumberedItems(circleEarly)
+
+  const digitEarly = splitDigitLeadItems(prepared)
+  if (digitEarly) return formatCircleNumberedItems(digitEarly)
+
   const normalized = normalizeDensePunctuation(normalizeNumberedListBoundaries(prepared), {
     preserveLineBreaks: true,
   })
+
+  const circleItems = splitCircleNumberedItems(normalized)
+  if (circleItems) return formatCircleNumberedItems(circleItems)
+
+  const digitLeadItems = splitDigitLeadItems(normalized)
+  if (digitLeadItems) return formatCircleNumberedItems(digitLeadItems)
 
   if (/网络结构说明[：:]/.test(normalized) && /方案优势[：:]/.test(normalized)) {
     const sections = splitColonLabels(normalized)

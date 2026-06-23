@@ -120,7 +120,7 @@ function formatApiError(status: number, text: string): string {
   const body = text.trim()
   if (body.startsWith('<!') || body.includes('<html')) {
     if (status === 404) {
-      return '案例 API 未就绪（404）：网关未将 /sf/api/ 反代到 dw_api，请联系运维配置 nginx（见 deploy/nginx/filebase-sundray-case-api.conf）'
+      return '案例 API 未就绪（404）：请确认 Flask 基座已启动且 dw_api 可访问（DW_CASE_API_BASE）'
     }
     return `案例 API 异常（${status}），请稍后重试或联系管理员`
   }

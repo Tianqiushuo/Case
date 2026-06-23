@@ -51,7 +51,7 @@ const requirementsContent = computed(() => {
 const solutionContent = computed(() => {
   const raw = (props.item?.solution || '').trim()
   if (!raw) return ''
-  return cleanSolutionDisplay(raw, companyName.value) || raw
+  return cleanSolutionDisplay(raw, companyName.value)
 })
 
 const effectContent = computed(() => {
@@ -82,7 +82,7 @@ const detailPills = computed(() => {
 })
 
 const showCustomerIntro = computed(() =>
-  shouldShowCustomerIntro(props.item?.projectBackground, props.item?.summary),
+  shouldShowCustomerIntro(props.item?.projectBackground, props.item?.summary, companyName.value),
 )
 
 const caseBuildTime = computed(() => formatProjectDate(props.item?.projectTime))
