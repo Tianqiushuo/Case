@@ -120,12 +120,19 @@ function formatApiError(status: number, text: string): string {
   const body = text.trim()
   if (body.startsWith('<!') || body.includes('<html')) {
     if (status === 404) {
-      return '案例 API 未就绪（404）：请确认 Flask 基座已启动且 dw_api 可访问（DW_CASE_API_BASE）'
+      return '案例 API 未就绪（404）：基座 Flask 未注册 cases_proxy，或网关未将 /sf/ 转发到 Flask'
     }
     return `案例 API 异常（${status}），请稍后重试或联系管理员`
   }
   try {
-    const json = JSON.parse(body) as { detail?: string | { message?: string } }
+    const json = JSON.parse(body) as {
+      detail?: string | { message?: string }
+      hint?: string
+      dw_case_api_base?: string
+    }
+    if (status === 502) {
+      return '案例 API 后端异常（502）：请确认基座 Flask 已发布最新镜像（含案例 API 进程内挂载）'
+    }
     if (typeof json.detail === 'string') return json.detail
     if (json.detail && typeof json.detail === 'object' && json.detail.message) {
       return json.detail.message
