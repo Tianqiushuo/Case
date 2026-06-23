@@ -44,6 +44,8 @@ def health_db() -> HealthResponse:
             database="connected",
             sales_cases=sales_count,
             non_standard_cases=non_std_count,
+            app_env=settings.app_env,
+            mysql_host=settings.mysql_host,
         )
     finally:
         db.close()

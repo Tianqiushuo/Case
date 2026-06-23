@@ -504,9 +504,13 @@ def map_sales_case(row: SalesCase) -> CaseItem:
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
     product = format_product_display(row, raw)
     scene_prov = (raw.get("field_provenance") or {}).get("project_scene") or {}
-    scene_manual = scene_prov.get("via") == "manual_background" or str(
-        scene_prov.get("source") or ""
-    ).startswith("fix:manual_guidance")
+    scene_via = str(scene_prov.get("via") or "")
+    scene_source = str(scene_prov.get("source") or "")
+    scene_manual = (
+        scene_via == "manual_background"
+        or scene_via.startswith("manual_guidance:")
+        or scene_source.startswith("fix:manual_guidance")
+    )
     summary = (row.project_scene or raw.get("project_scene") or "").strip()
     if not scene_manual and is_foreign_customer_content(summary, display_name):
         summary = ""
@@ -528,12 +532,13 @@ def map_sales_case(row: SalesCase) -> CaseItem:
             requirements = locked_req
     raw_sol = (row.solution or raw.get("solution") or "").strip()
     sol_prov = (raw.get("field_provenance") or {}).get("solution") or {}
-    sol_locked = sol_prov.get("via") in ("manual_solution",) or str(
-        sol_prov.get("source") or ""
-    ).startswith("fix:dongbei_064")
+    sol_locked = (
+        sol_prov.get("via") in ("manual_solution",)
+        or str(sol_prov.get("source") or "").startswith("fix:")
+        or str(sol_prov.get("source") or "").startswith("fix:dongbei_064")
+    )
     if sol_locked and raw_sol:
-        cleaned_sol = clean_solution_text(raw_sol, display_name) or raw_sol
-        solution = normalize_display_markdown(cleaned_sol, display_name) or cleaned_sol
+        solution = normalize_display_markdown(raw_sol, display_name) or raw_sol
     db_scene = (row.project_scene or raw.get("project_scene") or "").strip()
     db_solution = (row.solution or raw.get("solution") or "").strip()
     raw_req = (row.requirements or raw.get("requirements") or "").strip()

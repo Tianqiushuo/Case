@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
-import subprocess
 import sys
-from datetime import datetime
+from datetime import date, datetime, time
+from decimal import Decimal
 from pathlib import Path
 
 from sqlalchemy import text
@@ -15,7 +14,6 @@ from sqlalchemy import text
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.config import settings  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.services.sql_deploy_snippet import AUDIT_SAFE_FOOTER, AUDIT_SAFE_HEADER  # noqa: E402
 
@@ -25,82 +23,72 @@ DEFAULT_CASE_IDS = [
 ]
 
 
-def mysql_args() -> list[str]:
-    return [
-        "mysqldump",
-        f"--host={settings.mysql_host}",
-        f"--port={settings.mysql_port}",
-        f"--user={settings.mysql_user}",
-        f"--password={settings.mysql_password}",
-        "--no-create-info",
-        "--complete-insert",
-        "--skip-triggers",
-        "--compact",
-    ]
+def sql_literal(val) -> str:
+    if val is None:
+        return "NULL"
+    if isinstance(val, bool):
+        return "1" if val else "0"
+    if isinstance(val, (int, float, Decimal)):
+        return str(val)
+    if isinstance(val, bytes):
+        return "0x" + val.hex()
+    if isinstance(val, (dict, list)):
+        val = json.dumps(val, ensure_ascii=False, separators=(",", ":"))
+    elif isinstance(val, (datetime, date, time)):
+        val = val.strftime("%Y-%m-%d %H:%M:%S") if isinstance(val, datetime) else str(val)
+    s = str(val).replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n")
+    return "'" + s.replace("'", "''") + "'"
 
 
-def strip_dump(text: str) -> str:
-    skip = ("@saved_cs_client", "@OLD_", "LOCK TABLES", "UNLOCK TABLES", "-- Dump completed")
-    out: list[str] = []
-    for line in text.splitlines():
-        if any(s in line for s in skip):
-            continue
-        if line.startswith("-- MySQL dump") or line.startswith("-- Host:"):
-            continue
-        out.append(line)
-    return "\n".join(out).strip()
-
-
-def replace_to_upsert(sql: str, table: str) -> str:
-    """REPLACE -> INSERT ... ON DUPLICATE KEY UPDATE（避免 attachment FK 类问题）。"""
-    pattern = re.compile(
-        rf"REPLACE INTO `{table}` \((?P<cols>[^)]+)\) VALUES (?P<vals>.+?);",
-        re.S,
+def table_columns(db, table: str) -> list[str]:
+    return list(
+        db.execute(
+            text(
+                """
+                SELECT COLUMN_NAME FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA='case_archiving' AND TABLE_NAME=:t
+                ORDER BY ORDINAL_POSITION
+                """
+            ),
+            {"t": table},
+        ).scalars()
     )
 
-    def _one(m: re.Match) -> str:
-        cols = m.group("cols")
-        vals = m.group("vals").strip()
-        names = [c.strip().strip("`") for c in cols.split(",")]
-        updates = ", ".join(f"`{c}`=VALUES(`{c}`)" for c in names if c != "id")
-        return (
-            f"INSERT INTO `{table}` ({cols}) VALUES {vals}\n"
-            f"ON DUPLICATE KEY UPDATE {updates};"
-        )
 
-    return pattern.sub(_one, sql)
+def upsert_row(table: str, columns: list[str], row: dict) -> str:
+    col_sql = ", ".join(f"`{c}`" for c in columns)
+    vals = ", ".join(sql_literal(row[c]) for c in columns)
+    updates = ", ".join(f"`{c}`=VALUES(`{c}`)" for c in columns if c != "id")
+    return (
+        f"INSERT INTO `{table}` ({col_sql}) VALUES ({vals}) "
+        f"ON DUPLICATE KEY UPDATE {updates};"
+    )
 
 
-def dump_table_rows(table: str, ids: list[int]) -> str:
+def dump_rows_upsert(db, table: str, ids: list[int]) -> str:
     if not ids:
         return ""
+    columns = table_columns(db, table)
     id_sql = ",".join(map(str, ids))
-    cmd = mysql_args() + [
-        settings.mysql_database,
-        table,
-        f"--where=id IN ({id_sql})",
-    ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if proc.returncode != 0:
-        raise RuntimeError(proc.stderr or proc.stdout)
-    body = strip_dump(proc.stdout)
-    return replace_to_upsert(body, table) if body else ""
+    rows = db.execute(
+        text(f"SELECT {', '.join('`' + c + '`' for c in columns)} FROM `{table}` WHERE id IN ({id_sql}) ORDER BY id")
+    ).mappings().all()
+    parts: list[str] = []
+    for row in rows:
+        parts.append(upsert_row(table, columns, dict(row)))
+    return "\n\n".join(parts)
 
 
-def dump_provenance_for_cases(case_ids: list[int]) -> str:
+def dump_provenance_for_cases(db, case_ids: list[int]) -> str:
     if not case_ids:
         return ""
     id_sql = ",".join(map(str, case_ids))
-    db = SessionLocal()
-    try:
-        prov_ids = [
-            int(x)
-            for x in db.execute(
-                text(f"SELECT id FROM case_field_provenance WHERE sales_case_id IN ({id_sql}) ORDER BY id")
-            ).scalars().all()
-        ]
-    finally:
-        db.close()
+    prov_ids = [
+        int(x)
+        for x in db.execute(
+            text(f"SELECT id FROM case_field_provenance WHERE sales_case_id IN ({id_sql}) ORDER BY id")
+        ).scalars().all()
+    ]
     if not prov_ids:
         return ""
     lines = [
@@ -108,8 +96,7 @@ def dump_provenance_for_cases(case_ids: list[int]) -> str:
         f"DELETE FROM `case_field_provenance` WHERE `sales_case_id` IN ({id_sql});",
         "",
     ]
-    body = dump_table_rows("case_field_provenance", prov_ids)
-    return "\n".join(lines) + body
+    return "\n".join(lines) + dump_rows_upsert(db, "case_field_provenance", prov_ids)
 
 
 def main() -> None:
@@ -119,6 +106,11 @@ def main() -> None:
         "--out",
         default=str(ROOT / "sql" / "export" / "patches" / "post_sync_local_updates_2026-06-23.sql"),
     )
+    parser.add_argument(
+        "--split-dir",
+        default="",
+        help="若指定，额外按 case id 拆成单文件（Navicat 逐条执行）",
+    )
     args = parser.parse_args()
 
     ids = sorted(set(args.ids))
@@ -126,24 +118,54 @@ def main() -> None:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    parts = [
-        f"-- case_archiving 本地补丁 | {ts}",
-        f"-- sales_cases: {len(ids)} 条（客户名修正 + 正文 list_layout 等）",
-        "-- PROD 执行前已 SYNC_COMPLETE；本文件仅增量 UPDATE",
-        AUDIT_SAFE_HEADER,
-        "SET FOREIGN_KEY_CHECKS=0;",
-        "",
-        f"-- ids: {','.join(map(str, ids))}",
-        "",
-        dump_table_rows("sales_cases", ids),
-        "",
-        dump_provenance_for_cases(ids),
-        "",
-        "SET FOREIGN_KEY_CHECKS=1;",
-        AUDIT_SAFE_FOOTER,
-    ]
+    db = SessionLocal()
+    try:
+        sales_sql = dump_rows_upsert(db, "sales_cases", ids)
+        prov_sql = dump_provenance_for_cases(db, ids)
+        parts = [
+            f"-- case_archiving 本地补丁 | {ts}",
+            f"-- sales_cases: {len(ids)} 条（客户名修正 + 正文 list_layout 等）",
+            "-- 每条 sales_cases 为单行 INSERT ... ON DUPLICATE KEY UPDATE",
+            AUDIT_SAFE_HEADER,
+            "SET FOREIGN_KEY_CHECKS=0;",
+            "",
+            f"-- ids: {','.join(map(str, ids))}",
+            "",
+            sales_sql,
+            "",
+            prov_sql,
+            "",
+            "SET FOREIGN_KEY_CHECKS=1;",
+            AUDIT_SAFE_FOOTER,
+        ]
+        if args.split_dir:
+            split = Path(args.split_dir)
+            split.mkdir(parents=True, exist_ok=True)
+            columns = table_columns(db, "sales_cases")
+            id_sql = ",".join(map(str, ids))
+            rows = db.execute(
+                text(
+                    f"SELECT {', '.join('`' + c + '`' for c in columns)} "
+                    f"FROM `sales_cases` WHERE id IN ({id_sql}) ORDER BY id"
+                )
+            ).mappings().all()
+            header = AUDIT_SAFE_HEADER + "SET FOREIGN_KEY_CHECKS=0;\n\n"
+            footer = "\nSET FOREIGN_KEY_CHECKS=1;\n"
+            for row in rows:
+                cid = int(row["id"])
+                case_key = row.get("case_key", cid)
+                body = upsert_row("sales_cases", columns, dict(row))
+                (split / f"sales_case_{cid:04d}_{case_key.replace(':', '_')}.sql").write_text(
+                    header + body + footer,
+                    encoding="utf-8",
+                )
+            print(f"Split {len(rows)} files -> {split}")
+    finally:
+        db.close()
+
     out.write_text("\n".join(p for p in parts if p is not None) + "\n", encoding="utf-8")
-    print(f"Wrote {out} ({out.stat().st_size // 1024} KB, cases={len(ids)})")
+    upsert_n = out.read_text(encoding="utf-8").count("ON DUPLICATE KEY UPDATE")
+    print(f"Wrote {out} ({out.stat().st_size // 1024} KB, cases={len(ids)}, upserts={upsert_n})")
 
 
 if __name__ == "__main__":

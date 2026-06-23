@@ -73,6 +73,27 @@ CASE_TITLE_HEADER = re.compile(r"^\*\*[^*]{2,48}\*\*\s*")
 VALUE_SECTION_HEADER = re.compile(r"\*\*[^*\n]{2,32}\*\*\s*[：:]")
 VALUE_SECTION_TITLE_HINT = re.compile(r"管理系统|价值收益|方案效果|方案价值|立体安全|无源供电|用户证言")
 MINERU_IMAGE_MD_RE = re.compile(r"!\[[^\]]*\]\([^)]+\)")
+_MINERU_SOURCE_TRUNCATE_RE = re.compile(
+    r"(?:##\s*#*\s*原文\s*[（(]?\s*MinerU|##\s*原文\s*[（(]MinerU)",
+    re.I,
+)
+_INLINE_MINERU_PAGE_RE = re.compile(r"\(MinerU\s*第\s*\d+\s*页\)", re.I)
+_MINERU_PAGE_INLINE_TAIL_RE = re.compile(
+    r"(?<=[\u4e00-\u9fff。；;!！?？）)])\s*(?:##\s*#*\s*原文\s*[（(]?\s*MinerU|MinerU\s*第\s*\d+\s*页|\(MinerU)",
+    re.I,
+)
+_MISPLACED_BG_OR_NEEDS_IN_SOLUTION_RE = re.compile(
+    r"(?:\*\*(?:项目背景|需求分析)\*\*|##\s*(?:项目背景|需求分析))",
+    re.I,
+)
+_SOLUTION_LEAK_IN_REQUIREMENTS_RE = re.compile(
+    r"(?:\*\*(?:智造合理的网络|网络安全的门神|智简运维更省心|解决方案)\*\*|##\s*方案设计)",
+    re.I,
+)
+MINERU_SOURCE_PAGE_POLLUTION_RE = re.compile(
+    r"MinerU\s*第\s*\d+\s*页|##\s*#*\s*原文\s*[（(]?\s*MinerU|!\[[^\]]*\]\(segments/",
+    re.I,
+)
 VALUE_POINT_GARBAGE_RE = re.compile(
     r"\*\*价值要点\d*\*\*[：:]?\s*(?:png|jpe?g|svg)\)\s*"
     r"|\*\*(?:png|jpe?g|svg)\)\s*\*\*\s*"
@@ -81,7 +102,12 @@ VALUE_POINT_GARBAGE_RE = re.compile(
     re.I,
 )
 CASE_LABEL_TAIL = re.compile(r"\s*\*\*案例[^*：:]+[：:][^*]+\*\*\s*$")
-TRAILING_PAGE_NUMBER = re.compile(r"(?:\s+\d{1,2})+\s*$")
+TRAILING_PAGE_NUMBER = re.compile(
+    r"(?:\s+\d{1,2})+\s*$"
+    r"|\s*\*\*0?\d{1,2}\*\*\s*(?:\*\*[^*]{2,48}\*\*)?\s*$"
+)
+_PPT_PAGE_MARKER_INLINE_RE = re.compile(r"\s*\*\*0?\d{1,2}\*\*\s*(?:\*\*[^*]{2,48}\*\*)?")
+_ORPHAN_TRAILING_STAR_RE = re.compile(r"\s+\*+\s*$")
 PLAIN_BACKGROUND_MARKER = re.compile(r"(?:^|\s)(?:客户|用户)背景\s*")
 NEEDS_EFFECT_TAIL_MARKER = re.compile(
     r"(?<=[;；。!！?？])\s*(?:多区分部|同部频|同频|标准化|远程|远与程|方案价值|\*\*(?:方案|用户|客户))"
@@ -216,7 +242,16 @@ _MARKDOWN_EFFECT_BULLETS_RE = re.compile(r"(?:^|\n)\s*-\s*\*\*[^*]{2,24}\*\*", r
 _CROSS_ORG_TAIL_RE = re.compile(
     r"([\u4e00-\u9fff（）()·\-]{4,48}"
     r"(?:股份有限公司|有限责任公司|有限公司|证券股份有限公司|财产保险股份有限公司|"
+    r"教育局|教育科技|人民医院|中医院|"
     r"银行[\u4e00-\u9fff]{0,16}(?:分行|支行)))"
+)
+_LEADING_PUNCT_RE = re.compile(r"^[;；,，:：\s]+")
+_FOREIGN_ORG_LEAD_RE = re.compile(
+    r"^[\u4e00-\u9fff（）()·]{4,48}"
+    r"(?:教育局|教育科技|人民医院|中医院|有限公司|股份有限公司)"
+)
+_SOLUTION_SECTION_SALVAGE_RE = re.compile(
+    r"(?:\*\*满足[\s\S]{40,}|\*\*[^*\n]{2,20}\*\*\s*[：:][\s\S]{40,})"
 )
 _PPT_DIAGRAM_JUNK_RE = re.compile(
     r"\s+\*\*(?:总部|internet|AB类营业部|C类营业部|分行A|分行B)\*\*"
@@ -290,6 +325,28 @@ def strip_cross_case_solution_tail(text: str) -> str:
     if m and m.start() > 40:
         body = body[: m.start()].strip()
     return body
+
+
+def strip_leading_punctuation_artifacts(text: str | None) -> str:
+    return _LEADING_PUNCT_RE.sub("", (text or "").strip())
+
+
+def strip_foreign_org_lead_pollution(text: str | None, company_name: str | None) -> str:
+    """拼图页误把下一教育局/机构简介写入方案段时，去掉段首外来机构或 salvage 方案小节。"""
+    body = strip_leading_punctuation_artifacts(text)
+    if not body or not company_name:
+        return body
+    cust = re.sub(r"[\s（）()·—]", "", company_name)
+    match = _FOREIGN_ORG_LEAD_RE.match(body)
+    if not match:
+        return body
+    other = re.sub(r"[\s（）()·—]", "", match.group(0))
+    if not other or other == cust or cust in other or other in cust:
+        return body
+    salvaged = _SOLUTION_SECTION_SALVAGE_RE.search(body)
+    if salvaged and salvaged.start() > 12:
+        return body[salvaged.start() :].strip()
+    return ""
 
 
 def split_solution_and_function_value(text: str) -> tuple[str, str]:
@@ -1090,6 +1147,13 @@ def strip_mineru_image_pollution(text: str | None) -> str:
     if not body:
         return ""
     body = MINERU_IMAGE_MD_RE.sub("", body)
+    body = re.sub(r"!\[[^\]]*\]\(segments/[^\s)]+\)?", "", body, flags=re.I)
+    body = re.sub(
+        r"segments/[^\s\)\n]+\.(?:png|jpe?g|gif|webp|svg)\)?",
+        "",
+        body,
+        flags=re.I,
+    )
     body = re.sub(r"!\[\]\(images/[^\s)]+\)?", "", body, flags=re.I)
     body = re.sub(r"!\[[^\]]*\]\(images/[^\s)]+\)?", "", body, flags=re.I)
     body = VALUE_POINT_GARBAGE_RE.sub("", body)
@@ -1602,6 +1666,7 @@ def clean_effect_text(text: str, company_name: str | None = None) -> str:
         return ""
     if looks_like_background_not_effect(body):
         return ""
+    body = strip_trailing_symbol_artifacts(body)
     return body
 
 
@@ -1671,6 +1736,10 @@ _TEXT_LAYOUT_ARTIFACT_CHECKS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("case_set_catalog_tail", re.compile(r"案例集\s*#{0,6}\s*$")),
     ("broken_truncated_word", _BROKEN_SIMULATION_WORD_RE),
     ("html_u_underscore", _PPT_HTML_UNDERLINE_RE),
+    ("mineru_source_page_pollution", MINERU_SOURCE_PAGE_POLLUTION_RE),
+    ("ppt_bold_page_marker", re.compile(r"\*\*0?\d{1,2}\*\*(?:\s*\*\*[^*]{2,32}\*\*)?")),
+    ("orphan_trailing_star", _ORPHAN_TRAILING_STAR_RE),
+    ("punctuation_redundancy", re.compile(r"、{2,}|，{2,}|、\s*、|、\s*\+")),
 )
 _IMG_PATH_GUARD_RE = re.compile(r"segments/|images/|!\[|\.jpg|\.png", re.I)
 _INCOMPLETE_PHRASE_TAIL_RE = re.compile(
@@ -1873,7 +1942,7 @@ def repair_mineru_ocr_garbage(text: str | None) -> str:
 
 
 def sanitize_display_text(text: str | None, company_name: str | None = None) -> str:
-    body = strip_see_original_references(text)
+    body = strip_leading_punctuation_artifacts(strip_see_original_references(text))
     body = strip_mineru_image_pollution(body)
     body = strip_mineru_markdown_artifacts(body)
     body = repair_mineru_ocr_garbage(body)
@@ -1886,6 +1955,7 @@ def sanitize_display_text(text: str | None, company_name: str | None = None) -> 
     body = strip_ppt_pollution(body, company_name)
     body = strip_markdown_list_markers(normalize_bullet_chars(body))
     body = strip_ppt_pollution(body, company_name)
+    body = strip_trailing_symbol_artifacts(body)
     return re.sub(r"\n{3,}", "\n\n", body).strip()
 
 
@@ -1897,9 +1967,56 @@ def strip_markdown_for_plain_text(text: str) -> str:
     return body.strip()
 
 
+def strip_mineru_source_page_pollution(
+    text: str | None,
+    *,
+    truncate_misplaced_sections: bool = False,
+    truncate_solution_leak: bool = False,
+) -> str:
+    """去掉 MinerU 页码/原文页眉污染，并可截断误混入的背景、需求或方案段。"""
+    body = (text or "").strip()
+    if not body:
+        return ""
+    match = _MINERU_SOURCE_TRUNCATE_RE.search(body)
+    if match and match.start() > 24:
+        body = body[: match.start()].strip()
+    tail = _MINERU_PAGE_INLINE_TAIL_RE.search(body)
+    if tail and tail.start() > 40:
+        body = body[: tail.start()].strip()
+    body = _INLINE_MINERU_PAGE_RE.sub("", body)
+    body = re.sub(r"##\s*#*\s*原文\s*[（(]?\s*MinerU[^\n]*", "", body, flags=re.I)
+    if truncate_misplaced_sections:
+        misplaced = _MISPLACED_BG_OR_NEEDS_IN_SOLUTION_RE.search(body)
+        if misplaced and misplaced.start() > 60:
+            body = body[: misplaced.start()].strip()
+    if truncate_solution_leak:
+        leak = _SOLUTION_LEAK_IN_REQUIREMENTS_RE.search(body)
+        if leak and leak.start() > 40:
+            body = body[: leak.start()].strip()
+    return re.sub(r"\n{3,}", "\n\n", body).strip()
+
+
+def has_mineru_source_page_pollution(text: str | None) -> bool:
+    return bool(MINERU_SOURCE_PAGE_POLLUTION_RE.search(text or ""))
+
+
+def clean_requirements_mineru_pollution(
+    text: str | None,
+    company_name: str | None = None,
+    solution: str | None = None,
+) -> str:
+    """清洗需求字段中的 MinerU 页眉、图片占位与误混入的方案段。"""
+    body = strip_mineru_source_page_pollution(text, truncate_solution_leak=True)
+    body = strip_mineru_image_pollution(body)
+    body = clean_requirements_storage_text(body, company_name)
+    if solution:
+        body = trim_requirements_solution_tail(body, solution)
+    return body.strip()
+
+
 def strip_mineru_segment_header(text: str | None) -> str:
     """去掉 segment/source.md 页眉「## 原文（MinerU 第 N 页）」污染。"""
-    body = (text or "").strip()
+    body = strip_mineru_source_page_pollution(text)
     body = re.sub(r"^##\s*原文[^\n]*\s*", "", body)
     body = re.sub(r"^(?:原文[（(]MinerU[^\n]*|MinerU\s*第\s*\d+\s*页)", "", body).strip()
     return body
@@ -2319,6 +2436,53 @@ def normalize_bullet_chars(text: str) -> str:
     return re.sub(r"\n{3,}- ", "\n\n- ", dedupe_repeated_block(body)).strip()
 
 
+def normalize_punctuation_redundancy(text: str | None) -> str:
+    """去除连续顿号/逗号、冒号后空枚举、脱敏残留「、+」等符号冗余。"""
+    body = (text or "").strip()
+    if not body:
+        return ""
+    t = body
+    # 脱敏后常见残留：、+、 / 、/
+    t = re.sub(r"、\s*\+\s*、", "、", t)
+    t = re.sub(r"、\s*\+", "", t)
+    t = re.sub(r"、\s*/\s*(?=[\u4e00-\u9fffA-Za-z0-9])", "、", t)
+    # 冒号后空枚举项：信锐设备:、、无线 -> 信锐设备：无线
+    t = re.sub(r"([：:])、+", r"\1", t)
+    # 连续同类标点
+    t = re.sub(r"(?:\s*、\s*){2,}", "、", t)
+    t = re.sub(r"、{2,}", "、", t)
+    t = re.sub(r"，{2,}", "，", t)
+    t = re.sub(r"。{2,}", "。", t)
+    # 顿号紧邻逗号
+    t = re.sub(r"、+，", "，", t)
+    t = re.sub(r"，+、", "，", t)
+    # 句读符前的空枚举尾项
+    t = re.sub(r"、+(?=[，,；;。！？!?])", "", t)
+    t = re.sub(r"、+(?=[)）])", "", t)
+    return t.strip()
+
+
+def strip_trailing_symbol_artifacts(text: str | None) -> str:
+    """句末/段末 PPT 页码、孤立 *、不成对 **、### 等符号冗余。"""
+    body = (text or "").strip()
+    if not body:
+        return ""
+    for _ in range(4):
+        prev = body
+        body = _PPT_PAGE_MARKER_INLINE_RE.sub("", body).strip()
+        body = TRAILING_PAGE_NUMBER.sub("", body).strip()
+        body = _ORPHAN_TRAILING_HASH_RE.sub("", body).strip()
+        body = _ORPHAN_TRAILING_STAR_RE.sub("", body).strip()
+        body = re.sub(r"\s*\*\d{1,2}\*\*\s*$", "", body).strip()
+        if body.count("**") % 2 == 1:
+            body = re.sub(r"\*\*([^*\n]{1,32})$", r"\1", body).strip()
+            if body.count("**") % 2 == 1:
+                body = body.rstrip("*").strip()
+        if body == prev:
+            break
+    return normalize_punctuation_redundancy(body)
+
+
 def normalize_display_markdown(text: str | None, company_name: str | None = None) -> str:
     """段落分行与列表符号规范化（对齐前端 caseContent.ts）。"""
     body = sanitize_display_text(text, company_name)
@@ -2473,7 +2637,7 @@ def strip_other_org_pollution(text: str | None, customer_name: str | None) -> st
     for m in _CROSS_ORG_TAIL_RE.finditer(body):
         other = re.sub(r"[\s：:（）()\-_\t·—]", "", m.group(1))
         if other and other != cust and cust not in other and other not in cust:
-            if m.start() > 60:
+            if m.start() > 24:
                 cut = m.start() if cut is None else min(cut, m.start())
     for marker in (
         " **总部** ",
@@ -2548,7 +2712,9 @@ def looks_like_fabricated_solution(
 def clean_solution_text(text: str, company_name: str | None = None) -> str:
     """去掉方案介绍中的页码、拓扑图碎片、内嵌需求段与案例集页脚。"""
     body = apply_common_ocr_typos(strip_case_index_html_pollution(text))
+    body = strip_foreign_org_lead_pollution(body, company_name)
     body = strip_mineru_markdown_artifacts(body)
+    body = strip_mineru_source_page_pollution(body, truncate_misplaced_sections=True)
     body = normalize_star_numbered_markers(strip_topology_diagram_text(_normalize_text(body).strip()))
     body = strip_ppt_case_list_footer(body)
     if not body or is_invalid_solution(body):
@@ -2620,6 +2786,7 @@ def clean_solution_text(text: str, company_name: str | None = None) -> str:
     if formatted != body:
         body = formatted
     body = re.sub(r"\s+-\s*$", "", body).strip()
+    body = strip_trailing_symbol_artifacts(body)
     return "" if is_invalid_solution(body) else body
 
 

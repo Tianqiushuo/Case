@@ -95,6 +95,8 @@ class HealthResponse(BaseModel):
     database: str
     sales_cases: int
     non_standard_cases: int
+    app_env: str | None = None
+    mysql_host: str | None = None
 
 
 class CaseAuthSessionResponse(BaseModel):
