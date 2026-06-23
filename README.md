@@ -5,9 +5,10 @@
 ## 启动
 
 ```bash
-cd d:\Codes\dw_api
+cd d:\Codes\xr_base_api\dw_api
 pip install -r requirements.txt
-copy .env.example .env   # 填写 MYSQL_PASSWORD
+# 可选：copy .env.example .env 并填写 REMOTE_MYSQL_PASSWORD
+set APP_ENV=development
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
 ```
 
@@ -52,14 +53,31 @@ python scripts/backfill_product_affiliation.py
 - `data/switch_product_mapping.xlsx` — 交换机
 - `data/wireless_product_mapping.xlsx` — 无线
 
-## 环境变量
+## 环境变量（分环境）
 
-见 `.env.example`。本地测试默认连接：
+通过 **`APP_ENV`** 选择配置档（`development` | `production`），加载顺序：
 
+1. `deploy/env/{APP_ENV}.env`（入库模板）
+2. 项目根 `.env`（gitignore，仅放密钥与个人覆盖）
+
+| 环境 | APP_ENV | 数据库 | 配置文件 |
+|------|---------|--------|----------|
+| 本地开发 | `development`（默认） | 本机 `127.0.0.1` / `root` | `deploy/env/development.env` |
+| 线上/K8s | `production` | 正式库 `10.6.100.31` / `sdkb` | `deploy/env/production.env` + Secret |
+
+**本地启动：**
+
+```bash
+# 方式一：restart_dev.ps1 已自动 APP_ENV=development
+powershell -File scripts/restart_dev.ps1
+
+# 方式二：手动
+set APP_ENV=development
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
 ```
-MYSQL_HOST=127.0.0.1
-MYSQL_DATABASE=case_archiving
-MYSQL_USER=root
-MYSQL_PASSWORD=****
-API_PORT=8001
-```
+
+首次开发将 `deploy/env/development.env.example` 中的说明与 `.env.example` 对照，在根目录 `.env` 填写 `REMOTE_MYSQL_PASSWORD`（同步脚本用）即可。
+
+**线上：** K8s ConfigMap 设置 `APP_ENV=production`，`MYSQL_PASSWORD` 由 Secret 注入。健康检查 `/api/health/db`（经基座时为 `/sf/api/health/db` → Flask 代理）会返回 `app_env` 与 `mysql_host` 便于核对。
+
+见 `deploy/env/production.env.example` 与 `deploy/k8s/`。

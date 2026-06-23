@@ -29,13 +29,13 @@ spec:
                 name: dw-case-api-secret
           readinessProbe:
             httpGet:
-              path: /sf/api/health/db
+              path: /api/health/db
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /sf/api/health
+              path: /api/health
               port: http
             initialDelaySeconds: 20
             periodSeconds: 30

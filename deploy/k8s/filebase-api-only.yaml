@@ -1,0 +1,103 @@
+# filebase 集成 — 仅部署 dw-case-api（推荐，无需改 filebase nginx）
+#
+# 浏览器：filebase /sf/api/cases → 基座 Flask cases_proxy → 本 Service
+# 本清单不创建 Ingress / Web，避免与 filebase 网关重复、也避免 /sf/api 直连 API 导致 404。
+#
+# 部署：
+#   kubectl apply -f deploy/k8s/filebase-api-only.yaml
+#
+# 基座 Flask 环境变量（运维在 Flask 部署中配置，非本清单）：
+#   DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000
+#   （跨命名空间时改为实际 Service DNS）
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: case-assistant
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dw-case-api-config
+  namespace: case-assistant
+data:
+  APP_ENV: "production"
+  API_HOST: "0.0.0.0"
+  API_PORT: "8000"
+  API_ROUTE_PREFIX: "/api"
+  MYSQL_HOST: "10.6.100.31"
+  MYSQL_PORT: "3306"
+  MYSQL_USER: "sdkb"
+  MYSQL_DATABASE: case_archiving
+  CORS_ORIGINS: "https://filebase-sundray.atrust.sangfor.com,https://filebase.sundray.com"
+  NON_STANDARD_ID_OFFSET: "1000000"
+  CASE_AUTH_REQUIRED: "true"
+  CASE_AUTH_AES_KEY: "254860246sundray"
+  CASE_AUTH_AES_IV: "sundray652202501"
+  CASE_AUTH_TOKEN_TTL_SECONDS: "28800"
+  CASE_AUTH_LOGIN_URL: "https://order.atrust.sangfor.com/sd/index.php/api/clue/caseLogin"
+  OSS_UPLOAD_URL: "http://itgw.sangfor.com/platform/minio/oss/upload"
+  OSS_BUCKET_NAME: sundray-portal
+  OSS_FOLDER_PREFIX: agent/case_pdf
+  OSS_INTERNAL_HOST: itminio.sangfor.com
+  OSS_PUBLIC_BASE: "https://itminio.atrust.sangfor.com"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dw-case-api-secret
+  namespace: case-assistant
+type: Opaque
+stringData:
+  MYSQL_PASSWORD: "REPLACE_ME"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dw-case-api
+  namespace: case-assistant
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: dw-case-api
+  template:
+    metadata:
+      labels:
+        app: dw-case-api
+    spec:
+      containers:
+        - name: api
+          image: itharbor.sangfor.com/sundray/dw-case-api:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: dw-case-api-config
+            - secretRef:
+                name: dw-case-api-secret
+          readinessProbe:
+            httpGet:
+              path: /api/health/db
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dw-case-api
+  namespace: case-assistant
+spec:
+  type: ClusterIP
+  selector:
+    app: dw-case-api
+  ports:
+    - port: 8000
+      targetPort: 8000

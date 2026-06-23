@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: dw-case-api
+  labels:
+    app: dw-case-api
+spec:
+  type: ClusterIP
+  selector:
+    app: dw-case-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

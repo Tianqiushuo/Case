@@ -1,8 +1,41 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_ROOT = Path(__file__).resolve().parents[1]
+_VALID_ENVS = frozenset({"development", "production"})
+
+
+def _resolve_app_env() -> str:
+    """APP_ENV 优先取进程环境变量（K8s / 启动脚本），默认 development。"""
+    raw = (os.getenv("APP_ENV") or "development").strip().lower()
+    return raw if raw in _VALID_ENVS else "development"
+
+
+def _resolve_env_files() -> tuple[str, ...]:
+    """先加载 deploy/env/{APP_ENV}.env 模板，再由 .env 覆盖（.env 不入库）。"""
+    app_env = _resolve_app_env()
+    paths: list[Path] = []
+    profile = _ROOT / "deploy" / "env" / f"{app_env}.env"
+    if profile.is_file():
+        paths.append(profile)
+    dotenv = _ROOT / ".env"
+    if dotenv.is_file():
+        paths.append(dotenv)
+    return tuple(str(path) for path in paths)
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=_resolve_env_files(),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: str = "development"
 
     mysql_host: str = "127.0.0.1"
     mysql_port: int = 3306
@@ -26,8 +59,8 @@ class Settings(BaseSettings):
 
     api_host: str = "0.0.0.0"
     api_port: int = 8000
-    """对外路由前缀，与项目基座 filebase 一致（如 /sf/api/cases/search）。"""
-    api_route_prefix: str = "/sf/api"
+    """对内路由前缀，与 Flask 基座 /api/* 一致（浏览器仍走 /sf/api/cases）。"""
+    api_route_prefix: str = "/api"
     cors_origins: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
 
     non_standard_id_offset: int = 1_000_000
@@ -43,6 +76,10 @@ class Settings(BaseSettings):
     case_auth_aes_iv: str = "sundray652202501"
     case_auth_token_ttl_seconds: int = 28800
     case_auth_login_url: str = "https://order.atrust.sangfor.com/sd/index.php/api/clue/caseLogin"
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
 
     @property
     def database_url(self) -> str:

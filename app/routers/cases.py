@@ -9,10 +9,16 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db.session import get_db
 from app.dependencies.case_auth import get_optional_case_user, require_case_user
-from app.schemas.case import CaseAuthSessionResponse, CaseItem, CaseSearchRequest, CaseSearchResponse
+from app.schemas.case import (
+    CaseAuthSessionResponse,
+    CaseItem,
+    CaseSearchRequest,
+    CaseSearchResponse,
+    TaxonomyFiltersResponse,
+)
 from app.services.attachment import AttachmentNotFoundError, get_case_attachment
 from app.services.case_auth import CaseUserContext
-from app.services.case_search import get_case_detail, search_cases
+from app.services.case_search import build_taxonomy_filters, get_case_detail, search_cases
 
 router = APIRouter(prefix="/cases", tags=["cases"])
 
@@ -65,11 +71,20 @@ def cases_agent_search(
     return search_cases(db, payload, user)
 
 
+@router.get("/taxonomy/filters", response_model=TaxonomyFiltersResponse)
+def cases_taxonomy_filters(
+    db: Session = Depends(get_db),
+    user: CaseUserContext | None = Depends(get_optional_case_user),
+) -> TaxonomyFiltersResponse:
+    """筛选项（挂在 /cases 下，与前端 /sf/api/cases/taxonomy/filters 一致）。"""
+    if settings.case_auth_required and user is None:
+        raise HTTPException(status_code=401, detail="未授权访问筛选项")
+    return build_taxonomy_filters(db)
+
+
 @router.get("/agent/schema")
 def cases_agent_schema(db: Session = Depends(get_db)) -> dict:
     """返回 Agent Skill 可用的筛选字段说明。"""
-    from app.services.case_search import build_taxonomy_filters
-
     taxonomy = build_taxonomy_filters(db)
     return {
         "filters": {

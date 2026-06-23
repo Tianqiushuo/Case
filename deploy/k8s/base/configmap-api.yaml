@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dw-case-api-config
+  labels:
+    app: dw-case-api
+data:
+  APP_ENV: "production"
+  API_HOST: "0.0.0.0"
+  API_PORT: "8000"
+  MYSQL_PORT: "3306"
+  MYSQL_DATABASE: case_archiving
+  NON_STANDARD_ID_OFFSET: "1000000"
+  OSS_UPLOAD_URL: "http://itgw.sangfor.com/platform/minio/oss/upload"
+  OSS_BUCKET_NAME: sundray-portal
+  OSS_FOLDER_PREFIX: agent/case_pdf
+  OSS_INTERNAL_HOST: itminio.sangfor.com
+  OSS_PUBLIC_BASE: "https://itminio.atrust.sangfor.com"
