@@ -1,0 +1,346 @@
+{
+  "$schema": "./oral-mappings.schema.json",
+  "version": "1.0.0",
+  "updated_at": "2026-06-10",
+  "auxiliary_extractors": {
+    "regions": [
+      { "oral": ["北京地区", "北京市", "北京"], "provinces": ["北京市"] },
+      { "oral": ["上海地区", "上海市", "上海"], "provinces": ["上海市"] },
+      { "oral": ["天津地区", "天津市", "天津"], "provinces": ["天津市"] },
+      { "oral": ["重庆地区", "重庆市", "重庆"], "provinces": ["重庆市"] }
+    ],
+    "industries": [
+      { "oral": ["制造业"], "industry": ["制造业"] },
+      { "oral": ["医疗行业", "医疗"], "industry": ["医疗"] },
+      { "oral": ["普教", "中小学"], "industry": ["普教"] },
+      { "oral": ["高教", "高校"], "industry": ["高教"] }
+    ],
+    "query_tokens": [
+      { "oral": ["合作"], "token": "合作" },
+      { "oral": ["无线", "WLAN", "WiFi", "Wi-Fi"], "token": "无线" }
+    ]
+  },
+  "query_normalize": {
+    "strip_phrases": [
+      "合作案例",
+      "合作项目",
+      "有没有",
+      "帮我找",
+      "帮我查",
+      "查一下",
+      "查询",
+      "搜索",
+      "找一下",
+      "列举",
+      "列出",
+      "看看",
+      "想看",
+      "要",
+      "给我",
+      "案例",
+      "项目",
+      "例子",
+      "有无",
+      "以上",
+      "相关的",
+      "方面的"
+    ],
+    "strip_chars": "？?",
+    "strip_suffixes": ["公司"]
+  },
+  "entries": [
+    {
+      "id": "prestige_central_soe",
+      "oral": ["央国企", "央企国企", "中央国企", "国有央企", "央企和国企"],
+      "category": "prestige",
+      "description": "用户口语「央国企」= 知名度维度下的央企 ∪ 国企（含省属/市属国企等子类）",
+      "targets": {
+        "prestige_labels": [
+          "国企",
+          "央企",
+          "省属国企",
+          "市属国企",
+          "国有独资",
+          "国有企业",
+          "大型国有企业"
+        ]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "multi_query_union",
+        "queries": [
+          { "query": "国企", "query_active": true },
+          { "query": "央企", "query_active": true },
+          { "query": "省属国企", "query_active": true },
+          { "query": "市属国企", "query_active": true }
+        ],
+        "post_filter": {
+          "fame_or_tags_match_any": [
+            "国企",
+            "央企",
+            "省属国企",
+            "市属国企",
+            "国有独资",
+            "国有企业",
+            "大型国有企业",
+            "世界500强"
+          ],
+          "fame_match_mode": "contains"
+        },
+        "merge": "union_dedupe_by_id"
+      },
+      "region_compound": {
+        "strategy": "province_filter_post_prestige",
+        "description": "句中含省份时：先按省筛全量，再 post_filter 知名度"
+      },
+      "status": "active",
+      "added_at": "2026-06-10",
+      "notes": "API 尚无 filters.prestige 时，用多路 query + 结果 fame/tags 后置过滤；含省份时改走 province_filter_post_prestige。"
+    },
+    {
+      "id": "prestige_soe_only",
+      "oral": ["国企", "国有企业", "省属国企", "市属国企"],
+      "category": "prestige",
+      "description": "仅国企属性（不含单独问央企）",
+      "targets": {
+        "prestige_labels": ["国企", "省属国企", "市属国企", "国有独资", "国有企业"]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "multi_query_union",
+        "queries": [
+          { "query": "国企", "query_active": true },
+          { "query": "省属国企", "query_active": true },
+          { "query": "市属国企", "query_active": true }
+        ],
+        "post_filter": {
+          "fame_or_tags_match_any": [
+            "国企",
+            "省属国企",
+            "市属国企",
+            "国有独资",
+            "国有企业"
+          ],
+          "fame_match_mode": "contains"
+        },
+        "merge": "union_dedupe_by_id"
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "prestige_central_enterprise",
+      "oral": ["央企", "中央企业", "央企单位"],
+      "category": "prestige",
+      "targets": {
+        "prestige_labels": ["央企"]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "single_query",
+        "queries": [{ "query": "央企", "query_active": true }],
+        "post_filter": {
+          "fame_or_tags_match_any": ["央企", "世界500强"],
+          "fame_match_mode": "contains"
+        }
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "prestige_fortune_500",
+      "oral": ["世界500强", "世界五百强", "500强", "五百强", "全球500强"],
+      "category": "prestige",
+      "targets": {
+        "prestige_labels": ["世界500强"]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "single_query",
+        "queries": [{ "query": "世界500强", "query_active": true }],
+        "post_filter": {
+          "fame_or_tags_match_any": ["世界500强", "500强"],
+          "fame_match_mode": "contains"
+        }
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "prestige_listed",
+      "oral": ["上市公司", "上市企业", "A股上市"],
+      "category": "prestige",
+      "targets": {
+        "prestige_labels": ["上市公司"]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "single_query",
+        "queries": [{ "query": "上市公司", "query_active": true }],
+        "post_filter": {
+          "fame_or_tags_match_any": ["上市公司", "A股"],
+          "fame_match_mode": "contains"
+        }
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "prestige_top_hospital",
+      "oral": ["三甲医院", "三甲", "三级甲等"],
+      "category": "prestige",
+      "targets": {
+        "prestige_labels": ["三甲", "三甲医院"]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "single_query",
+        "queries": [{ "query": "三甲", "query_active": true }],
+        "post_filter": {
+          "fame_or_tags_match_any": ["三甲", "头部客户"],
+          "industry_match_any": ["医疗"],
+          "fame_match_mode": "contains"
+        }
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "prestige_985",
+      "oral": ["985", "985高校", "985大学", "985院校"],
+      "category": "compound",
+      "description": "985 高校 = 高教行业 + 名校标签/正文",
+      "targets": {
+        "industry": ["高教"],
+        "scene_keywords": ["985", "双一流"]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "single_query",
+        "queries": [
+          {
+            "query": "985 高校",
+            "query_active": true,
+            "filters": { "industry": ["高教"] }
+          }
+        ]
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "prestige_top_university",
+      "oral": ["一流高校", "一流大学", "双一流高校", "顶尖高校", "名校高校"],
+      "category": "compound",
+      "description": "一流/双一流高校 ≈ 高教 + 正文/标签含一流、双一流",
+      "targets": {
+        "industry": ["高教"],
+        "scene_keywords": ["一流", "双一流", "985", "211"]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "multi_query_union",
+        "queries": [
+          { "query": "双一流", "query_active": true, "filters": { "industry": ["高教"] } },
+          { "query": "985", "query_active": true, "filters": { "industry": ["高教"] } },
+          { "query": "211", "query_active": true, "filters": { "industry": ["高教"] } },
+          { "query": "一流", "query_active": true, "filters": { "industry": ["高教"] } }
+        ],
+        "post_filter": {
+          "industry_match_any": ["高教"]
+        },
+        "merge": "union_dedupe_by_id"
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "industry_manufacturing",
+      "oral": ["制造业"],
+      "category": "industry",
+      "description": "制造业行业案例（可叠加合作等 query_tokens）",
+      "targets": { "industry": ["制造业"] },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "single_query",
+        "queries": [
+          {
+            "query": "",
+            "query_active": false,
+            "filters": { "industry": ["制造业"] }
+          }
+        ]
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "scene_wireless_campus",
+      "oral": ["无线校园", "校园无线", "高校无线", "普教无线", "中小学无线"],
+      "category": "scene",
+      "targets": {
+        "scene_keywords": ["无线", "WLAN", "Wi-Fi", "WiFi"]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "single_query",
+        "queries": [{ "query": "无线 校园", "query_active": true }]
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "scene_guest_wifi",
+      "oral": ["访客WiFi", "访客无线", "访客认证", "访客上网", "短信认证"],
+      "category": "scene",
+      "search_plan": {
+        "type": "standard",
+        "strategy": "single_query",
+        "queries": [{ "query": "访客 无线 认证", "query_active": true }]
+      },
+      "status": "active",
+      "added_at": "2026-06-10"
+    },
+    {
+      "id": "region_east_china",
+      "oral": ["华东", "华东地区", "长三角"],
+      "category": "region",
+      "description": "区域口语；子省列表可随 taxonomy 调整",
+      "targets": {
+        "provinces": [
+          "上海市",
+          "江苏省",
+          "浙江省",
+          "安徽省",
+          "福建省",
+          "江西省",
+          "山东省"
+        ]
+      },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "filter_only",
+        "queries": [
+          {
+            "query": "",
+            "query_active": false,
+            "filters": {
+              "provinces": [
+                "上海市",
+                "江苏省",
+                "浙江省",
+                "安徽省",
+                "福建省",
+                "江西省",
+                "山东省"
+              ]
+            }
+          }
+        ]
+      },
+      "status": "active",
+      "added_at": "2026-06-10",
+      "notes": "「长三角」若用户仅指沪苏浙皖，应询问后改映射或新建 oral-mappings 条目。"
+    }
+  ]
+}

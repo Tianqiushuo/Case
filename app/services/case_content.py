@@ -198,6 +198,10 @@ SOLUTION_PRODUCT_TAIL = re.compile(
 # 商业秘密：产品清单、型号数量、PPT 色值/设备标签串
 PRODUCT_LIST_SECRET_RE = re.compile(
     r"(?:\*\*)?产品清单(?:\*\*)?[：:\s【\[][\s\S]*$"
+    r"|(?:见原文方案段\s*)?(?:#{1,4}\s*)?\*{0,2}产品与订单[^*\n]*(?:\*\*)?[\s\S]*$"
+    r"|\*\*设备总台数\*\*[\s\S]*$"
+    r"|\*\*产品线聚类\*\*[\s\S]*$"
+    r"|(?:#{1,4}\s*)?\*{0,2}型号明细\*{0,2}[\s\S]*$"
     r"|\s*【管理平台】[\s\S]*$"
     r"|\s*【传感器】[\s\S]*$"
     r"|\s*【采集主机】[\s\S]*$"
@@ -212,7 +216,7 @@ PRODUCT_LIST_SECRET_RE = re.compile(
 # 「涉及产品」整节、HTML 设备表
 PRODUCT_SECTION_HEADER_RE = re.compile(
     r"(?:#{1,4}\s*)?\*{0,2}"
-    r"(?:涉及产品|主要产品|产品清单|设备选型|产品配置|部署设备|核心设备|选用设备|产品型号|设备清单|建设清单)"
+    r"(?:涉及产品|主要产品|产品清单|产品与订单|设备选型|产品配置|部署设备|核心设备|选用设备|产品型号|设备清单|建设清单|型号明细|产品线聚类)"
     r"\*{0,2}[：:\s【\[<][\s\S]*$",
     re.IGNORECASE,
 )
@@ -1417,6 +1421,55 @@ def strip_see_original_references(text: str | None) -> str:
             return ""
         body = stripped
     return body
+
+
+ARCHIVAL_META_MARKER_RE = re.compile(
+    r"(?:^|[\s\-—#])(?:\*\*)?(?:序号|来源合集|源文件|工商信息|业界知名度|设备台数|建设时间)(?:\*\*)?[：:【\]]"
+    r"|inbox/[^/\s]+/"
+    r"|\{'tags':\s*\["
+)
+ARCHIVAL_SCENE_SECTION_RE = re.compile(
+    r"##\s*项目场景\s*(.+?)(?=\n##|\Z)",
+    re.S,
+)
+
+
+def is_archival_metadata_blob(text: str | None) -> bool:
+    """入库/抽取流水线目录头（序号、来源合集、源文件等），非面向用户的正文。"""
+    body = (text or "").strip()
+    if not body:
+        return False
+    markers = len(ARCHIVAL_META_MARKER_RE.findall(body))
+    if markers >= 2:
+        return True
+    if markers >= 1 and re.search(r"(?:来源合集|源文件|序号)", body):
+        return True
+    if body.startswith("# ") and "**序号**" in body:
+        return True
+    return False
+
+
+def strip_archival_metadata_blob(text: str | None) -> str:
+    """去掉归档目录元数据；若仅剩项目场景标签则返回该标签。"""
+    body = (text or "").strip()
+    if not body or not is_archival_metadata_blob(body):
+        return body
+    scene_match = ARCHIVAL_SCENE_SECTION_RE.search(body)
+    if scene_match:
+        scene = scene_match.group(1).strip()
+        if scene and not is_archival_metadata_blob(scene):
+            return scene
+    tail = re.sub(
+        r"^[\s\S]*?业界知名度[：:][^#\n]+",
+        "",
+        body,
+    ).strip()
+    tail = re.sub(r"^##\s*项目场景\s*", "", tail).strip()
+    if tail and not is_archival_metadata_blob(tail) and len(tail) >= 8:
+        return tail
+    return ""
+
+
 PPT_CASE_LIST_FOOTER = re.compile(
     r"(?:部分产品|部分落地案例|更多落地案例|区域部分落地案例|"
     r"行业部分落地案例|全国其他区域部分落地案例|"
@@ -1519,6 +1572,7 @@ def is_placeholder_field(text: str | None) -> bool:
         or body in INVALID_SOLUTION_MARKERS
         or is_catalog_requirements(body)
         or is_scene_placeholder_customer_name(body)
+        or is_archival_metadata_blob(body)
     ):
         return True
     if contains_see_original_reference(body):
@@ -2023,9 +2077,10 @@ def strip_mineru_segment_header(text: str | None) -> str:
 
 
 def sanitize_list_summary(text: str | None, company_name: str | None = None) -> str:
-    return strip_markdown_for_plain_text(
+    cleaned = strip_archival_metadata_blob(
         sanitize_display_text(strip_mineru_segment_header(text), company_name)
     )
+    return strip_markdown_for_plain_text(cleaned)
 
 
 _CASE_INTRO_NAME_RE = re.compile(
@@ -2307,7 +2362,7 @@ def strip_case_intro_pollution(text: str | None, company_name: str | None = None
     cut = re.search(r"\*\*(?:解决方案及价值|方案设计及价值)\*\*", body)
     if cut and cut.start() > 40:
         body = body[: cut.start()].strip()
-    return body
+    return strip_archival_metadata_blob(body)
 
 
 def is_foreign_customer_content(text: str | None, company_name: str | None) -> bool:
@@ -2917,6 +2972,8 @@ def extract_project_background(
     sol_text = strip_see_original_references(solution_raw)
 
     req_bg, _ = split_requirements_background(req_text)
+    if req_bg and is_archival_metadata_blob(req_bg):
+        req_bg = ""
     if req_bg and len(req_bg) >= 40:
         return sanitize_display_text(_strip_footer(req_bg), company_name)
     _, req_tail = split_requirements_background(req_text)

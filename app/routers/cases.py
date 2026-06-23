@@ -14,10 +14,12 @@ from app.schemas.case import (
     CaseItem,
     CaseSearchRequest,
     CaseSearchResponse,
+    CaseSmartSearchRequest,
     TaxonomyFiltersResponse,
 )
 from app.services.attachment import AttachmentNotFoundError, get_case_attachment
 from app.services.case_auth import CaseUserContext
+from app.services.case_oral_search import smart_search_cases
 from app.services.case_search import build_taxonomy_filters, get_case_detail, search_cases
 
 router = APIRouter(prefix="/cases", tags=["cases"])
@@ -69,6 +71,25 @@ def cases_agent_search(
 ) -> CaseSearchResponse:
     """Agent Skill 专用检索入口，与 /search 等价，便于独立鉴权与审计。"""
     return search_cases(db, payload, user)
+
+
+@router.post("/smart-search", response_model=CaseSearchResponse)
+def cases_smart_search(
+    payload: CaseSmartSearchRequest,
+    db: Session = Depends(get_db),
+    user: CaseUserContext | None = Depends(get_optional_case_user),
+) -> CaseSearchResponse:
+    """自然语言智能搜索：解析口语映射后直接返回案例列表（无对话文本）。"""
+    if settings.case_auth_required and user is None:
+        raise HTTPException(
+            status_code=401,
+            detail={
+                "code": "missing_token",
+                "message": "缺少登录 token，请从统一权限平台重新进入",
+                "login_url": settings.case_auth_login_url,
+            },
+        )
+    return smart_search_cases(db, payload, user)
 
 
 @router.get("/taxonomy/filters", response_model=TaxonomyFiltersResponse)

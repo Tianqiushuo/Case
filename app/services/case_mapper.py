@@ -11,6 +11,7 @@ from app.services.case_content import (
     clean_solution_text,
     detect_collage_hospital_pollution,
     extract_intro_customer_name,
+    is_archival_metadata_blob,
     is_scene_placeholder_customer_name,
     resolve_registered_company_name,
     extract_project_background,
@@ -585,6 +586,8 @@ def map_sales_case(row: SalesCase) -> CaseItem:
         )
         if is_foreign_customer_content(project_background, display_name):
             project_background = ""
+    if project_background and is_archival_metadata_blob(project_background):
+        project_background = ""
     if requirements and requirements_subsumed_by_background(
         requirements, project_background, summary, display_name
     ) and not is_locked_requirements_field(req_prov):

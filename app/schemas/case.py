@@ -36,6 +36,17 @@ class CaseSearchRequest(BaseModel):
     sort_reference: SortReference | None = None
 
 
+class CaseSmartSearchRequest(BaseModel):
+    """自然语言智能搜索：服务端解析口语映射后返回案例卡片列表。"""
+
+    query: str
+    type: CaseType = "standard"
+    sort: SortOption = "综合排序"
+    page: int = 1
+    page_size: int = 10
+    sort_reference: SortReference | None = None
+
+
 class ProductAffiliationEntry(BaseModel):
     major: str = ""
     minor: str = ""
