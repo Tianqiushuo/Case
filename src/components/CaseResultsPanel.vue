@@ -29,21 +29,35 @@ const emit = defineEmits<{
 const { isMobile, isSmall } = useSharedBreakpoint()
 const jumpInput = ref('')
 const jumpOpen = ref(false)
+const resultsHeadRef = ref<HTMLElement | null>(null)
 
 const visiblePages = computed(() => buildVisiblePages(props.currentPage, props.pageCount))
 
 const compactPagination = computed(() => isSmall.value && props.pageCount > 1)
 
+function scrollToTop() {
+  requestAnimationFrame(() => {
+    resultsHeadRef.value?.scrollIntoView({ block: 'start' })
+  })
+}
+
+function goToPage(page: number) {
+  emit('page', page)
+  scrollToTop()
+}
+
 function onJump(maxPage: number) {
   const target = Math.min(Math.max(Number(jumpInput.value) || 1, 1), maxPage)
-  emit('page', target)
+  goToPage(target)
   jumpOpen.value = false
 }
+
+defineExpose({ scrollToTop })
 </script>
 
 <template>
   <section class="panel results" aria-label="搜索结果">
-    <div class="results-head">
+    <div ref="resultsHeadRef" class="results-head">
       <div class="results-head-main">
         <div class="results-tabs-row">
           <div class="result-tabs" aria-label="案例类型">
@@ -105,7 +119,7 @@ function onJump(maxPage: number) {
 
     <div class="pagination" :class="{ 'pagination--compact': compactPagination }">
       <span class="page-info">共 {{ total }} 条 / {{ pageCount }} 页</span>
-      <button class="page-button" type="button" :disabled="currentPage === 1" @click="emit('page', currentPage - 1)">
+      <button class="page-button" type="button" :disabled="currentPage === 1" @click="goToPage(currentPage - 1)">
         上一页
       </button>
 
@@ -120,7 +134,7 @@ function onJump(maxPage: number) {
           :class="{ active: token !== 'ellipsis' && token === currentPage, 'page-ellipsis': token === 'ellipsis' }"
           type="button"
           :disabled="token === 'ellipsis'"
-          @click="token !== 'ellipsis' && emit('page', token)"
+          @click="token !== 'ellipsis' && goToPage(token)"
         >
           {{ token === 'ellipsis' ? '…' : token }}
         </button>
@@ -130,7 +144,7 @@ function onJump(maxPage: number) {
         class="page-button"
         type="button"
         :disabled="currentPage === pageCount"
-        @click="emit('page', currentPage + 1)"
+        @click="goToPage(currentPage + 1)"
       >
         下一页
       </button>

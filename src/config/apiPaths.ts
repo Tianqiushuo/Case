@@ -6,6 +6,7 @@ export const CASE_API = {
   search: '/sf/api/cases/search',
   smartSearch: '/sf/api/cases/smart-search',
   agentSearch: '/sf/api/cases/agent/search',
+  agentSqlSearch: '/sf/api/cases/agent/sql-search',
   agentSchema: '/sf/api/cases/agent/schema',
   byId: (id: number) => `/sf/api/cases/${id}`,
   attachmentPdf: (id: number, disposition: 'inline' | 'attachment' = 'inline') =>
