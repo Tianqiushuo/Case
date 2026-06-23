@@ -1,57 +1,61 @@
-# filebase 集成（最简方案）
+# filebase + 案例助手 K8s 流水线集成
 
-## 基座路由约定
+## 分工（尽量少动外部）
 
-与 `tags`、`files`、`records` 相同：
+| 组件 | 谁发布 | 做什么 |
+|------|--------|--------|
+| **dw-case-api / dw-case-web** | 案例助手 **K8s 流水线** | `kubectl apply -k deploy/k8s/overlays/production` 或 `case-assistant-production.yaml` |
+| **基座 Flask** | filebase 既有发布 | 已有 `cases_proxy`，**默认**转发到集群内 `dw-case-api`（无需改 nginx） |
+| **前端 /case/** | filebase 静态构建 | 继续请求同源 `/sf/api/cases/...` |
+
+## 请求链路
 
 ```text
-浏览器   GET /sf/api/cases/auth/config
-APISIX   strip /sf
-Flask    GET /api/cases/auth/config   ← Blueprint url_prefix="/api/cases"
+浏览器  GET /sf/api/cases/auth/config
+  ↓ filebase APISIX（已有 /sf/ → Flask，不用改）
+Flask   GET /api/cases/auth/config     ← dw_api/app/flask_mount.py
+  ↓ HTTP（集群内 DNS）
+K8s     dw-case-api:8000/api/cases/...  ← 案例流水线部署，API_ROUTE_PREFIX=/api
 ```
 
-基座所有蓝图统一 `url_prefix="/api/..."`，**不加 `/sf`**（由网关去掉）。
+`/sf-webproxy/api/*` 是 ATrust VPN 脚本，与案例 API **无关**；案例路径固定 `/sf/api/cases/*`。
 
-## 案例项目接入方式（当前）
-
-实现文件：`dw_api/app/flask_mount.py`
-
-- 在 **Flask 进程内** 用 ASGI 直调 dw_api FastAPI
-- **不需要** 独立 dw-case-api 服务
-- **不需要** `DW_CASE_API_BASE` 环境变量
-- **不需要** 改 filebase nginx / APISIX
-
-基座仅保留 `api/cases_proxy.py` 一行导入（已存在）。
-
-## 正式环境发布
-
-**只需重新构建并发布基座 Flask 镜像**（`xr_base_api` Dockerfile 已合并 dw_api 依赖）：
+## 案例流水线（你要做的）
 
 ```bash
-docker build -t <flask-image>:<tag> .
-# 滚动重启 filebase 基座 Flask
+# 构建镜像（流水线通常已配置）
+docker build -f deploy/Dockerfile -t itharbor.sangfor.com/sundray/dw-case-api:<tag> .
+# web 同理
+
+# 部署
+kubectl apply -k deploy/k8s/overlays/production
 ```
 
-验收：
+验收（集群内）：
 
 ```bash
-curl -s "https://filebase-sundray.atrust.sangfor.com/sf/api/cases/auth/config"
+curl -s http://dw-case-api.case-assistant.svc.cluster.local:8000/api/health/db
 ```
 
-## 环境变量
+## 基座侧（一般不用动）
 
-Flask 容器需能读到案例库配置（`dw_api/deploy/env/production.env` 或同名环境变量）：
+`config.py` 默认：
 
-- `APP_ENV=production`
-- `MYSQL_HOST=10.6.100.31`
-- `MYSQL_USER=sdkb`
-- `MYSQL_DATABASE=case_archiving`
-- `MYSQL_PASSWORD`（Secret 注入）
+```text
+DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000
+```
 
-与中间件库可共存，案例 API 使用独立 `case_archiving` 库。
+- Flask 与案例 **同集群**：默认即可，**不必**再加环境变量
+- Flask 在集群外：仅设 `DW_CASE_API_BASE` 为可达的案例 API 地址（一条 env，不用改网关）
+
+**不必**重发基座镜像也能先试：在现有 Flask 部署加一条  
+`DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000`  
+（当前 502 是因为旧默认 `127.0.0.1:8001`）
+
+## 前端
+
+无需改路径；`VITE_CASE_API_SAME_ORIGIN=true`，仍走 `/sf/api/cases/...`。
 
 ## 本地开发
 
-- 父项目 `npm run dev`（5175）：`/sf/api/cases` 直连 dw_api:8001（Vite 代理）
-- 独立 `dw_web`（5173）：同上
-- 调试完整 Flask 链路：`python app.py` 后访问 `http://127.0.0.1:5000/api/cases/auth/config`
+Vite 直连 `127.0.0.1:8001`（`VITE_CASE_API_PROXY`），不经过 Flask/K8s。
