@@ -1,89 +1,57 @@
-# filebase 集成部署说明（不改 filebase nginx）
+# filebase 集成（最简方案）
 
-## 推荐方案：仅部署 dw-case-api
+## 基座路由约定
 
-filebase 网关**已有** `/sf/` → Flask（去掉 `/sf` 前缀）。案例 API 由 Flask `cases_proxy` 转发到 dw_api。
+与 `tags`、`files`、`records` 相同：
 
 ```text
-浏览器  GET /sf/api/cases/search
-   ↓ filebase 网关（已有，无需改）
-Flask   GET /api/cases/search          ← cases_proxy.py
-   ↓ DW_CASE_API_BASE
-dw_api  GET /api/cases/search          ← API_ROUTE_PREFIX=/api
+浏览器   GET /sf/api/cases/auth/config
+APISIX   strip /sf
+Flask    GET /api/cases/auth/config   ← Blueprint url_prefix="/api/cases"
 ```
 
-### 运维工单 A：案例 API（本仓库 K8s）
+基座所有蓝图统一 `url_prefix="/api/..."`，**不加 `/sf`**（由网关去掉）。
+
+## 案例项目接入方式（当前）
+
+实现文件：`dw_api/app/flask_mount.py`
+
+- 在 **Flask 进程内** 用 ASGI 直调 dw_api FastAPI
+- **不需要** 独立 dw-case-api 服务
+- **不需要** `DW_CASE_API_BASE` 环境变量
+- **不需要** 改 filebase nginx / APISIX
+
+基座仅保留 `api/cases_proxy.py` 一行导入（已存在）。
+
+## 正式环境发布
+
+**只需重新构建并发布基座 Flask 镜像**（`xr_base_api` Dockerfile 已合并 dw_api 依赖）：
 
 ```bash
-# 1. 构建并推送镜像（含 API_ROUTE_PREFIX=/api 代码）
-cd dw_api
-docker build -t itharbor.sangfor.com/sundray/dw-case-api:<tag> -f deploy/Dockerfile .
-
-# 2. 修改 filebase-api-only.yaml 中镜像 tag、Secret 密码后 apply
-kubectl apply -f deploy/k8s/filebase-api-only.yaml
-
-# 3. 集群内验收（在任意 Pod 或跳板机）
-curl -s http://dw-case-api.case-assistant.svc.cluster.local:8000/api/health/db
+docker build -t <flask-image>:<tag> .
+# 滚动重启 filebase 基座 Flask
 ```
 
-**不要**为 filebase 单独加 `/sf/api` Ingress 直连 `dw-case-api`（会 404：FastAPI 只认 `/api/*`）。
-
-### 运维工单 B：基座 Flask（xr_base_api，与 A 同批或紧随其后）
-
-Flask 镜像需包含 `api/cases_proxy.py`，并增加环境变量：
+验收：
 
 ```bash
-DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000
-# 若 Flask 与 dw-api 同节点本机：http://127.0.0.1:8000
+curl -s "https://filebase-sundray.atrust.sangfor.com/sf/api/cases/auth/config"
 ```
 
-验收（filebase 域名或 Flask 入口）：
+## 环境变量
 
-```bash
-curl -s https://filebase-sundray.atrust.sangfor.com/sf/api/cases/auth/config
-# 或
-curl -s http://<flask>:5000/api/cases/auth/config
-```
+Flask 容器需能读到案例库配置（`dw_api/deploy/env/production.env` 或同名环境变量）：
 
-### 前端
+- `APP_ENV=production`
+- `MYSQL_HOST=10.6.100.31`
+- `MYSQL_USER=sdkb`
+- `MYSQL_DATABASE=case_archiving`
+- `MYSQL_PASSWORD`（Secret 注入）
 
-`xr_base_web` 构建已使用 `VITE_CASE_API_SAME_ORIGIN=true`，路径 `/sf/api/cases/...`，**无需**改 filebase nginx。
+与中间件库可共存，案例 API 使用独立 `case_archiving` 库。
 
----
+## 本地开发
 
-## 独立域名方案（case-assistant.example.com）
-
-使用 `case-assistant-production.yaml` 或 `kubectl apply -k deploy/k8s/overlays/production`。
-
-- Ingress `/sf/api` → **dw-case-web**（Pod 内 nginx 将 `/sf/api/` 改写为 `/api/`）
-- **禁止** Ingress `/sf/api` → `dw-case-api` 直连
-
----
-
-## 部署前本地验收
-
-```powershell
-cd D:\Codes\xr_base_api\dw_api
-# 重启 dw_api 使 API_ROUTE_PREFIX=/api 生效
-python scripts/verify_case_api_route.py --dw-api http://127.0.0.1:8001
-
-# Flask 启动后
-python scripts/verify_case_api_route.py `
-  --dw-api http://127.0.0.1:8001 `
-  --flask http://127.0.0.1:5000
-```
-
-全部 PASS 后再申请 K8s 工单。
-
----
-
-## ConfigMap 必含项
-
-| 变量 | 值 |
-|------|-----|
-| `APP_ENV` | `production` |
-| `API_ROUTE_PREFIX` | `/api` |
-| `API_PORT` | `8000` |
-| `MYSQL_HOST` | `10.6.100.31` |
-
-readiness：`GET /api/health/db`（非 `/sf/api/health/db`）
+- 父项目 `npm run dev`（5175）：`/sf/api/cases` 直连 dw_api:8001（Vite 代理）
+- 独立 `dw_web`（5173）：同上
+- 调试完整 Flask 链路：`python app.py` 后访问 `http://127.0.0.1:5000/api/cases/auth/config`
