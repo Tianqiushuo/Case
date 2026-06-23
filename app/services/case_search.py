@@ -124,6 +124,9 @@ def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
         ),
     ]
     _apply_area_filters(clauses, SalesCase.province, SalesCase.city, filters)
+    office_regions = [r.strip() for r in (filters.office_regions or []) if r and r.strip()]
+    if office_regions:
+        clauses.append(SalesCase.region.in_(office_regions))
     if filters.industry:
         ind_clauses = []
         for token in filters.industry:
@@ -181,6 +184,9 @@ def _apply_standard_sql_filters(stmt, filters, normalized_query: str):
 def _apply_nonstandard_sql_filters(stmt, filters, normalized_query: str):
     clauses = [NonStandardSalesCase.status == "active"]
     _apply_area_filters(clauses, NonStandardSalesCase.province, NonStandardSalesCase.city, filters)
+    office_regions = [r.strip() for r in (filters.office_regions or []) if r and r.strip()]
+    if office_regions:
+        clauses.append(NonStandardSalesCase.region.in_(office_regions))
     if filters.industry:
         ind_clauses = []
         for token in filters.industry:

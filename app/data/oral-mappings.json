@@ -41,6 +41,9 @@
       "项目",
       "例子",
       "有无",
+      "有哪些",
+      "哪些",
+      "什么",
       "以上",
       "相关的",
       "方面的"
@@ -341,6 +344,86 @@
       "status": "active",
       "added_at": "2026-06-10",
       "notes": "「长三角」若用户仅指沪苏浙皖，应询问后改映射或新建 oral-mappings 条目。"
+    },
+    {
+      "id": "office_region_north_china",
+      "oral": ["华北", "华北地区", "华北区"],
+      "category": "region",
+      "description": "办事处华北（sales_cases.region=华北，与地理省份筛选不同）",
+      "targets": { "office_regions": ["华北"] },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "filter_only",
+        "queries": [
+          {
+            "query": "",
+            "query_active": false,
+            "filters": { "office_regions": ["华北"] }
+          }
+        ]
+      },
+      "status": "active",
+      "added_at": "2026-06-23"
+    },
+    {
+      "id": "office_region_northeast",
+      "oral": ["东北", "东北地区", "东北区"],
+      "category": "region",
+      "description": "办事处东北（sales_cases.region=东北）",
+      "targets": { "office_regions": ["东北"] },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "filter_only",
+        "queries": [
+          {
+            "query": "",
+            "query_active": false,
+            "filters": { "office_regions": ["东北"] }
+          }
+        ]
+      },
+      "status": "active",
+      "added_at": "2026-06-23"
+    },
+    {
+      "id": "office_region_northwest",
+      "oral": ["西北", "西北地区", "西北区"],
+      "category": "region",
+      "description": "办事处西北（sales_cases.region=西北）",
+      "targets": { "office_regions": ["西北"] },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "filter_only",
+        "queries": [
+          {
+            "query": "",
+            "query_active": false,
+            "filters": { "office_regions": ["西北"] }
+          }
+        ]
+      },
+      "status": "active",
+      "added_at": "2026-06-23"
+    },
+    {
+      "id": "office_region_headquarters",
+      "oral": ["总部", "总部区", "总部案例"],
+      "category": "region",
+      "description": "办事处总部（sales_cases.region=总部）",
+      "targets": { "office_regions": ["总部"] },
+      "search_plan": {
+        "type": "standard",
+        "strategy": "filter_only",
+        "queries": [
+          {
+            "query": "",
+            "query_active": false,
+            "filters": { "office_regions": ["总部"] }
+          }
+        ]
+      },
+      "status": "active",
+      "added_at": "2026-06-23"
     }
   ]
 }

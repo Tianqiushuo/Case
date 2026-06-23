@@ -17,6 +17,7 @@ from app.services.case_search import search_cases
 DEFAULT_FILTERS: dict[str, Any] = {
     "provinces": [],
     "cities": [],
+    "office_regions": [],
     "industry": [],
     "product": [],
     "scale": [],
@@ -122,6 +123,10 @@ def apply_auxiliary(requests: list[dict[str, Any]], aux: dict[str, Any]) -> list
             filters["provinces"] = list(dict.fromkeys((filters.get("provinces") or []) + aux["provinces"]))
         if aux.get("industry"):
             filters["industry"] = list(dict.fromkeys((filters.get("industry") or []) + aux["industry"]))
+        if aux.get("office_regions"):
+            filters["office_regions"] = list(
+                dict.fromkeys((filters.get("office_regions") or []) + aux["office_regions"])
+            )
         if aux.get("query_append"):
             append = " ".join(aux["query_append"])
             merged["query"] = f"{merged.get('query') or ''} {append}".strip()
@@ -170,7 +175,7 @@ def finalize_plan(
         aux = {**aux, "query_append": []}
     plan["auxiliary"] = aux
     plan["requests"] = apply_auxiliary(plan.get("requests") or [], aux)
-    if aux.get("provinces") or aux.get("industry"):
+    if aux.get("provinces") or aux.get("industry") or aux.get("office_regions"):
         normalized = plan.get("normalized_remainder") or ""
         plan["requests"] = [
             _request_with_residual_query(req, normalized=normalized, aux=aux, mappings=mappings)
@@ -272,6 +277,7 @@ def resolve_plan(user_text: str, mappings: dict[str, Any]) -> dict[str, Any]:
             query_spec.get("query")
             or aux.get("provinces")
             or aux.get("industry")
+            or aux.get("office_regions")
         )
         plan = {
             "mapping_id": None,

@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.dependencies.case_auth import get_optional_case_user, require_case_user
 from app.schemas.case import (
     CaseAuthSessionResponse,
+    CaseAgentSqlSearchRequest,
     CaseItem,
     CaseSearchRequest,
     CaseSearchResponse,
@@ -19,6 +20,7 @@ from app.schemas.case import (
 )
 from app.services.attachment import AttachmentNotFoundError, get_case_attachment
 from app.services.case_auth import CaseUserContext
+from app.services.case_agent_sql_search import agent_sql_search_cases
 from app.services.case_oral_search import smart_search_cases
 from app.services.case_search import build_taxonomy_filters, get_case_detail, search_cases
 
@@ -73,6 +75,16 @@ def cases_agent_search(
     return search_cases(db, payload, user)
 
 
+@router.post("/agent/sql-search", response_model=CaseSearchResponse)
+def cases_agent_sql_search(
+    payload: CaseAgentSqlSearchRequest,
+    db: Session = Depends(get_db),
+    user: CaseUserContext | None = Depends(get_optional_case_user),
+) -> CaseSearchResponse:
+    """Agent Skill 专用：接收 LLM 填槽后的 SQL 参数，服务端参数化查询后返回案例列表。"""
+    return agent_sql_search_cases(db, payload, user)
+
+
 @router.post("/smart-search", response_model=CaseSearchResponse)
 def cases_smart_search(
     payload: CaseSmartSearchRequest,
@@ -105,18 +117,33 @@ def cases_taxonomy_filters(
 
 @router.get("/agent/schema")
 def cases_agent_schema(db: Session = Depends(get_db)) -> dict:
-    """返回 Agent Skill 可用的筛选字段说明。"""
+    """返回 Agent Skill 可用的 SQL 填槽字段说明（对齐 sql/case_query_ai_search.sql）。"""
     taxonomy = build_taxonomy_filters(db)
     return {
-        "filters": {
-            "provinces": "省份列表",
-            "cities": "城市列表",
-            "industry": "行业关键词",
-            "product": "产品大类/小类",
-            "scale": taxonomy.scale_options,
-            "scale_min": "设备数下限",
-            "scale_max": "设备数上限",
+        "endpoint": "POST /api/cases/agent/sql-search",
+        "sql_template": "sql/case_query_ai_search.sql",
+        "slots": {
+            "province_core": "省份（仅匹配 province 列）",
+            "city_like": "城市模糊匹配",
+            "industry_like": "行业关键词（major/minor/detail LIKE）",
+            "industry_major_in": "行业大类精确匹配列表，如教育→['普教','高教']",
+            "product_filter": "产品大类/小类（product_affiliation JSON + 方案/需求正文）",
+            "solution_like": "方案介绍正文关键词",
+            "requirements_like": "客户需求正文关键词",
+            "device_min": "设备数下限",
+            "device_max": "设备数上限",
+            "scale_bucket": "规模档位",
+            "prestige_l2": "知名度 L2（如 985、世界500强）",
+            "prestige_domain": "知名度领域（如 教育）",
+            "customer_like": "客户名模糊匹配",
+            "keyword": "全文关键词（客户名/场景/需求/方案，不含行业列）",
         },
+        "rules": [
+            "教育行业/教育案例 → industry_major_in=['普教','高教']，keyword 留空",
+            "产品词（如核心交换机）→ product_filter 或 solution_like",
+            "禁止提交原始 SQL 字符串，仅提交 JSON 填槽",
+        ],
+        "scale_options": taxonomy.scale_options,
         "sort": ["综合排序", "按照规模排序"],
         "type": ["standard", "nonstandard"],
     }

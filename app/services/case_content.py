@@ -249,7 +249,7 @@ _CROSS_ORG_TAIL_RE = re.compile(
     r"教育局|教育科技|人民医院|中医院|"
     r"银行[\u4e00-\u9fff]{0,16}(?:分行|支行)))"
 )
-_LEADING_PUNCT_RE = re.compile(r"^[;；,，:：\s]+")
+_LEADING_PUNCT_RE = re.compile(r"^[;；,，:：\s点)）]+")
 _FOREIGN_ORG_LEAD_RE = re.compile(
     r"^[\u4e00-\u9fff（）()·]{4,48}"
     r"(?:教育局|教育科技|人民医院|中医院|有限公司|股份有限公司)"
@@ -332,7 +332,16 @@ def strip_cross_case_solution_tail(text: str) -> str:
 
 
 def strip_leading_punctuation_artifacts(text: str | None) -> str:
-    return _LEADING_PUNCT_RE.sub("", (text or "").strip())
+    body = _LEADING_PUNCT_RE.sub("", (text or "").strip())
+    body = re.sub(r"^项目背景\s*", "", body, count=1)
+    # MinerU 产品线标签误粘在段首（如「无线 陆家嘴国泰人寿…」）
+    body = re.sub(
+        r"^(?:无线|NAC|交换机|防火墙|物联网|上网行为管理|IPSIP)\s+(?=[\u4e00-\u9fff（(])",
+        "",
+        body,
+        count=1,
+    )
+    return body
 
 
 def strip_foreign_org_lead_pollution(text: str | None, company_name: str | None) -> str:

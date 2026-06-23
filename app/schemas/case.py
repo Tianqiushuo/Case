@@ -17,6 +17,7 @@ class SortReference(BaseModel):
 class SearchFilters(BaseModel):
     provinces: list[str] = Field(default_factory=list)
     cities: list[str] = Field(default_factory=list)
+    office_regions: list[str] = Field(default_factory=list)
     industry: list[str] = Field(default_factory=list)
     product: list[str] = Field(default_factory=list)
     scale: list[str] = Field(default_factory=list)
@@ -40,6 +41,34 @@ class CaseSmartSearchRequest(BaseModel):
     """自然语言智能搜索：服务端解析口语映射后返回案例卡片列表。"""
 
     query: str
+    type: CaseType = "standard"
+    sort: SortOption = "综合排序"
+    page: int = 1
+    page_size: int = 10
+    sort_reference: SortReference | None = None
+
+
+class CaseAgentSqlSearchRequest(BaseModel):
+    """Agent Skill 专用：LLM 填槽后由服务端参数化执行（对齐 sql/case_query_ai_search.sql）。"""
+
+    user_text: str = ""
+    reasoning: str = ""
+
+    province_core: str | None = None
+    city_like: str | None = None
+    industry_like: str | None = None
+    industry_major_in: list[str] = Field(default_factory=list)
+    product_filter: str | None = None
+    solution_like: str | None = None
+    requirements_like: str | None = None
+    device_min: int | None = None
+    device_max: int | None = None
+    scale_bucket: str | None = None
+    prestige_l2: str | None = None
+    prestige_domain: str | None = None
+    customer_like: str | None = None
+    keyword: str | None = None
+
     type: CaseType = "standard"
     sort: SortOption = "综合排序"
     page: int = 1
