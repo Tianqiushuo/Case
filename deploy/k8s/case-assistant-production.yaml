@@ -179,6 +179,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: dw-case-api
+                name: dw-case-web
                 port:
-                  number: 8000
+                  number: 80
