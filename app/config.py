@@ -85,6 +85,11 @@ class Settings(BaseSettings):
     case_ai_timeout: float = 60.0
 
     @property
+    def case_ai_configured(self) -> bool:
+        """CASE_AI_API_KEY 已配置时 /smart-search 走 LLM 填槽，否则回退 oral 规则。"""
+        return bool((self.case_ai_api_base or "").strip() and (self.case_ai_api_key or "").strip())
+
+    @property
     def is_production(self) -> bool:
         return self.app_env == "production"
 

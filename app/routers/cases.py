@@ -21,7 +21,8 @@ from app.schemas.case import (
 from app.services.attachment import AttachmentNotFoundError, get_case_attachment
 from app.services.case_auth import CaseUserContext
 from app.services.case_agent_sql_search import agent_sql_search_cases
-from app.services.case_ai_search import smart_search_cases
+from app.services.case_ai_search import smart_search_cases as ai_smart_search_cases
+from app.services.case_oral_search import smart_search_cases as oral_smart_search_cases
 from app.services.case_search import build_taxonomy_filters, get_case_detail, search_cases
 
 router = APIRouter(prefix="/cases", tags=["cases"])
@@ -91,7 +92,12 @@ def cases_smart_search(
     db: Session = Depends(get_db),
     user: CaseUserContext | None = Depends(get_optional_case_user),
 ) -> CaseSearchResponse:
-    """自然语言智能搜索：用户提问 → LLM 填槽 → 参数化 SQL 检索。"""
+    """自然语言智能搜索（兼容入口）。
+
+    - 页面智能搜索应走广场 Agent → /agent/sql-search，不依赖本接口。
+    - 已配置 CASE_AI_API_KEY 时：LLM 填槽 + SQL 检索。
+    - 未配置时：回退 oral-mappings 规则检索（避免 503）。
+    """
     if settings.case_auth_required and user is None:
         raise HTTPException(
             status_code=401,
@@ -101,7 +107,8 @@ def cases_smart_search(
                 "login_url": settings.case_auth_login_url,
             },
         )
-    return smart_search_cases(db, payload, user)
+    search_fn = ai_smart_search_cases if settings.case_ai_configured else oral_smart_search_cases
+    return search_fn(db, payload, user)
 
 
 @router.get("/taxonomy/filters", response_model=TaxonomyFiltersResponse)

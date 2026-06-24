@@ -46,6 +46,8 @@ metadata:
 type: Opaque
 stringData:
   MYSQL_PASSWORD: "xID1189eiCwrwV"
+  # 可选：直连 FastGPT 填槽（/cases/smart-search LLM 模式）；页面智能搜索走广场 Agent 可不配
+  CASE_AI_API_KEY: ""
 ---
 apiVersion: apps/v1
 kind: Deployment
