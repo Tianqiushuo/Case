@@ -216,7 +216,7 @@ export async function fetchCaseAuthSession() {
   return request<CaseAuthSession>(CASE_API.authSession)
 }
 
-function mapSearchResponse(data: ApiSearchResponse) {
+export function mapApiSearchResponse(data: ApiSearchResponse) {
   return {
     items: data.items.map(mapCaseItem),
     total: data.total,
@@ -225,6 +225,10 @@ function mapSearchResponse(data: ApiSearchResponse) {
     pageCount: data.page_count,
     meta: data.meta,
   }
+}
+
+function mapSearchResponse(data: ApiSearchResponse) {
+  return mapApiSearchResponse(data)
 }
 
 export async function searchCases(params: SearchParams) {
@@ -244,6 +248,31 @@ export async function searchCases(params: SearchParams) {
     sort_reference: params.sortReference,
   }
   const data = await request<ApiSearchResponse>(CASE_API.search, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return mapSearchResponse(data)
+}
+
+export async function agentSqlSearchCases(params: {
+  userText: string
+  reasoning: string
+  type: TypeFilter
+  sort: SortOption
+  page: number
+  pageSize: number
+  slots?: Record<string, unknown>
+}) {
+  const payload = {
+    user_text: params.userText,
+    reasoning: params.reasoning,
+    type: params.type,
+    sort: params.sort,
+    page: params.page,
+    page_size: params.pageSize,
+    ...(params.slots || {}),
+  }
+  const data = await request<ApiSearchResponse>(CASE_API.agentSqlSearch, {
     method: 'POST',
     body: JSON.stringify(payload),
   })

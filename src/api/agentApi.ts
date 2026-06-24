@@ -1,4 +1,5 @@
 import { AGENT_API } from '../config/apiPaths'
+import { mapApiSearchResponse } from './caseApi'
 import {
   CASE_AGENT_TEMPLATE_ID,
   clearAgentSession,
@@ -6,7 +7,8 @@ import {
   saveAgentSession,
   type AgentSession,
 } from '../config/agentConfig'
-import { extractTextFromStreamChunk } from '../utils/agentStream'
+import type { SortOption, TypeFilter } from '../types/case'
+import { extractCaseSearchFromAgentStream } from '../utils/agentCaseSearch'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 
 const API_BASE = resolveCaseApiBase()
@@ -77,14 +79,13 @@ export async function ensureAgentSession(userCode: string, force = false): Promi
   return provisionAgent(code)
 }
 
-export async function streamAgentChat(
+async function readAgentStreamBuffer(
   session: AgentSession,
   message: string,
-  onText: (text: string) => void,
   signal?: AbortSignal,
-): Promise<void> {
+): Promise<string> {
   const text = message.trim()
-  if (!text) return
+  if (!text) return ''
 
   const response = await fetch(`${API_BASE}${AGENT_API.chat}`, {
     method: 'POST',
@@ -121,18 +122,78 @@ export async function streamAgentChat(
     const { done, value } = await reader.read()
     if (done) break
     buffer += decoder.decode(value, { stream: true })
+  }
 
-    const lines = buffer.split(/\r?\n/)
-    buffer = lines.pop() || ''
-    for (const line of lines) {
-      const chunk = extractTextFromStreamChunk(line)
-      if (chunk) onText(chunk)
+  return buffer
+}
+
+export async function agentSmartSearchCases(params: {
+  userCode: string
+  query: string
+  type: TypeFilter
+  sort: SortOption
+  page: number
+  pageSize: number
+  signal?: AbortSignal
+}) {
+  const userCode = params.userCode.trim()
+  if (!userCode) throw new Error('未获取到工号，请重新登录')
+
+  const query = params.query.trim()
+  if (!query) throw new Error('请输入搜索描述')
+
+  const pageHint =
+    params.page > 1 ? `（第 ${params.page} 页，每页 ${params.pageSize} 条）` : ''
+  const agentQuery = `${query}${pageHint}`
+
+  let session = await ensureAgentSession(userCode)
+  let raw = ''
+  try {
+    raw = await readAgentStreamBuffer(session, agentQuery, params.signal)
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('会话已失效')) {
+      session = await ensureAgentSession(userCode, true)
+      raw = await readAgentStreamBuffer(session, agentQuery, params.signal)
+    } else {
+      throw err
     }
   }
 
-  if (buffer.trim()) {
-    const chunk = extractTextFromStreamChunk(buffer)
-    if (chunk) onText(chunk)
+  const payload = extractCaseSearchFromAgentStream(raw)
+  if (!payload?.items?.length && payload?.total !== 0) {
+    throw new Error('AI 未返回可解析的案例列表，请稍后重试')
+  }
+
+  const normalized = {
+    items: payload.items as Parameters<typeof mapApiSearchResponse>[0]['items'],
+    total: payload.total,
+    page: payload.page ?? params.page,
+    page_size: payload.page_size ?? params.pageSize,
+    page_count:
+      payload.page_count ??
+      Math.max(1, Math.ceil(payload.total / (payload.page_size ?? params.pageSize))),
+    meta: payload.meta ?? {},
+  }
+
+  return mapApiSearchResponse(normalized)
+}
+
+export async function streamAgentChat(
+  session: AgentSession,
+  message: string,
+  onText: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const text = message.trim()
+  if (!text) return
+
+  const raw = await readAgentStreamBuffer(session, text, signal)
+  if (onText && raw) {
+    const { extractTextFromStreamChunk } = await import('../utils/agentStream')
+    for (const line of raw.split(/\r?\n/)) {
+      const chunk = extractTextFromStreamChunk(line)
+      if (chunk) onText(chunk)
+    }
   }
 }
 

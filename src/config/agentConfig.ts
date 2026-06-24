@@ -1,6 +1,6 @@
 /** 案例助手广场直用模板 ID（provision 入参 template_id） */
 export const CASE_AGENT_TEMPLATE_ID = Number(
-  import.meta.env.VITE_CASE_AGENT_TEMPLATE_ID || '1925',
+  import.meta.env.VITE_CASE_AGENT_TEMPLATE_ID || '92',
 )
 
 const AGENT_SESSION_KEY = 'case_agent_session_v1'

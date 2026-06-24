@@ -1,6 +1,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ensureCaseAuth } from './useCaseAuth'
-import { fetchCaseDetail, fetchTaxonomyFilters, searchCases, smartSearchCases } from '../api/caseApi'
+import { agentSmartSearchCases } from '../api/agentApi'
+import { fetchCaseDetail, fetchTaxonomyFilters, searchCases } from '../api/caseApi'
+import { getCaseAiDevWorkNo } from '../config/caseAiDevMock'
+import { ensureCaseAuth, useCaseAuthState } from './useCaseAuth'
 import { PRODUCT_TREE_FALLBACK } from '../data/filterData'
 import {
   collapseAreaLabels,
@@ -29,6 +31,8 @@ const SEARCH_MODE_LABEL: Record<SearchMode, string> = {
   smart: '智能搜索',
 }
 
+const SMART_SEARCH_LOADING_META = '【智能搜索】AI检索中…'
+
 function createEmptyFilters(): SelectedFilters {
   return {
     provinces: new Set(),
@@ -40,6 +44,7 @@ function createEmptyFilters(): SelectedFilters {
 }
 
 export function useCaseSearch() {
+  const { session: authSession } = useCaseAuthState()
   const query = ref(QUERY_PLACEHOLDER)
   const searchMode = ref<SearchMode>('filter')
   const activeTypeFilter = ref<TypeFilter>('standard')
@@ -146,6 +151,12 @@ export function useCaseSearch() {
     }
   }
 
+  function resolveAgentUserCode(): string {
+    const workNo = authSession.value?.work_no?.trim() || getCaseAiDevWorkNo() || ''
+    if (!workNo) throw new Error('未获取到工号，请重新登录')
+    return workNo
+  }
+
   async function refreshSmartResults() {
     const text = query.value.trim()
     if (!text) {
@@ -156,15 +167,15 @@ export function useCaseSearch() {
     const requestSeq = ++searchRequestSeq
     loading.value = true
     error.value = null
+    resultMeta.value = SMART_SEARCH_LOADING_META
     try {
-      const refCoords = getSortReference(selectedFilters)
-      const data = await smartSearchCases({
+      const data = await agentSmartSearchCases({
+        userCode: resolveAgentUserCode(),
         query: text,
         type: activeTypeFilter.value,
         sort: sort.value,
         page: currentPage.value,
         pageSize: PAGE_SIZE,
-        sortReference: { lat: refCoords[0], lng: refCoords[1] },
       })
       if (requestSeq !== searchRequestSeq) return
       pageItems.value = data.items
@@ -333,8 +344,9 @@ export function useCaseSearch() {
   })
 
   return {
-    query,
-    searchMode,
+  query,
+  searchMode,
+  smartSearchLoadingMeta: SMART_SEARCH_LOADING_META,
     queryExample: QUERY_PLACEHOLDER,
     quickChips: QUICK_CHIPS,
     activeTypeFilter,

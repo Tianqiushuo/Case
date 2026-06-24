@@ -10,6 +10,8 @@ import { useSharedBreakpoint } from '../composables/useBreakpoint'
 
 const {
   query,
+  searchMode,
+  smartSearchLoadingMeta,
   filterLabels,
   selectedFilters,
   activeTypeFilter,
@@ -168,7 +170,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       <section class="content">
         <CaseResultsPanel
           :active-type-filter="activeTypeFilter"
-          :result-meta="loading ? '加载中…' : resultMeta"
+          :result-meta="loading && searchMode === 'smart' ? smartSearchLoadingMeta : loading ? '加载中…' : resultMeta"
           :sort="sort"
           :page-items="pageItems"
           :current-page="currentPage"
