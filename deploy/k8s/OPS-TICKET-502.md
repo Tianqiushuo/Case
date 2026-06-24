@@ -2,66 +2,100 @@
 
 ## 现象
 
-- `GET /sf/api/cases/auth/config` → **502**
+- `GET /sf/api/cases/auth/config` → **502** `application/json`
 - `/sf/api/tags`、`/sf/api/records` 仍 **200**（基座 Flask 正常）
+- aTrust 域无 Cookie 时 curl 会 **302/307 登录**，需在浏览器已登录后看 Network，或测 `filebase.sundray.com`
 
-## 根因
+## 已确认根因（2026-06-24 抓包）
 
-Flask 已加载 `cases_proxy`，但 **`DW_CASE_API_BASE` 未指向集群内 dw-case-api**（旧默认 `127.0.0.1:8001` → Connection refused）。
+Response body：
 
-## 流水线场景下的修复（推荐）
+```json
+{
+  "detail": "案例 API 不可用: [Errno -2] Name or service not known",
+  "dw_case_api_base": "http://dw-case-api.case-assistant.svc.cluster.local:8000"
+}
+```
 
-项目为 **GitLab 流水线发布**，按下面顺序排查，**无需手工 docker/kubectl**（除非流水线未跑通）。
+| 项 | 结论 |
+|----|------|
+| Flask 是否弃用？ | **否**，tags 200 证明 Flask 在跑 |
+| `cases_proxy` 是否挂载？ | **是**，否则 404 而非带 JSON 的 502 |
+| 真正问题 | filebase Flask **在 K8s 集群外**，无法解析 `*.svc.cluster.local` |
 
-### 1. 确认 dw-case-api 流水线已成功
+`dw-case-api.case-assistant.svc.cluster.local` **仅集群内 Pod** 可解析；filebase Flask 跑在集群外 VM/容器时，该地址必然 DNS 失败。
 
-- 仓库：`xr_base_api`，分支：`develop_uat`
-- Pipeline 中 **dw-case-api deploy** 阶段为绿色
-- 集群内验收（运维跳板 / Pod exec）：
+## 修复（运维工单）
+
+### 步骤 1：确认 dw-case-api 已部署（集群内）
 
 ```bash
+kubectl -n case-assistant get pods -l app=dw-case-api
 curl -s http://dw-case-api.case-assistant.svc.cluster.local:8000/api/health/db
 # 期望：database=connected, mysql_host=10.6.100.31
 ```
 
-若失败：查 Pipeline 日志、K8s Pod 状态、`MYSQL_PASSWORD` Secret。
+若 Pod 未就绪：跑 `xr_base_api` 流水线，apply `deploy/k8s/filebase-api-only.yaml`。
 
-### 2. 确认 filebase Flask 流水线携带 env
+### 步骤 2：为集群外 Flask 配置可达的 DW_CASE_API_BASE
 
-**先区分 502 类型**（避免误判为「未挂载」）：
+**不要**在集群外 Flask 使用 `cluster.local`。改为 Flask 所在网络能访问的地址，例如：
 
 ```bash
-# A) cases_proxy 已挂载 → 200，看 dw_case_api_base
-curl -s "https://filebase-sundray.atrust.sangfor.com/sf/api/health/cases-proxy"
-
-# B) 上游 dw-case-api 是否可达（Flask 转发后）
-curl -s "https://filebase-sundray.atrust.sangfor.com/sf/api/cases/auth/config"
+# 任选一种（由运维提供实际值）
+DW_CASE_API_BASE=http://<K8s节点内网IP>:<NodePort>
+# 或
+DW_CASE_API_BASE=http://<dw-case-api Ingress 内网域名或 IP>
 ```
 
-| A 结果 | B 结果 | 含义 |
-|--------|--------|------|
-| 200 + `cases_proxy: mounted` | 502 | **挂载正常**，`DW_CASE_API_BASE` 指向的上游不可达 → 查 dw-case-api 流水线/Pod |
-| 404 | — | Flask 镜像过旧，**未含 cases_proxy** → 重发 xr_base_api 流水线 |
-| 200 | 200 | 正常 |
+获取 NodePort 示例：
 
-流水线变量或 `.env` 模板需含（**已写入 `.env.pro.example`**）：
+```bash
+kubectl -n case-assistant get svc dw-case-api
+# 若无 NodePort，可临时：kubectl expose ... --type=NodePort
+```
+
+修改 **filebase Flask 流水线环境变量** 或正式 `.env` 后 **滚动重启 Flask**。
+
+### 步骤 3：验收
+
+```bash
+# 无 SSO（filebase.sundray.com）
+curl -s "https://filebase.sundray.com/sf/api/cases/auth/config"
+# 期望：{"required":true,"login_url":"..."}
+
+# aTrust 域：浏览器登录后 F12 → /sf/api/cases/auth/config → 200
+```
+
+自检（Flask 发版含 6bea803+）：
+
+```bash
+curl -s "https://filebase.sundray.com/sf/api/health/cases-proxy"
+# 期望：cases_proxy=mounted, dw_case_api_base=运维配置的外网/内网地址（非 cluster.local）
+```
+
+## 502 类型对照
+
+| Response `detail` | 含义 | 处理 |
+|-------------------|------|------|
+| `Name or service not known` + `cluster.local` | Flask 在集群外用了 K8s 内网 DNS | 改 `DW_CASE_API_BASE` 为集群外可达地址 |
+| `Connection refused` + `127.0.0.1:8001` | 未配 env，连本机旧端口 | 配 `DW_CASE_API_BASE` |
+| 404 HTML | 未注册 `cases_proxy` | 重发 xr_base_api Flask 流水线 |
+| 200 | 正常 | — |
+
+## 架构说明（Flask 未弃用）
+
+```text
+浏览器 /sf/api/cases/*
+  → APISIX → Flask cases_proxy（必须）
+  → DW_CASE_API_BASE → dw-case-api FastAPI
+  → MySQL 10.6.100.31
+```
+
+仅当 Flask **与 dw-case-api 同集群** 时，才可用：
 
 ```bash
 DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000
-```
-
-重新触发 **filebase Flask** 流水线 deploy（或滚动重启），再验：
-
-```bash
-curl -s "https://filebase-sundray.atrust.sangfor.com/sf/api/cases/auth/config"
-# 期望：{"required":true,"login_url":"..."}
-```
-
-### 3. 手工兜底（仅流水线故障时）
-
-```bash
-kubectl apply -f deploy/k8s/filebase-api-only.yaml   # 需 Secret 中 MYSQL_PASSWORD
-# Flask 容器加 env DW_CASE_API_BASE=... 后重启
 ```
 
 ## 无需修改
@@ -71,5 +105,5 @@ kubectl apply -f deploy/k8s/filebase-api-only.yaml   # 需 Secret 中 MYSQL_PASS
 
 ## 相关文档
 
-- [PIPELINE-RELEASE.md](./PIPELINE-RELEASE.md) — 流水线发版与验收
-- [DEPLOY-FILEBASE.md](./DEPLOY-FILEBASE.md) — 集成架构
+- [PIPELINE-RELEASE.md](./PIPELINE-RELEASE.md)
+- [DEPLOY-FILEBASE.md](./DEPLOY-FILEBASE.md)
