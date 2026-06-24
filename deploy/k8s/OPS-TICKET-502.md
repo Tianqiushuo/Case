@@ -28,6 +28,22 @@ curl -s http://dw-case-api.case-assistant.svc.cluster.local:8000/api/health/db
 
 ### 2. 确认 filebase Flask 流水线携带 env
 
+**先区分 502 类型**（避免误判为「未挂载」）：
+
+```bash
+# A) cases_proxy 已挂载 → 200，看 dw_case_api_base
+curl -s "https://filebase-sundray.atrust.sangfor.com/sf/api/health/cases-proxy"
+
+# B) 上游 dw-case-api 是否可达（Flask 转发后）
+curl -s "https://filebase-sundray.atrust.sangfor.com/sf/api/cases/auth/config"
+```
+
+| A 结果 | B 结果 | 含义 |
+|--------|--------|------|
+| 200 + `cases_proxy: mounted` | 502 | **挂载正常**，`DW_CASE_API_BASE` 指向的上游不可达 → 查 dw-case-api 流水线/Pod |
+| 404 | — | Flask 镜像过旧，**未含 cases_proxy** → 重发 xr_base_api 流水线 |
+| 200 | 200 | 正常 |
+
 流水线变量或 `.env` 模板需含（**已写入 `.env.pro.example`**）：
 
 ```bash

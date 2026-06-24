@@ -8,7 +8,7 @@ import logging
 import os
 
 import httpx
-from flask import Blueprint, Response, request
+from flask import Blueprint, Response, jsonify, request
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +82,20 @@ def _proxy_remote() -> Response:
         if key.lower() not in _HOP_HEADERS
     ]
     return Response(upstream.content, status=upstream.status_code, headers=resp_headers)
+
+
+@cases_proxy_bp.route("/api/health/cases-proxy", methods=["GET", "HEAD"])
+def cases_proxy_health() -> Response:
+    """基座自检：cases_proxy 已挂载及转发目标（不探测上游）。"""
+    base, timeout = _case_api_base()
+    return jsonify(
+        {
+            "status": "ok",
+            "cases_proxy": "mounted",
+            "dw_case_api_base": base,
+            "timeout": timeout,
+        }
+    )
 
 
 @cases_proxy_bp.route("/api/cases", methods=_PROXY_METHODS, defaults={"subpath": ""})
