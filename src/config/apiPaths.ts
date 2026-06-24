@@ -16,10 +16,8 @@ export const CASE_API = {
   authSession: '/sf/api/cases/auth/session',
 } as const
 
-/** 广场直用 Agent（基座 Flask /api/agent） */
+/** 广场直用 Agent（基座 Flask 已有 provision / chat 代理，无需升级 Flask 发新接口） */
 export const AGENT_API = {
   provision: '/sf/api/agent/provision',
   chat: '/sf/api/agent/chat',
-  /** 服务端一站式智能检索：provision + chat + 解析（推荐） */
-  caseSearch: '/sf/api/agent/case-search',
 } as const

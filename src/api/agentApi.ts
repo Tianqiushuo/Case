@@ -1,5 +1,5 @@
 import { AGENT_API } from '../config/apiPaths'
-import { mapApiSearchResponse } from './caseApi'
+import { agentSqlSearchCases, mapApiSearchResponse } from './caseApi'
 import {
   CASE_AGENT_TEMPLATE_ID,
   clearAgentSession,
@@ -8,7 +8,10 @@ import {
   type AgentSession,
 } from '../config/agentConfig'
 import type { SortOption, TypeFilter } from '../types/case'
-import { getCaseAuthToken } from '../utils/caseAuthToken'
+import {
+  extractAgentSqlSlots,
+  extractCaseSearchFromAgentStream,
+} from '../utils/agentCaseSearch'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 
 const API_BASE = resolveCaseApiBase()
@@ -127,20 +130,6 @@ async function readAgentStreamBuffer(
   return buffer
 }
 
-function formatAgentApiError(status: number, text: string): string {
-  const body = text.trim()
-  try {
-    const json = JSON.parse(body) as { detail?: string | { message?: string } }
-    if (typeof json.detail === 'string') return json.detail
-    if (json.detail && typeof json.detail === 'object' && json.detail.message) {
-      return json.detail.message
-    }
-  } catch {
-    // not json
-  }
-  return body || `请求失败: ${status}`
-}
-
 export async function agentSmartSearchCases(params: {
   userCode: string
   query: string
@@ -156,32 +145,54 @@ export async function agentSmartSearchCases(params: {
   const query = params.query.trim()
   if (!query) throw new Error('请输入搜索描述')
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  const caseToken = getCaseAuthToken()
-  if (caseToken) headers['X-Case-Token'] = caseToken
+  const pageHint =
+    params.page > 1 ? `（第 ${params.page} 页，每页 ${params.pageSize} 条）` : ''
+  const agentQuery = `${query}${pageHint}`
 
-  const response = await fetch(`${API_BASE}${AGENT_API.caseSearch}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      user_code: userCode,
-      query,
-      type: params.type,
-      sort: params.sort,
-      page: params.page,
-      page_size: params.pageSize,
-      template_id: CASE_AGENT_TEMPLATE_ID,
-    }),
-    signal: params.signal,
-  })
-
-  const text = await response.text()
-  if (!response.ok) {
-    throw new Error(formatAgentApiError(response.status, text))
+  let session = await ensureAgentSession(userCode)
+  let raw = ''
+  try {
+    raw = await readAgentStreamBuffer(session, agentQuery, params.signal)
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('会话已失效')) {
+      session = await ensureAgentSession(userCode, true)
+      raw = await readAgentStreamBuffer(session, agentQuery, params.signal)
+    } else {
+      throw err
+    }
   }
 
-  const data = JSON.parse(text) as Parameters<typeof mapApiSearchResponse>[0]
-  return mapApiSearchResponse(data)
+  // Agent Skill 若已在服务端调 sql-search，流中可能直接带 items
+  const embedded = extractCaseSearchFromAgentStream(raw)
+  if (embedded && (embedded.items.length > 0 || embedded.total === 0)) {
+    const normalized = {
+      items: embedded.items as Parameters<typeof mapApiSearchResponse>[0]['items'],
+      total: embedded.total,
+      page: embedded.page ?? params.page,
+      page_size: embedded.page_size ?? params.pageSize,
+      page_count:
+        embedded.page_count ??
+        Math.max(1, Math.ceil(embedded.total / (embedded.page_size ?? params.pageSize))),
+      meta: embedded.meta ?? {},
+    }
+    return mapApiSearchResponse(normalized)
+  }
+
+  // 标准路径：解析 Agent 填槽 → 前端转发 dw_api sql-search 查库
+  const slots = extractAgentSqlSlots(raw)
+  if (!slots) {
+    throw new Error('AI 未返回可解析的检索条件，请稍后重试')
+  }
+
+  return agentSqlSearchCases({
+    userText: query,
+    reasoning: String(slots.reasoning || '广场 Agent 填槽检索'),
+    type: params.type,
+    sort: params.sort,
+    page: params.page,
+    pageSize: params.pageSize,
+    slots,
+  })
 }
 
 export async function streamAgentChat(
