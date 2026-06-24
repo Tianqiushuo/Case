@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
@@ -52,6 +51,8 @@ def health_db() -> HealthResponse:
 
 
 def run() -> None:
+    import uvicorn
+
     uvicorn.run("app.main:app", host=settings.api_host, port=settings.api_port, reload=True)
 
 
