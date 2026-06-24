@@ -131,7 +131,19 @@ function formatApiError(status: number, text: string): string {
       dw_case_api_base?: string
     }
     if (status === 502) {
-      return '案例 API 后端异常（502）：请确认基座 Flask 已发布最新镜像（含案例 API 进程内挂载）'
+      const detail =
+        typeof json.detail === 'string'
+          ? json.detail
+          : json.detail && typeof json.detail === 'object' && json.detail.message
+            ? json.detail.message
+            : ''
+      const base = json.dw_case_api_base ? `（转发目标 ${json.dw_case_api_base}）` : ''
+      if (detail.includes('案例 API 不可用') || detail.includes('Connection refused')) {
+        return `案例 API 后端不可达（502）${base}：请确认 dw-case-api 流水线已部署，且 Flask 环境变量 DW_CASE_API_BASE 指向集群 Service`
+      }
+      return detail
+        ? `案例 API 后端异常（502）${base}：${detail}`
+        : `案例 API 后端异常（502）${base}：请确认 dw-case-api 已部署且 DW_CASE_API_BASE 已配置`
     }
     if (typeof json.detail === 'string') return json.detail
     if (json.detail && typeof json.detail === 'object' && json.detail.message) {
