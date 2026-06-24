@@ -502,6 +502,9 @@ export function cleanEffectDisplay(
   text = text.replace(/装\s*备\s*制\s*造/g, '').trim()
   text = stripInlinePptFooters(text, companyName)
   text = stripPptTailArtifacts(text, companyName)
+  text = preserveLineLeadNumberedItems(text)
+  text = normalizeNumberedListBoundaries(text)
+  text = normalizeParenNumberedBoundaries(text)
   return stripSecretProductContent(stripTrailingSymbolArtifacts(stripPptPollution(text, companyName)))
 }
 
@@ -605,6 +608,10 @@ export function cleanRequirementsDisplay(
   text = text.replace(/\s*信锐解决方案\s*$/g, '').trim()
   text = text.replace(/^[（(]\d+[)）][^\n]{0,40}\n(?=[（(]\d+[)）])/gm, '').trim()
 
+  text = preserveLineLeadNumberedItems(text)
+  text = normalizeNumberedListBoundaries(text)
+  text = normalizeParenNumberedBoundaries(text)
+
   return stripSecretProductContent(text)
 }
 
@@ -623,7 +630,7 @@ export function normalizeNumberedListBoundaries(text: string): string {
     .replace(/\*\*(\d+[、.．])/g, ' $1')
     .replace(/([。．!?！？])\s*(\d+[、.．])/g, '$1\n\n$2')
     .replace(/(\d+[、.．])\s*\*\*([^*：:\n]{2,24})\*\*\s*[：:]/g, '$1 **$2**：')
-    .replace(/([；;])\s*(\d+[、.．])\s/g, '$1\n\n$2')
+    .replace(/([；;])\s*(\d+[、.．])/g, '$1\n\n$2')
     .replace(/([^\s*\n])\*\*([\u4e00-\u9fff]{2,24})\*\*/g, '$1\n\n**$2**')
 }
 

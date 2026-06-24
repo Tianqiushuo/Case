@@ -308,12 +308,25 @@ function splitBoldNumberedItems(text: string): Array<{ title: string; body: stri
   return items.length >= 2 ? items : null
 }
 
-function splitNumberedItems(text: string): Array<{ title: string; body: string }> | null {
+/** 行首编号不足或会吞并行内「2、」时，改用空白/分号后的编号切分 */
+function pickNumberedListMarkers(text: string): RegExpMatchArray[] {
+  const whitespaceMarkers = [...text.matchAll(/(?:^|\s)(\d+)[、.．]/g)]
   const lineMarkers = [...text.matchAll(/(?:^|[\n\r])\s*(\d+)[、.．]/gm)]
-  const markers =
-    lineMarkers.length >= 2
-      ? lineMarkers
-      : [...text.matchAll(/(?:^|\s)(\d+)[、.．]/g)]
+
+  if (lineMarkers.length < 2) return whitespaceMarkers.length >= 2 ? whitespaceMarkers : []
+  if (whitespaceMarkers.length < 2) return lineMarkers
+  if (whitespaceMarkers.length > lineMarkers.length) return whitespaceMarkers
+
+  for (let i = 0; i < lineMarkers.length; i += 1) {
+    const start = (lineMarkers[i].index ?? 0) + lineMarkers[i][0].length
+    const end = i + 1 < lineMarkers.length ? lineMarkers[i + 1].index ?? text.length : text.length
+    if (/(?:^|\s)\d+[、.．]/.test(text.slice(start, end))) return whitespaceMarkers
+  }
+  return lineMarkers
+}
+
+function splitNumberedItems(text: string): Array<{ title: string; body: string }> | null {
+  const markers = pickNumberedListMarkers(text)
   if (markers.length < 2) return null
 
   const items: Array<{ title: string; body: string }> = []
@@ -963,10 +976,7 @@ function prepareEnrichInput(
         ? cleanSolutionDisplay(text, companyName)
         : cleanEffectDisplay(text, companyName)
   const raw = cleaned || text
-  const normalized =
-    kind === 'solution'
-      ? normalizeParenNumberedBoundaries(normalizeNumberedListBoundaries(raw))
-      : raw
+  const normalized = normalizeParenNumberedBoundaries(normalizeNumberedListBoundaries(raw))
   return stripTrailingFooter(mergeConsecutiveBoldHeaders(normalized))
 }
 
@@ -1120,9 +1130,10 @@ function formatGroupedRequirementSections(text: string): string | null {
 }
 
 function enrichRequirementsMarkdown(text: string, companyName?: string): string {
-  const normalized = normalizeDensePunctuation(prepareEnrichInput(text, 'requirements', companyName), {
-    preserveLineBreaks: true,
-  })
+  const normalized = normalizeDensePunctuation(
+    normalizeNumberedListBoundaries(prepareEnrichInput(text, 'requirements', companyName)),
+    { preserveLineBreaks: true },
+  )
 
   const groupedReq = formatGroupedRequirementSections(normalized)
   if (groupedReq) return groupedReq
@@ -1491,10 +1502,15 @@ function splitEffectHighlightValueBlocks(text: string): string | null {
 
 function enrichEffectMarkdown(text: string, companyName?: string): string {
   const prepared = prepareEnrichInput(text, 'effect', companyName)
-  const normalized = normalizeDensePunctuation(prepared, {
-    preserveLineBreaks:
-      /\*\*方案亮点\s*\*\*/.test(prepared) || /^\s*-\s+/m.test(prepared),
-  })
+  const normalized = normalizeDensePunctuation(
+    normalizeNumberedListBoundaries(prepared),
+    {
+      preserveLineBreaks:
+        /\*\*方案亮点\s*\*\*/.test(prepared) ||
+        /^\s*-\s+/m.test(prepared) ||
+        hasStructuredNumberedList(prepared),
+    },
+  )
   const highlightValue = splitEffectHighlightValueBlocks(normalized)
   if (highlightValue) return highlightValue
   return enrichEffectSubBlock(normalized, companyName)
