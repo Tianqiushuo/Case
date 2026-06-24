@@ -8,7 +8,7 @@ import {
   type AgentSession,
 } from '../config/agentConfig'
 import type { SortOption, TypeFilter } from '../types/case'
-import { extractCaseSearchFromAgentStream } from '../utils/agentCaseSearch'
+import { getCaseAuthToken } from '../utils/caseAuthToken'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 
 const API_BASE = resolveCaseApiBase()
@@ -127,6 +127,20 @@ async function readAgentStreamBuffer(
   return buffer
 }
 
+function formatAgentApiError(status: number, text: string): string {
+  const body = text.trim()
+  try {
+    const json = JSON.parse(body) as { detail?: string | { message?: string } }
+    if (typeof json.detail === 'string') return json.detail
+    if (json.detail && typeof json.detail === 'object' && json.detail.message) {
+      return json.detail.message
+    }
+  } catch {
+    // not json
+  }
+  return body || `请求失败: ${status}`
+}
+
 export async function agentSmartSearchCases(params: {
   userCode: string
   query: string
@@ -142,40 +156,32 @@ export async function agentSmartSearchCases(params: {
   const query = params.query.trim()
   if (!query) throw new Error('请输入搜索描述')
 
-  const pageHint =
-    params.page > 1 ? `（第 ${params.page} 页，每页 ${params.pageSize} 条）` : ''
-  const agentQuery = `${query}${pageHint}`
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const caseToken = getCaseAuthToken()
+  if (caseToken) headers['X-Case-Token'] = caseToken
 
-  let session = await ensureAgentSession(userCode)
-  let raw = ''
-  try {
-    raw = await readAgentStreamBuffer(session, agentQuery, params.signal)
-  } catch (err) {
-    if (err instanceof Error && err.message.includes('会话已失效')) {
-      session = await ensureAgentSession(userCode, true)
-      raw = await readAgentStreamBuffer(session, agentQuery, params.signal)
-    } else {
-      throw err
-    }
+  const response = await fetch(`${API_BASE}${AGENT_API.caseSearch}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      user_code: userCode,
+      query,
+      type: params.type,
+      sort: params.sort,
+      page: params.page,
+      page_size: params.pageSize,
+      template_id: CASE_AGENT_TEMPLATE_ID,
+    }),
+    signal: params.signal,
+  })
+
+  const text = await response.text()
+  if (!response.ok) {
+    throw new Error(formatAgentApiError(response.status, text))
   }
 
-  const payload = extractCaseSearchFromAgentStream(raw)
-  if (!payload?.items?.length && payload?.total !== 0) {
-    throw new Error('AI 未返回可解析的案例列表，请稍后重试')
-  }
-
-  const normalized = {
-    items: payload.items as Parameters<typeof mapApiSearchResponse>[0]['items'],
-    total: payload.total,
-    page: payload.page ?? params.page,
-    page_size: payload.page_size ?? params.pageSize,
-    page_count:
-      payload.page_count ??
-      Math.max(1, Math.ceil(payload.total / (payload.page_size ?? params.pageSize))),
-    meta: payload.meta ?? {},
-  }
-
-  return mapApiSearchResponse(normalized)
+  const data = JSON.parse(text) as Parameters<typeof mapApiSearchResponse>[0]
+  return mapApiSearchResponse(data)
 }
 
 export async function streamAgentChat(

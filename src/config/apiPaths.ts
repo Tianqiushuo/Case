@@ -20,4 +20,6 @@ export const CASE_API = {
 export const AGENT_API = {
   provision: '/sf/api/agent/provision',
   chat: '/sf/api/agent/chat',
+  /** 服务端一站式智能检索：provision + chat + 解析（推荐） */
+  caseSearch: '/sf/api/agent/case-search',
 } as const
