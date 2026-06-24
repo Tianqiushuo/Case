@@ -1,62 +1,38 @@
-# 客户案例助手 K8s 部署
+# 客户案例助手 — 部署说明
+
+> **发布方式：GitLab 流水线**（`develop_uat` → build → deploy）。  
+> 详见 [PIPELINE-RELEASE.md](./PIPELINE-RELEASE.md)。
 
 ## 环境对照
 
-| 环境 | 数据库 | 配置方式 |
-|------|--------|----------|
-| **本地开发** | `127.0.0.1` / `root` / 本机 MySQL | 复制 `deploy/env/local.env.example` → `dw_api/.env` |
-| **K8s 生产** | `10.6.100.31` / `sdkb` / `case_archiving` | ConfigMap + Secret（见下方） |
+| 环境 | 数据库 | 配置 |
+|------|--------|------|
+| **本地开发** | `127.0.0.1` / 本机 MySQL | `deploy/env/development.env` → `dw_api/.env` |
+| **线上/K8s** | **`10.6.100.31` / `sdkb` / `case_archiving`** | ConfigMap + Secret（流水线注入） |
 
 ## 本地开发
 
 ```powershell
 cd D:\Codes\xr_base_api\dw_api
 copy deploy\env\local.env.example .env
-# 按需修改 MYSQL_PASSWORD
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8002 --reload
 ```
 
-前端 `dw_web` 使用 Vite 代理到 `8002`，无需额外配置。
+## 线上发版（流水线）
 
-## K8s 部署（生产）
+1. 推送 `xr_base_api` / `xr_base_web` → `develop_uat`
+2. GitLab Pipeline 成功后验收（见 PIPELINE-RELEASE.md）
+3. 案例数据补丁：`sql/export/patches/*.sql` → Navicat（不走流水线）
 
-### 方式一：单文件
+## K8s 清单（流水线引用）
 
-```bash
-# 修改 case-assistant-production.yaml 中的镜像 tag、Ingress host、CORS_ORIGINS
-kubectl apply -f deploy/k8s/case-assistant-production.yaml
-```
-
-### 方式二：Kustomize 分层
-
-```bash
-# 生产 overlay（含服务器库 ConfigMap + Secret）
-kubectl apply -k deploy/k8s/overlays/production
-```
-
-`overlays/production/secret-api.yaml` 含数据库密码，**勿提交到公开 Git**；可用：
-
-```bash
-kubectl create secret generic dw-case-api-secret \
-  --namespace case-assistant \
-  --from-literal=MYSQL_PASSWORD='xID1189eiCwrwV' \
-  --dry-run=client -o yaml > deploy/k8s/overlays/production/secret-api.yaml
-```
-
-## 镜像构建（示例）
-
-```bash
-# API
-cd dw_api
-docker build -t itharbor.sangfor.com/sundray/dw-case-api:latest -f deploy/Dockerfile .
-
-# Web（需先 npm run build）
-cd dw_web
-npm run build
-docker build -t itharbor.sangfor.com/sundray/dw-case-web:latest -f deploy/Dockerfile .
-```
+| 文件 | 用途 |
+|------|------|
+| `filebase-api-only.yaml` | **推荐**：仅 dw-case-api，供 filebase Flask 转发 |
+| `case-assistant-production.yaml` | API + Web + Ingress 一体 |
+| `overlays/production/` | Kustomize 分层（ConfigMap 含生产库地址） |
 
 ## 健康检查
 
-- API: `GET /api/health`、`GET /api/health/db`
-- 页面: `GET /case/`
+- API: `GET /api/health/db` → `mysql_host=10.6.100.31`
+- 外网: `GET /sf/api/cases/auth/config` → 非 502

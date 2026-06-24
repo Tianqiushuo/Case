@@ -2,78 +2,58 @@
 
 ## 现象
 
-- `GET /sf/api/cases/auth/config` → **502**，`content-type: application/json`
+- `GET /sf/api/cases/auth/config` → **502**
 - `/sf/api/tags`、`/sf/api/records` 仍 **200**（基座 Flask 正常）
 
-## 根因（已确认）
+## 根因
 
-网关 `/sf/` → Flask 正常；Flask 已加载 `cases_proxy`，但 **`DW_CASE_API_BASE` 未指向可访问的 dw-case-api**。
+Flask 已加载 `cases_proxy`，但 **`DW_CASE_API_BASE` 未指向集群内 dw-case-api**（旧默认 `127.0.0.1:8001` → Connection refused）。
 
-容器内默认 `http://127.0.0.1:8001` → Connection refused → 502。
+## 流水线场景下的修复（推荐）
 
-```text
-浏览器 /sf/api/cases/*
-  → APISIX /sf/ → Flask /api/cases/*     ✅ cases_proxy 已生效
-  → DW_CASE_API_BASE (127.0.0.1:8001)    ❌ dw_api 未部署或未配置
-  → 502
-```
+项目为 **GitLab 流水线发布**，按下面顺序排查，**无需手工 docker/kubectl**（除非流水线未跑通）。
 
-**不是**前端问题，**不是** nginx 新增 location；需完成 **dw-case-api 部署 + Flask 环境变量**。
+### 1. 确认 dw-case-api 流水线已成功
 
----
-
-## 运维工单（两步，同批执行）
-
-### 步骤 1：部署 dw-case-api
+- 仓库：`xr_base_api`，分支：`develop_uat`
+- Pipeline 中 **dw-case-api deploy** 阶段为绿色
+- 集群内验收（运维跳板 / Pod exec）：
 
 ```bash
-# 构建镜像（仓库 xr_base_api/dw_api）
-docker build -t itharbor.sangfor.com/sundray/dw-case-api:<日期tag> -f deploy/Dockerfile .
-
-# 应用清单（仅需 API，无需 Ingress）
-kubectl apply -f deploy/k8s/filebase-api-only.yaml
-# 修改：镜像 tag、Secret 中 MYSQL_PASSWORD
-
-# 集群内验收
 curl -s http://dw-case-api.case-assistant.svc.cluster.local:8000/api/health/db
-# 期望 JSON：database=connected, mysql_host=10.6.100.31
+# 期望：database=connected, mysql_host=10.6.100.31
 ```
 
-### 步骤 2：配置 Flask 基座环境变量并滚动重启
+若失败：查 Pipeline 日志、K8s Pod 状态、`MYSQL_PASSWORD` Secret。
 
-在 **filebase 基座 Flask**（xr_base_api）部署中确保已加载（**已写入 `.env.pro.example` 兜底**）：
+### 2. 确认 filebase Flask 流水线携带 env
+
+流水线变量或 `.env` 模板需含（**已写入 `.env.pro.example`**）：
 
 ```bash
 DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000
 ```
 
-`config.py` 默认值同为上述 K8s Service DNS；若线上 `.env` 未覆盖且未部署新版 `config.py`，仍可能落到旧默认 `127.0.0.1:8001` → 502，故运维发布时以 `.env.pro.example` 为准复制到正式 `.env`。
-
-若 Flask 与 dw-api 同机裸部署：
-
-```bash
-DW_CASE_API_BASE=http://127.0.0.1:8000
-```
-
-重启 Flask 后验收：
+重新触发 **filebase Flask** 流水线 deploy（或滚动重启），再验：
 
 ```bash
 curl -s "https://filebase-sundray.atrust.sangfor.com/sf/api/cases/auth/config"
 # 期望：{"required":true,"login_url":"..."}
 ```
 
----
+### 3. 手工兜底（仅流水线故障时）
 
-## 域名说明
-
-| 域名 | 说明 |
-|------|------|
-| `filebase-sundray.atrust.sangfor.com` | 当前 SSO 登录域；`.env.production` 构建目标 |
-| `filebase.sundray.com` | 若也承载 `/case`，需同一套 Flask + DW_CASE_API_BASE |
-
----
+```bash
+kubectl apply -f deploy/k8s/filebase-api-only.yaml   # 需 Secret 中 MYSQL_PASSWORD
+# Flask 容器加 env DW_CASE_API_BASE=... 后重启
+```
 
 ## 无需修改
 
 - filebase APISIX / nginx **不用**新增 `/sf/api/cases` 规则
 - 前端路径保持 `/sf/api/cases/...`
+
+## 相关文档
+
+- [PIPELINE-RELEASE.md](./PIPELINE-RELEASE.md) — 流水线发版与验收
+- [DEPLOY-FILEBASE.md](./DEPLOY-FILEBASE.md) — 集成架构
