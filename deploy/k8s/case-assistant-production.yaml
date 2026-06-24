@@ -29,6 +29,9 @@ data:
   CASE_AUTH_AES_IV: "sundray652202501"
   CASE_AUTH_TOKEN_TTL_SECONDS: "28800"
   CASE_AUTH_LOGIN_URL: "https://order.atrust.sangfor.com/sd/index.php/api/clue/caseLogin"
+  CASE_AI_API_BASE: "https://fastgptagent.sangfor.com/api"
+  CASE_AI_CHAT_PATH: "/v1/chat/completions"
+  CASE_AI_TIMEOUT: "60"
   OSS_UPLOAD_URL: "http://itgw.sangfor.com/platform/minio/oss/upload"
   OSS_BUCKET_NAME: sundray-portal
   OSS_FOLDER_PREFIX: agent/case_pdf

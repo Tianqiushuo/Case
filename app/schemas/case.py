@@ -38,7 +38,7 @@ class CaseSearchRequest(BaseModel):
 
 
 class CaseSmartSearchRequest(BaseModel):
-    """自然语言智能搜索：服务端解析口语映射后返回案例卡片列表。"""
+    """自然语言智能搜索：服务端经 LLM 填槽后返回案例卡片列表。"""
 
     query: str
     type: CaseType = "standard"

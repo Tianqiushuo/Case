@@ -77,6 +77,13 @@ class Settings(BaseSettings):
     case_auth_token_ttl_seconds: int = 28800
     case_auth_login_url: str = "https://order.atrust.sangfor.com/sd/index.php/api/clue/caseLogin"
 
+    # 智能搜索：OpenAI 兼容对话 API（如 FastGPT 应用 API Key）
+    case_ai_api_base: str = "https://fastgptagent.sangfor.com/api"
+    case_ai_api_key: str = ""
+    case_ai_model: str = ""
+    case_ai_chat_path: str = "/v1/chat/completions"
+    case_ai_timeout: float = 60.0
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
