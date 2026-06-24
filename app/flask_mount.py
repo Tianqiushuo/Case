@@ -88,7 +88,7 @@ def _apply_dw_api_mysql_env() -> None:
 
 
 @lru_cache(maxsize=1)
-def _embedded_client() -> httpx.Client:
+def _embedded_client():
     """同进程加载 dw_api FastAPI（基座入口也叫 app，需临时让出包名）。"""
     _apply_dw_api_mysql_env()
     dw_root = str(_DW_API_ROOT)
@@ -106,9 +106,10 @@ def _embedded_client() -> httpx.Client:
             sys.modules["app"] = flask_app_mod
         sys.path[:] = saved_path
 
-    transport = httpx.ASGITransport(app=fastapi_app)
-    logger.info("cases_proxy 进程内 ASGI 已加载 dw_api")
-    return httpx.Client(transport=transport, base_url="http://dw-case.embedded")
+    from starlette.testclient import TestClient
+
+    logger.info("cases_proxy 进程内 ASGI 已加载 dw_api (TestClient)")
+    return TestClient(fastapi_app)
 
 
 def _request_headers() -> dict[str, str]:
