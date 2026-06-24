@@ -31,15 +31,17 @@ git push origin develop_uat   →  GitLab Pipeline 自动 build + deploy
 
 **不需要**本地执行 `docker build` / `kubectl apply`（除非流水线故障临时手工兜底）。
 
-## 基座 env（流水线 / .env 模板）
+## 基座路由（默认，无需 env）
 
-`.env.pro.example` 已写入：
+`cases_proxy` **进程内 ASGI** 直调 `dw_api`（同 Flask 镜像、同进程）：
 
 ```text
-DW_CASE_API_BASE=http://dw-case-api.case-assistant.svc.cluster.local:8000
+浏览器 /sf/api/cases/* → APISIX → Flask cases_proxy → dw_api FastAPI → case_archiving
 ```
 
-`config.py` 默认值相同。流水线发布 Flask 时确保该变量生效即可消除 `/sf/api/cases` 502。
+无需 `DW_CASE_API_BASE`。发版 `xr_base_api` Flask 流水线即可。
+
+可选独立 K8s API：`DW_CASE_USE_REMOTE=1` + `DW_CASE_API_BASE=...`
 
 ## 前端
 
