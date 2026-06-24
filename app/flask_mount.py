@@ -228,3 +228,9 @@ def proxy_sync(subpath: str) -> Response:
 @cases_proxy_bp.route("/api/health/db", methods=["GET", "HEAD"])
 def proxy_health() -> Response:
     return _proxy()
+
+
+def post_embedded_case_api(path: str, payload: dict, headers: dict | None = None):
+    """进程内调用 dw_api（供 agent case-search 回退 sql-search 使用）。"""
+    hdrs = {"Content-Type": "application/json", **(headers or {})}
+    return _embedded_client().post(path, headers=hdrs, json=payload)

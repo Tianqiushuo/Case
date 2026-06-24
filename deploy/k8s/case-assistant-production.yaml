@@ -112,12 +112,25 @@ data:
             alias /usr/share/nginx/html/;
             try_files $uri $uri/ /case/index.html;
         }
+        location /sf/api/cases/ {
+            proxy_pass http://dw-case-api:8000/api/cases/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_read_timeout 120s;
+        }
+        location /sf/api/taxonomy/ {
+            proxy_pass http://dw-case-api:8000/api/taxonomy/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_read_timeout 120s;
+        }
         location /sf/api/ {
             proxy_pass http://dw-case-api:8000/api/;
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
             proxy_read_timeout 120s;
         }
+        # 注意：/sf/api/agent/* 由 filebase 基座 Flask 提供，不在本 dw-case-api 栈内
     }
 ---
 apiVersion: apps/v1
