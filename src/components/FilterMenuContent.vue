@@ -5,6 +5,7 @@ import {
   areaToParentChildMap,
   hierarchyChildKey,
   isParentFullySelected,
+  isPrimaryHierarchyChecked,
   matchesFilterSearch,
   treeToParentChildMap,
 } from '../utils/filterSelection'
@@ -113,6 +114,13 @@ watch(
   { immediate: true },
 )
 
+const selectionToken = computed(() => {
+  const group = props.group
+  if (!group) return ''
+  const set = props.selected[group]
+  return set ? [...set].sort().join('\u0001') : ''
+})
+
 function selectedSet(group: FilterGroup) {
   return props.selected[group] ?? new Set<string>()
 }
@@ -129,7 +137,11 @@ function isPrimaryChecked(label: string) {
     const merged = new Set<string>([...provinces, ...cities])
     return isParentFullySelected(label, childMap.value, merged)
   }
-  return isParentFullySelected(label, childMap.value, selectedSet(group))
+  return isPrimaryHierarchyChecked(label, childMap.value, selectedSet(group))
+}
+
+function onPrimaryToggle(label: string, event: Event) {
+  onToggle(primaryGroup(), label, event)
 }
 
 function onToggle(group: FilterGroup, value: string, event: Event) {
@@ -192,7 +204,7 @@ function onChildToggle(child: string, event: Event) {
         <li v-if="!primaryItems.length" class="filter-menu-empty">无匹配项</li>
         <li
           v-for="item in primaryItems"
-          :key="item.label"
+          :key="`${item.label}-${selectionToken}`"
           class="cascader-row"
           :class="{ active: activePrimary === item.label }"
         >
@@ -201,7 +213,7 @@ function onChildToggle(child: string, event: Event) {
               <input
                 type="checkbox"
                 :checked="isPrimaryChecked(item.label)"
-                @change="onToggle(primaryGroup(), item.label, $event)"
+                @change="onPrimaryToggle(item.label, $event)"
               />
             </label>
             <span class="cascader-label">{{ item.label }}</span>
@@ -214,7 +226,7 @@ function onChildToggle(child: string, event: Event) {
     <div class="cascader-col cascader-col--secondary">
       <ul v-if="activeHasChildren">
         <li v-if="!activeChildren.length" class="filter-menu-empty">无匹配项</li>
-        <li v-for="child in activeChildren" :key="`${activePrimary}-${child}`">
+        <li v-for="child in activeChildren" :key="`${activePrimary}-${child}-${selectionToken}`">
           <label class="cascader-item cascader-item--child">
             <input
               type="checkbox"

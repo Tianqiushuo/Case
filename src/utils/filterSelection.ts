@@ -25,6 +25,40 @@ export function areaToParentChildMap(area: Record<string, string[]>): Map<string
   return new Map(Object.entries(area))
 }
 
+export function normalizeHierarchySelection(
+  selected: Iterable<string>,
+  childMap: Map<string, string[]>,
+): Set<string> {
+  const minorsByLabel = new Map<string, string[]>()
+  for (const [parent, children] of childMap) {
+    for (const child of children) {
+      const owners = minorsByLabel.get(child) ?? []
+      owners.push(parent)
+      minorsByLabel.set(child, owners)
+    }
+  }
+
+  const next = new Set<string>()
+  for (const value of selected) {
+    if (parseHierarchyChildKey(value)) {
+      next.add(value)
+      continue
+    }
+    if (childMap.has(value)) {
+      next.add(value)
+      continue
+    }
+    const owners = minorsByLabel.get(value) ?? []
+    if (owners.length === 1) {
+      next.add(hierarchyChildKey(owners[0], value))
+      continue
+    }
+    if (owners.length > 1) continue
+    next.add(value)
+  }
+  return next
+}
+
 export function isParentFullySelected(
   parent: string,
   childMap: Map<string, string[]>,
@@ -90,6 +124,15 @@ export function hierarchySelectionToApiTokens(
   }
 
   return [...new Set(tokens)]
+}
+
+/** 级联主列勾选：仅反映大类键是否在选中集中。 */
+export function isPrimaryHierarchyChecked(
+  parent: string,
+  _childMap: Map<string, string[]>,
+  selected: Set<string>,
+): boolean {
+  return selected.has(parent)
 }
 
 export function collapseAreaLabels(

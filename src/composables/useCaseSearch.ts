@@ -7,6 +7,7 @@ import { PRODUCT_TREE_FALLBACK } from '../data/filterData'
 import {
   collapseAreaLabels,
   collapseHierarchyLabels,
+  normalizeHierarchySelection,
   toggleAreaValue,
   toggleHierarchyValue,
   treeToParentChildMap,
@@ -238,6 +239,13 @@ export function useCaseSearch() {
     return refreshCurrentResults()
   }
 
+  function replaceHierarchySelection(group: 'industry' | 'product', value: string, checked: boolean) {
+    const childMap = group === 'industry' ? industryChildMap.value : productChildMap.value
+    const next = new Set(selectedFilters[group])
+    toggleHierarchyValue(next, childMap, value, checked)
+    selectedFilters[group] = normalizeHierarchySelection(next, childMap)
+  }
+
   function toggleFilter(group: FilterGroup, value: string, checked: boolean) {
     if (group === 'provinces' || group === 'cities') {
       toggleAreaValue(
@@ -249,9 +257,9 @@ export function useCaseSearch() {
         checked,
       )
     } else if (group === 'industry') {
-      toggleHierarchyValue(selectedFilters.industry, industryChildMap.value, value, checked)
+      replaceHierarchySelection('industry', value, checked)
     } else if (group === 'product') {
-      toggleHierarchyValue(selectedFilters.product, productChildMap.value, value, checked)
+      replaceHierarchySelection('product', value, checked)
     } else if (checked) {
       selectedFilters[group].add(value)
     } else {
