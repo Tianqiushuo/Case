@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 CaseType = Literal["standard", "nonstandard"]
@@ -74,6 +74,36 @@ class CaseAgentSqlSearchRequest(BaseModel):
     page: int = 1
     page_size: int = 10
     sort_reference: SortReference | None = None
+
+    @field_validator("industry_major_in", mode="before")
+    @classmethod
+    def coerce_industry_major_in(cls, value: object) -> list[str]:
+        education_aliases = {"教育", "教育行业", "学校", "校园"}
+
+        def expand_major(text: str) -> list[str]:
+            label = text.strip()
+            if not label:
+                return []
+            if label in education_aliases or label.endswith("教育"):
+                return ["普教", "高教"]
+            return [label]
+
+        if value is None or value == "":
+            return []
+        if isinstance(value, str):
+            return expand_major(value)
+        if isinstance(value, list):
+            merged: list[str] = []
+            seen: set[str] = set()
+            for item in value:
+                if item is None:
+                    continue
+                for major in expand_major(str(item)):
+                    if major not in seen:
+                        seen.add(major)
+                        merged.append(major)
+            return merged
+        return []
 
 
 class ProductAffiliationEntry(BaseModel):

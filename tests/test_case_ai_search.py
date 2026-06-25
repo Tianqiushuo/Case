@@ -70,6 +70,15 @@ def test_augment_agent_sql_request_clears_stale_keyword():
     assert out.solution_like is None
 
 
+def test_agent_sql_request_coerces_industry_major_in_string():
+    payload = CaseAgentSqlSearchRequest(
+        user_text="教育行业案例有哪些",
+        reasoning="教育",
+        industry_major_in="教育",
+    )
+    assert payload.industry_major_in == ["普教", "高教"]
+
+
 def test_augment_agent_sql_request_product_focus_drops_agent_industry():
     payload = CaseAgentSqlSearchRequest(
         user_text="wifi7案例有哪些",
