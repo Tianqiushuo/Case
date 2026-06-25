@@ -61,6 +61,12 @@ function parseLooseSlotObject(blob: string): Record<string, unknown> | null {
   if (majorIn) {
     const parsed = tryParseJson(majorIn[1])
     if (Array.isArray(parsed) && parsed.length) out.industry_major_in = parsed
+  } else {
+    const majorInStr = blob.match(/"industry_major_in"\s*:\s*"([^"\n\r]+)"/)
+    if (majorInStr?.[1]) {
+      const normalized = normalizeIndustryMajorIn(majorInStr[1])
+      if (normalized) out.industry_major_in = normalized
+    }
   }
 
   const refused = /"refused"\s*:\s*true/i.test(blob)
@@ -223,6 +229,39 @@ export function extractCaseSearchFromAgentStream(raw: string): AgentCaseSearchPa
   return pickBestPayload(candidates)
 }
 
+const EDUCATION_MAJOR_ALIASES = new Set(['教育', '教育行业', '学校', '校园'])
+
+export function normalizeIndustryMajorIn(value: unknown): string[] | undefined {
+  const expandMajor = (text: string): string[] => {
+    const label = text.trim()
+    if (!label) return []
+    if (EDUCATION_MAJOR_ALIASES.has(label) || label.endsWith('教育')) return ['普教', '高教']
+    return [label]
+  }
+
+  if (value == null || value === '') return undefined
+  if (typeof value === 'string') {
+    const list = expandMajor(value)
+    return list.length ? list : undefined
+  }
+  if (Array.isArray(value)) {
+    const merged: string[] = []
+    for (const item of value) {
+      if (item == null) continue
+      for (const major of expandMajor(String(item))) {
+        if (!merged.includes(major)) merged.push(major)
+      }
+    }
+    return merged.length ? merged : undefined
+  }
+  return undefined
+}
+
+function normalizeSlotValue(key: string, value: unknown): unknown {
+  if (key === 'industry_major_in') return normalizeIndustryMajorIn(value) ?? value
+  return value
+}
+
 const SLOT_FIELDS = new Set([
   'reasoning',
   'province_core',
@@ -296,7 +335,11 @@ function pickSlots(obj: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(obj)) {
     if (value == null) continue
-    if (SLOT_FIELDS.has(key) || key === 'user_text') out[key] = value
+    if (!SLOT_FIELDS.has(key) && key !== 'user_text') continue
+    const normalized = normalizeSlotValue(key, value)
+    if (normalized == null || normalized === '') continue
+    if (Array.isArray(normalized) && normalized.length === 0) continue
+    out[key] = normalized
   }
   if (obj.sort === '综合排序' || obj.sort === '按照规模排序') out.sort = obj.sort
   return out

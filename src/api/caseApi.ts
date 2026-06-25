@@ -3,6 +3,7 @@ import type { CaseItem, FilterGroup, SelectedFilters, SortOption, TreeNode, Type
 import { handleCaseAuthFailure } from '../composables/useCaseAuth'
 import { getCaseAuthToken } from '../utils/caseAuthToken'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
+import { normalizeIndustryMajorIn } from '../utils/agentCaseSearch'
 import { normalizeProductTree } from '../utils/productTree'
 
 const API_BASE = resolveCaseApiBase()
@@ -301,7 +302,13 @@ function pickAgentSqlSlotFields(slots?: Record<string, unknown>): Record<string,
   const out: Record<string, unknown> = {}
   for (const key of allowed) {
     const value = slots[key]
-    if (value != null && value !== '') out[key] = value
+    if (value == null || value === '') continue
+    if (key === 'industry_major_in') {
+      const normalized = normalizeIndustryMajorIn(value)
+      if (normalized?.length) out[key] = normalized
+      continue
+    }
+    out[key] = value
   }
   return out
 }
