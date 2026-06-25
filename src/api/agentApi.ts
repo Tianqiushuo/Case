@@ -13,6 +13,7 @@ import {
   extractCaseSearchFromAgentStream,
 } from '../utils/agentCaseSearch'
 import { buildAgentSqlSearchPrompt, normalizeCaseSearchQuery } from '../utils/agentSqlSearchPrompt'
+import { collectAgentStreamText } from '../utils/agentStream'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 
 const API_BASE = resolveCaseApiBase()
@@ -167,9 +168,12 @@ export async function agentSmartSearchCases(params: {
     }
   }
 
-  // Agent Skill 若已在服务端调 sql-search，流中可能直接带 items
-  const embedded = extractCaseSearchFromAgentStream(raw)
-  if (embedded && (embedded.items.length > 0 || embedded.total === 0)) {
+  const streamText = collectAgentStreamText(raw)
+
+  // Agent Skill 若已在服务端调 sql-search 且返回了案例列表，流中可能直接带 items
+  const embedded =
+    extractCaseSearchFromAgentStream(streamText) ?? extractCaseSearchFromAgentStream(raw)
+  if (embedded && embedded.items.length > 0) {
     const normalized = {
       items: embedded.items as Parameters<typeof mapApiSearchResponse>[0]['items'],
       total: embedded.total,
@@ -192,11 +196,17 @@ export async function agentSmartSearchCases(params: {
     throw new Error(String(slots.reasoning || 'AI 无法解析该检索条件'))
   }
 
+  const sortFromSlots = slots.sort
+  const resolvedSort: SortOption =
+    sortFromSlots === '按照规模排序' || sortFromSlots === '综合排序'
+      ? sortFromSlots
+      : params.sort
+
   return agentSqlSearchCases({
     userText: query,
     reasoning: String(slots.reasoning || '广场 Agent 填槽检索'),
     type: params.type,
-    sort: params.sort,
+    sort: resolvedSort,
     page: params.page,
     pageSize: params.pageSize,
     slots,

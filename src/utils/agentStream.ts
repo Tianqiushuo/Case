@@ -9,7 +9,10 @@ function collectText(value: unknown): string {
 
   if (typeof obj.text === 'string') out += obj.text
   if (typeof obj.delta === 'string') out += obj.delta
+  else if (obj.delta != null) out += collectText(obj.delta)
   if (typeof obj.content === 'string') out += obj.content
+  if (typeof obj.output_text === 'string') out += obj.output_text
+  if (typeof obj.value === 'string') out += obj.value
 
   if (Array.isArray(obj.content)) {
     for (const item of obj.content) {
@@ -17,7 +20,7 @@ function collectText(value: unknown): string {
     }
   }
 
-  for (const key of ['message', 'output', 'data', 'event', 'payload', 'result']) {
+  for (const key of ['message', 'output', 'data', 'event', 'payload', 'result', 'choices']) {
     if (key in obj) out += collectText(obj[key])
   }
 
@@ -36,4 +39,27 @@ export function extractTextFromStreamChunk(line: string): string {
   } catch {
     return ''
   }
+}
+
+/** 将广场 Agent 流式响应拼接为纯文本（填槽 JSON 常在 content.text 中）。 */
+export function collectAgentStreamText(raw: string): string {
+  const trimmed = (raw || '').trim()
+  if (!trimmed) return ''
+
+  const fromLines = trimmed
+    .split(/\r?\n/)
+    .map((line) => extractTextFromStreamChunk(line))
+    .join('')
+
+  const fromLinesTrimmed = fromLines.trim()
+  if (fromLinesTrimmed) return fromLinesTrimmed
+
+  try {
+    const whole = collectText(JSON.parse(trimmed)).trim()
+    if (whole) return whole
+  } catch {
+    // not a single JSON envelope
+  }
+
+  return trimmed
 }

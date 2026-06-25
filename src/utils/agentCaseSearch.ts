@@ -1,3 +1,5 @@
+import { collectAgentStreamText } from './agentStream'
+
 /** 从广场 Agent 流式响应中提取案例检索结果（tool/sql-search 或 case_cards 块）。 */
 
 export interface AgentCaseSearchPayload {
@@ -68,7 +70,7 @@ function parseLooseSlotObject(blob: string): Record<string, unknown> | null {
   }
 
   const reasoningBeforeField = blob.match(
-    /"reasoning"\s*:\s*"(.+?)"\s*,\s*"(?:product_filter|province_core|keyword|industry_like|industry_major_in|customer_like|solution_like)"/s,
+    /"reasoning"\s*:\s*"((?:\\.|[^"\\])*)"\s*,\s*"(?:product_filter|province_core|keyword|industry_like|industry_major_in|customer_like|solution_like|requirements_like|device_min|scale_bucket|prestige_l2)"/s,
   )
   if (reasoningBeforeField) {
     out.reasoning = reasoningBeforeField[1].replace(/"/g, '')
@@ -243,12 +245,50 @@ function isSlotPayload(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== 'object') return false
   const obj = value as Record<string, unknown>
   if (obj.refused) return true
-  if (Array.isArray(obj.items)) return false
-  if (obj.type != null && obj.type !== 'standard' && obj.type !== 'nonstandard') return false
+  if (Array.isArray(obj.items) && typeof obj.total === 'number') return false
+  if (obj.type === 'message' || obj.type === 'tool_use' || obj.type === 'tool_result') return false
   return [...SLOT_FIELDS].some((key) => {
     const v = obj[key]
     return v != null && v !== ''
   })
+}
+
+function walkNestedSlots(value: unknown): Record<string, unknown> | null {
+  if (value == null) return null
+  if (typeof value === 'string') {
+    if (!value.includes('{')) return null
+    return extractAgentSqlSlotsFromText(value)
+  }
+  if (Array.isArray(value)) {
+    for (let i = value.length - 1; i >= 0; i -= 1) {
+      const hit = walkNestedSlots(value[i])
+      if (hit) return hit
+    }
+    return null
+  }
+  if (typeof value !== 'object') return null
+
+  const record = value as Record<string, unknown>
+  if (isSlotPayload(record)) return pickSlots(record)
+
+  for (const key of [
+    'arguments',
+    'input',
+    'parameters',
+    'payload',
+    'data',
+    'text',
+    'content',
+    'message',
+    'output',
+    'result',
+    'tool_output',
+    'tool_result',
+  ]) {
+    const hit = walkNestedSlots(record[key])
+    if (hit) return hit
+  }
+  return null
 }
 
 function pickSlots(obj: Record<string, unknown>): Record<string, unknown> {
@@ -257,12 +297,12 @@ function pickSlots(obj: Record<string, unknown>): Record<string, unknown> {
     if (value == null) continue
     if (SLOT_FIELDS.has(key) || key === 'user_text') out[key] = value
   }
+  if (obj.sort === '综合排序' || obj.sort === '按照规模排序') out.sort = obj.sort
   return out
 }
 
-/** 从 Agent 流式响应中提取 SQL 填槽 JSON（供 POST /cases/agent/sql-search）。 */
-export function extractAgentSqlSlots(raw: string): Record<string, unknown> | null {
-  const trimmed = (raw || '').trim()
+function extractAgentSqlSlotsFromText(text: string): Record<string, unknown> | null {
+  const trimmed = (text || '').trim()
   if (!trimmed) return null
 
   const fencedMatches = [...trimmed.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)]
@@ -289,21 +329,8 @@ export function extractAgentSqlSlots(raw: string): Record<string, unknown> | nul
 
   const objects = collectJsonObjects(trimmed)
   for (let i = objects.length - 1; i >= 0; i -= 1) {
-    const obj = objects[i]
-    if (!obj || typeof obj !== 'object') continue
-    const record = obj as Record<string, unknown>
-    if (isSlotPayload(record)) return pickSlots(record)
-
-    for (const key of ['arguments', 'input', 'parameters', 'payload', 'data', 'text', 'content']) {
-      const nested = record[key]
-      if (nested && typeof nested === 'object' && isSlotPayload(nested)) {
-        return pickSlots(nested as Record<string, unknown>)
-      }
-      if (typeof nested === 'string') {
-        const fromText = extractAgentSqlSlots(nested)
-        if (fromText) return fromText
-      }
-    }
+    const hit = walkNestedSlots(objects[i])
+    if (hit) return hit
   }
 
   const lastBrace = trimmed.lastIndexOf('{')
@@ -313,5 +340,20 @@ export function extractAgentSqlSlots(raw: string): Record<string, unknown> | nul
     if (loose && isSlotPayload(loose)) return pickSlots(loose)
   }
 
+  return null
+}
+
+/** 从 Agent 流式响应中提取 SQL 填槽 JSON（供 POST /cases/agent/sql-search）。 */
+export function extractAgentSqlSlots(raw: string): Record<string, unknown> | null {
+  const trimmed = (raw || '').trim()
+  if (!trimmed) return null
+
+  const streamText = collectAgentStreamText(trimmed)
+  const sources = streamText && streamText !== trimmed ? [streamText, trimmed] : [trimmed]
+
+  for (const source of sources) {
+    const slots = extractAgentSqlSlotsFromText(source)
+    if (slots) return slots
+  }
   return null
 }
