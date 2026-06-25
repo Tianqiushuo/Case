@@ -240,6 +240,13 @@ def _has_search_constraint(slots: dict[str, Any]) -> bool:
 
 def _promote_product_aliases(query: str, slots: dict[str, Any]) -> dict[str, Any]:
     """将 wifi7 等口语映射为产品树标签，与条件搜索 product 筛选一致。"""
+    query_term = _find_product_term(query)
+    if query_term and not _query_mentions_industry(query):
+        reasoning = slots.get("reasoning")
+        return {"reasoning": reasoning, "product_filter": query_term} if reasoning else {
+            "product_filter": query_term
+        }
+
     out = dict(slots)
     for src in (query, str(out.get("keyword") or ""), str(out.get("product_filter") or "")):
         term = _find_product_term(src)
@@ -250,6 +257,37 @@ def _promote_product_aliases(query: str, slots: dict[str, Any]) -> dict[str, Any
             out.pop("requirements_like", None)
             return out
     return out
+
+
+def _query_mentions_industry(query: str) -> bool:
+    q = (query or "").strip()
+    return any(
+        w in q
+        for w in (
+            "教育",
+            "学校",
+            "校园",
+            "高校",
+            "普教",
+            "高教",
+            "金融",
+            "制造",
+            "医疗",
+            "政府",
+            "行业",
+        )
+    )
+
+
+def _apply_augmented_slots(
+    payload: CaseAgentSqlSearchRequest, augmented: dict[str, Any]
+) -> CaseAgentSqlSearchRequest:
+    """合并增强填槽；显式清空被移除字段，避免 model_copy 保留 Agent 原 keyword 等。"""
+    update_fields: dict[str, Any] = dict(augmented)
+    for key in _SEARCH_CONSTRAINT_KEYS:
+        if key not in augmented:
+            update_fields[key] = [] if key == "industry_major_in" else None
+    return payload.model_copy(update=update_fields)
 
 
 def augment_agent_sql_search_request(payload: CaseAgentSqlSearchRequest) -> CaseAgentSqlSearchRequest:
@@ -275,7 +313,7 @@ def augment_agent_sql_search_request(payload: CaseAgentSqlSearchRequest) -> Case
                     augmented["product_filter"] = term
                 else:
                     augmented["keyword"] = kw
-    return payload.model_copy(update=augmented)
+    return _apply_augmented_slots(payload, augmented)
 
 
 def _build_agent_request(

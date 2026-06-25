@@ -58,6 +58,30 @@ def test_augment_agent_sql_request_fills_wifi7_keyword_when_slots_empty():
     assert out.keyword is None
 
 
+def test_augment_agent_sql_request_clears_stale_keyword():
+    payload = CaseAgentSqlSearchRequest(
+        user_text="wifi7案例有哪些",
+        reasoning="agent 填槽",
+        keyword="WIFI 7",
+    )
+    out = augment_agent_sql_search_request(payload)
+    assert out.product_filter == "Wi-Fi 7"
+    assert out.keyword is None
+    assert out.solution_like is None
+
+
+def test_augment_agent_sql_request_product_focus_drops_agent_industry():
+    payload = CaseAgentSqlSearchRequest(
+        user_text="wifi7案例有哪些",
+        reasoning="agent 填槽",
+        product_filter="WIFI 7",
+        industry_like="教育",
+    )
+    out = augment_agent_sql_search_request(payload)
+    assert out.product_filter == "Wi-Fi 7"
+    assert out.industry_like is None
+
+
 def test_find_product_term_wifi7_alias():
     assert _find_product_term("wifi7案例有哪些") == "Wi-Fi 7"
     assert _find_product_term("WIFI7") == "Wi-Fi 7"
