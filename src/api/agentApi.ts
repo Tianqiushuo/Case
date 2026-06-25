@@ -12,6 +12,7 @@ import {
   extractAgentSqlSlots,
   extractCaseSearchFromAgentStream,
 } from '../utils/agentCaseSearch'
+import { buildAgentSqlSearchPrompt, normalizeCaseSearchQuery } from '../utils/agentSqlSearchPrompt'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 
 const API_BASE = resolveCaseApiBase()
@@ -142,12 +143,16 @@ export async function agentSmartSearchCases(params: {
   const userCode = params.userCode.trim()
   if (!userCode) throw new Error('未获取到工号，请重新登录')
 
-  const query = params.query.trim()
+  const query = normalizeCaseSearchQuery(params.query)
   if (!query) throw new Error('请输入搜索描述')
 
-  const pageHint =
-    params.page > 1 ? `（第 ${params.page} 页，每页 ${params.pageSize} 条）` : ''
-  const agentQuery = `${query}${pageHint}`
+  const agentQuery = buildAgentSqlSearchPrompt({
+    query,
+    type: params.type,
+    sort: params.sort,
+    page: params.page,
+    pageSize: params.pageSize,
+  })
 
   let session = await ensureAgentSession(userCode)
   let raw = ''
