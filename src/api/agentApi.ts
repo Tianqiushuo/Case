@@ -10,6 +10,7 @@ import {
 import type { SortOption, TypeFilter } from '../types/case'
 import {
   extractAgentSqlSlots,
+  extractAgentSummary,
   extractCaseSearchFromAgentStream,
 } from '../utils/agentCaseSearch'
 import { buildAgentSqlSearchPrompt, normalizeCaseSearchQuery } from '../utils/agentSqlSearchPrompt'
@@ -132,6 +133,10 @@ async function readAgentStreamBuffer(
   return buffer
 }
 
+export type AgentSmartSearchResult = ReturnType<typeof mapApiSearchResponse> & {
+  aiSummary: string | null
+}
+
 export async function agentSmartSearchCases(params: {
   userCode: string
   query: string
@@ -140,7 +145,7 @@ export async function agentSmartSearchCases(params: {
   page: number
   pageSize: number
   signal?: AbortSignal
-}) {
+}): Promise<AgentSmartSearchResult> {
   const userCode = params.userCode.trim()
   if (!userCode) throw new Error('未获取到工号，请重新登录')
 
@@ -169,6 +174,7 @@ export async function agentSmartSearchCases(params: {
   }
 
   const streamText = collectAgentStreamText(raw)
+  const aiSummary = extractAgentSummary(raw) ?? extractAgentSummary(streamText)
 
   // Agent Skill 若已在服务端调 sql-search 且返回了案例列表，流中可能直接带 items
   const embedded =
@@ -184,7 +190,7 @@ export async function agentSmartSearchCases(params: {
         Math.max(1, Math.ceil(embedded.total / (embedded.page_size ?? params.pageSize))),
       meta: embedded.meta ?? {},
     }
-    return mapApiSearchResponse(normalized)
+    return { ...mapApiSearchResponse(normalized), aiSummary }
   }
 
   // 标准路径：解析 Agent 填槽 → 前端转发 dw_api sql-search 查库
@@ -202,7 +208,7 @@ export async function agentSmartSearchCases(params: {
       ? sortFromSlots
       : params.sort
 
-  return agentSqlSearchCases({
+  const searchResult = await agentSqlSearchCases({
     userText: query,
     reasoning: String(slots.reasoning || '广场 Agent 填槽检索'),
     type: params.type,
@@ -211,6 +217,8 @@ export async function agentSmartSearchCases(params: {
     pageSize: params.pageSize,
     slots,
   })
+
+  return { ...searchResult, aiSummary }
 }
 
 export async function streamAgentChat(

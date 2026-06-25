@@ -302,7 +302,7 @@ function pickSlots(obj: Record<string, unknown>): Record<string, unknown> {
 }
 
 function extractAgentSqlSlotsFromText(text: string): Record<string, unknown> | null {
-  const trimmed = (text || '').trim()
+  const trimmed = (text || '').trim().replace(/【填槽】\s*/gi, '').trim()
   if (!trimmed) return null
 
   const fencedMatches = [...trimmed.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)]
@@ -340,6 +340,73 @@ function extractAgentSqlSlotsFromText(text: string): Record<string, unknown> | n
     if (loose && isSlotPayload(loose)) return pickSlots(loose)
   }
 
+  return null
+}
+
+function cleanAgentSummaryText(text: string): string {
+  return (text || '')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/^\s*【总结】\s*/i, '')
+    .replace(/^\s*【AI总结】\s*/i, '')
+    .replace(/【填槽】[\s\S]*$/i, '')
+    .replace(/\{[\s\S]*\}$/s, '')
+    .trim()
+}
+
+function findSlotJsonStart(text: string): number {
+  const objectStrings = collectJsonObjectStrings(text)
+  for (let i = objectStrings.length - 1; i >= 0; i -= 1) {
+    const blob = objectStrings[i]
+    const parsed = tryParseJson(blob)
+    if (parsed && typeof parsed === 'object' && isSlotPayload(parsed)) {
+      const idx = text.indexOf(blob)
+      if (idx >= 0) return idx
+    }
+    const loose = parseLooseSlotObject(blob)
+    if (loose && isSlotPayload(loose)) {
+      const idx = text.indexOf(blob)
+      if (idx >= 0) return idx
+    }
+  }
+  const fillSlot = text.search(/【填槽】\s*\{/)
+  if (fillSlot >= 0) return fillSlot
+  const lastBrace = text.lastIndexOf('{')
+  return lastBrace >= 0 ? lastBrace : text.length
+}
+
+function extractAgentSummaryFromText(text: string): string | null {
+  const trimmed = (text || '').trim()
+  if (!trimmed) return null
+
+  const marked = trimmed.match(/【总结】\s*([\s\S]*?)(?=【填槽】|```(?:json)?\s*\{|\n\s*\{|$)/i)
+  if (marked) {
+    const summary = cleanAgentSummaryText(marked[1])
+    if (summary.length >= 8) return summary
+  }
+
+  const slotStart = findSlotJsonStart(trimmed)
+  if (slotStart > 0) {
+    const before = trimmed.slice(0, slotStart)
+    const summary = cleanAgentSummaryText(before)
+    if (summary.length >= 8 && !summary.startsWith('{')) return summary
+  }
+
+  return null
+}
+
+/** 从 Agent 流式响应中提取知识库总结（【总结】段或填槽 JSON 前的自然语言）。 */
+export function extractAgentSummary(raw: string): string | null {
+  const trimmed = (raw || '').trim()
+  if (!trimmed) return null
+
+  const streamText = collectAgentStreamText(trimmed)
+  const sources =
+    streamText && streamText !== trimmed ? [streamText, trimmed] : [trimmed]
+
+  for (const source of sources) {
+    const summary = extractAgentSummaryFromText(source)
+    if (summary) return summary
+  }
   return null
 }
 

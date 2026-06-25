@@ -622,7 +622,8 @@
       align-self: center;
     }
     .ai-reply-panel {
-      margin: 0 20px 12px;
+      grid-column: 1 / -1;
+      margin: 0;
       padding: 12px 14px;
       border: 1px solid var(--line);
       border-radius: var(--radius);

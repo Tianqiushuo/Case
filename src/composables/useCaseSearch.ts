@@ -32,6 +32,7 @@ const SEARCH_MODE_LABEL: Record<SearchMode, string> = {
 }
 
 const SMART_SEARCH_LOADING_META = '【智能搜索】AI检索中…'
+const AI_SUMMARY_LOADING = '正在检索知识库并生成总结…'
 
 function createEmptyFilters(): SelectedFilters {
   return {
@@ -64,6 +65,8 @@ export function useCaseSearch() {
   const totalCount = ref(0)
   const pageCount = ref(1)
   const resultMeta = ref('加载中…')
+  const aiSummary = ref('')
+  const aiSummaryLoading = ref(false)
 
   const provinceCities = ref<Record<string, string[]>>({})
   const industryTreeData = ref<TreeNode[]>([])
@@ -167,6 +170,8 @@ export function useCaseSearch() {
     const requestSeq = ++searchRequestSeq
     loading.value = true
     error.value = null
+    aiSummaryLoading.value = true
+    aiSummary.value = ''
     resultMeta.value = SMART_SEARCH_LOADING_META
     try {
       const data = await agentSmartSearchCases({
@@ -182,6 +187,11 @@ export function useCaseSearch() {
       totalCount.value = data.total
       pageCount.value = data.pageCount
       currentPage.value = data.page
+      aiSummary.value =
+        data.aiSummary ||
+        (data.total > 0
+          ? `已为您匹配 ${data.total} 条相关案例，详见下方列表。`
+          : '未找到匹配案例，可尝试放宽筛选条件或调整描述。')
       resultMeta.value = formatResultMeta('smart', data.total, data.meta.resultMeta)
     } catch (err) {
       if (requestSeq !== searchRequestSeq) return
@@ -189,9 +199,13 @@ export function useCaseSearch() {
       pageItems.value = []
       totalCount.value = 0
       pageCount.value = 1
+      aiSummary.value = ''
       resultMeta.value = '【智能搜索】搜索失败，请稍后重试'
     } finally {
-      if (requestSeq === searchRequestSeq) loading.value = false
+      if (requestSeq === searchRequestSeq) {
+        loading.value = false
+        aiSummaryLoading.value = false
+      }
     }
   }
 
@@ -256,6 +270,8 @@ export function useCaseSearch() {
     activeChip.value = null
     sort.value = '综合排序'
     currentPage.value = 1
+    aiSummary.value = ''
+    aiSummaryLoading.value = false
     closeDrawer()
     refreshFilterResults()
   }
@@ -263,6 +279,8 @@ export function useCaseSearch() {
   function search() {
     searchMode.value = 'filter'
     currentPage.value = 1
+    aiSummary.value = ''
+    aiSummaryLoading.value = false
     closeDrawer()
     refreshFilterResults()
   }
@@ -347,6 +365,9 @@ export function useCaseSearch() {
   query,
   searchMode,
   smartSearchLoadingMeta: SMART_SEARCH_LOADING_META,
+  aiSummaryLoadingText: AI_SUMMARY_LOADING,
+  aiSummary,
+  aiSummaryLoading,
     queryExample: QUERY_PLACEHOLDER,
     quickChips: QUICK_CHIPS,
     activeTypeFilter,

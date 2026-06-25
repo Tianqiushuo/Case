@@ -12,6 +12,9 @@ const {
   query,
   searchMode,
   smartSearchLoadingMeta,
+  aiSummary,
+  aiSummaryLoading,
+  aiSummaryLoadingText,
   filterLabels,
   selectedFilters,
   activeTypeFilter,
@@ -120,6 +123,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       <FilterPanel
         :layout="isMobile ? 'search-only' : 'full'"
         :query="query"
+        :search-mode="searchMode"
+        :ai-summary="aiSummary"
+        :ai-summary-loading="aiSummaryLoading"
+        :ai-summary-loading-text="aiSummaryLoadingText"
         :filter-labels="filterLabels"
         :selected-filters="selectedFilters"
         :province-cities="provinceCities"

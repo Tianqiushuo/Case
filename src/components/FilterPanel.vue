@@ -22,6 +22,10 @@ const props = defineProps<{
   activeChip: string | null
   searching?: boolean
   layout?: 'full' | 'search-only' | 'filters-only'
+  searchMode?: 'filter' | 'smart'
+  aiSummary?: string
+  aiSummaryLoading?: boolean
+  aiSummaryLoadingText?: string
 }>()
 
 const emit = defineEmits<{
@@ -38,9 +42,21 @@ const emit = defineEmits<{
 
 const panelLayout = computed(() => props.layout ?? 'full')
 const showSearchRow = computed(() => panelLayout.value !== 'filters-only')
-const showChips = computed(() => panelLayout.value === 'full')
+const showChips = computed(
+  () => panelLayout.value === 'full' && props.searchMode !== 'smart' && !props.aiSummaryLoading,
+)
 const showManualFilters = computed(() => panelLayout.value !== 'search-only')
 const showInlineActions = computed(() => panelLayout.value === 'full')
+const showAiReply = computed(
+  () =>
+    panelLayout.value !== 'filters-only' &&
+    props.searchMode === 'smart' &&
+    Boolean(props.aiSummaryLoading || props.aiSummary),
+)
+const aiReplyText = computed(() => {
+  if (props.aiSummaryLoading) return props.aiSummaryLoadingText || '正在生成总结…'
+  return props.aiSummary || ''
+})
 
 function onQueryInput(event: Event) {
   emit('update:query', (event.target as HTMLInputElement).value)
@@ -79,7 +95,12 @@ function onScaleInput(event: Event) {
         </button>
       </div>
 
-      <div v-if="showChips" class="chips" aria-label="搜索提示词">
+      <div v-if="showAiReply" class="ai-reply-panel" aria-live="polite" aria-label="AI 检索总结">
+        <p class="ai-reply-label">AI 检索总结</p>
+        <p class="ai-reply-text">{{ aiReplyText }}</p>
+      </div>
+
+      <div v-else-if="showChips" class="chips" aria-label="搜索提示词">
         <button
           v-for="chip in QUICK_CHIPS"
           :key="chip"
