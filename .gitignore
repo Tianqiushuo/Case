@@ -1,5 +1,5 @@
 node_modules/
-# dist/ 纳入版本库：filebase /case/ 流水线部署 dw_web 独立构建产物（非根目录 dist/）
+# dist/ 纳入版本库供独立预览；filebase 镜像实际 COPY 仓库根目录 dist/（npm run build 会 sync）
 .env
 .env.local
 *.log
