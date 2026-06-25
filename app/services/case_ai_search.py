@@ -24,6 +24,13 @@ _SLOT_FIELDS = frozenset(CaseAgentSqlSearchRequest.model_fields.keys()) - {
     "sort_reference",
 }
 
+_SEARCH_CONSTRAINT_KEYS = _SLOT_FIELDS - {
+    "user_text",
+    "reasoning",
+    "type",
+    "sort",
+}
+
 _SYSTEM_PROMPT = """你是客户案例检索 SQL 填槽器。根据用户自然语言，输出唯一 JSON 对象（不要 markdown 代码块，不要额外说明）。
 
 可用字段（未使用可省略或 null）：
@@ -192,6 +199,32 @@ def _augment_ai_search_slots(query: str, slots: dict[str, Any]) -> dict[str, Any
             out["industry_major_in"] = ["普教", "高教"]
 
     return out
+
+
+def _has_search_constraint(slots: dict[str, Any]) -> bool:
+    for key in _SEARCH_CONSTRAINT_KEYS:
+        val = slots.get(key)
+        if val is None or val == "" or val == []:
+            continue
+        return True
+    return False
+
+
+def augment_agent_sql_search_request(payload: CaseAgentSqlSearchRequest) -> CaseAgentSqlSearchRequest:
+    """广场 Agent 填槽经前端转发后，补全产品树映射与 keyword 兜底（对齐 smart-search）。"""
+    from app.services.case_mapper import normalize_query
+
+    slot_data = {
+        k: getattr(payload, k)
+        for k in _SEARCH_CONSTRAINT_KEYS | {"reasoning"}
+        if getattr(payload, k, None) not in (None, "", [])
+    }
+    augmented = _augment_ai_search_slots(payload.user_text, slot_data)
+    if not _has_search_constraint(augmented):
+        kw = normalize_query(payload.user_text)
+        if kw:
+            augmented["keyword"] = kw
+    return payload.model_copy(update=augmented)
 
 
 def _build_agent_request(

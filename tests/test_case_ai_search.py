@@ -3,7 +3,12 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.case_ai_search import _augment_ai_search_slots, _extract_json_object
+from app.services.case_ai_search import (
+    _augment_ai_search_slots,
+    _extract_json_object,
+    augment_agent_sql_search_request,
+)
+from app.schemas.case import CaseAgentSqlSearchRequest
 
 
 def test_extract_json_plain():
@@ -40,3 +45,12 @@ def test_augment_moves_solution_like_product_to_product_filter():
     out = _augment_ai_search_slots(query, slots)
     assert out.get("product_filter") == "国产化交换机"
     assert "solution_like" not in out
+
+
+def test_augment_agent_sql_request_fills_wifi7_keyword_when_slots_empty():
+    payload = CaseAgentSqlSearchRequest(
+        user_text="WIFI7案例有哪些",
+        reasoning="仅说明意图",
+    )
+    out = augment_agent_sql_search_request(payload)
+    assert out.keyword == "WIFI7"

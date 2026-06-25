@@ -118,6 +118,8 @@ def _apply_agent_sql_filters(model, payload: CaseAgentSqlSearchRequest, *, table
             or_(
                 model.customer_name.ilike(q),
                 model.project_scene.ilike(q),
+                model.industry_major.ilike(q),
+                model.industry_minor.ilike(q),
                 model.requirements.ilike(q),
                 model.solution.ilike(q),
             )
@@ -131,6 +133,9 @@ def agent_sql_search_cases(
     payload: CaseAgentSqlSearchRequest,
     user: CaseUserContext | None = None,
 ) -> CaseSearchResponse:
+    from app.services.case_ai_search import augment_agent_sql_search_request
+
+    payload = augment_agent_sql_search_request(payload)
     page_size = max(payload.page_size, 1)
     office_region = user.office_region if user else None
 
@@ -174,7 +179,9 @@ def agent_sql_search_cases(
         meta={
             "typeLabel": type_label,
             "actionText": action_text,
-            "resultMeta": f"当前{type_label}匹配 {total} 条",
+            "resultMeta": (
+                f"当前{type_label}匹配 {total} 条，每页 {page_size} 条，当前第 {page} 页，{action_text}"
+            ),
             "agentReasoning": payload.reasoning,
             "userText": payload.user_text,
         },
