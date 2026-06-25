@@ -1,5 +1,5 @@
 node_modules/
-dist/
+# dist/ 纳入版本库：filebase /case/ 流水线部署 dw_web 独立构建产物（非根目录 dist/）
 .env
 .env.local
 *.log
