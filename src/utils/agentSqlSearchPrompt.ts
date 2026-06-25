@@ -6,8 +6,9 @@ export function normalizeCaseSearchQuery(text: string): string {
 }
 
 /**
- * 智能搜索 Agent 提示词：先基于知识库写总结，再输出 SQL 填槽 JSON。
- * 填槽字段与 dw_api/sql/case_query_ai_search.sql、POST /cases/agent/sql-search 对齐。
+ * 智能搜索单轮 user 消息：同一 Agent 完成两件事（能力在模板/Skill 中已具备）：
+ * - 【总结】检索案例知识库分片后自行总结
+ * - 【填槽】依据案例库表结构生成 SQL 填槽 JSON，供前端转发 sql-search
  */
 export function buildAgentSqlSearchPrompt(params: {
   query: string
@@ -23,36 +24,22 @@ export function buildAgentSqlSearchPrompt(params: {
       ? `分页：第 ${params.page} 页，每页 ${params.pageSize} 条。`
       : ''
 
-  return `【任务】完成两件事（须先检索已绑定的案例知识库分片，再填槽）：
-1. 根据知识库检索到的案例分片，写 2～4 句中文总结（面向销售同事，概括匹配方向与代表场景；只能引用分片内容，禁止编造；禁止出现 industry_like、scale_bucket、sql 等字段名）
-2. 输出 SQL 填槽 JSON，供程序调用 case_query_ai_search.sql 检索结构化案例列表
+  return `【本轮：客户案例智能搜索】
+由你（已具备案例知识库 + 案例库 SQL 填槽 schema）一次完成两项输出，前端分别解析使用：
+
+A. 【总结】先检索已绑定的案例知识库，仅根据命中的分片原文写 2～4 句中文（面向销售；禁止未检索到分片时用常识/意图推断编造）
+B. 【填槽】根据案例表结构理解用户问题，输出 case_query_ai_search.sql 填槽 JSON（程序将据此执行 sql-search 展示列表）
 
 【用户问题】${query}
 
-【系统已固定，勿写入 JSON】检索范围=${typeLabel}；排序=${params.sort}。${pageHint}
+【页面固定参数，勿写入填槽 JSON】列表范围=${typeLabel}；排序=${params.sort}。${pageHint}
 
-【输出格式 — 违反则视为失败】
-先输出：
+【输出格式 — 两段之间禁止穿插其它内容】
 【总结】
-（纯中文 2～4 句，勿用 markdown 代码块）
-
-再输出：
-【填槽】
-（单独一行 JSON，首字符 {，末字符 }；reasoning 仅内部简述，勿重复总结正文）
-
-【填槽规则】
-1. 不要输出 sort、type、page 字段
-2. 产品名（无线产品、国产化交换机等）→ 只填 product_filter
-3. 教育/学校 → industry_major_in 为 ["普教","高教"]，keyword 留空
-4. 体量大/规模最大 → scale_bucket 或 device_min，排序由系统处理
-5. 无法检索 → {"refused":true,"reasoning":"原因"}
-
-【可填字段】reasoning, province_core, city_like, industry_like, industry_major_in, product_filter, solution_like, requirements_like, device_min, device_max, scale_bucket, prestige_l2, prestige_domain, customer_like, keyword
-
-【示例】
-【总结】
-制造业大型项目多集中在华南、华东等区域，常见场景包括厂区无线覆盖、AGV 承载与智能工厂网络建设。
+（仅纯中文，勿含 { } 或 JSON）
 
 【填槽】
-{"reasoning":"制造业行业与大规模设备","industry_like":"制造业","scale_bucket":"大型"}`
+（仅一行 JSON，首字符 {，末字符 }；勿用 markdown 代码块包裹）
+
+【填槽字段】reasoning, province_core, city_like, industry_like, industry_major_in, product_filter, solution_like, requirements_like, device_min, device_max, scale_bucket, prestige_l2, prestige_domain, customer_like, keyword`
 }

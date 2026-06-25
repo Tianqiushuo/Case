@@ -247,6 +247,7 @@ function isSlotPayload(value: unknown): value is Record<string, unknown> {
   if (obj.refused) return true
   if (Array.isArray(obj.items) && typeof obj.total === 'number') return false
   if (obj.type === 'message' || obj.type === 'tool_use' || obj.type === 'tool_result') return false
+  if ('summary' in obj || 'aiSummary' in obj || 'chunks' in obj) return false
   return [...SLOT_FIELDS].some((key) => {
     const v = obj[key]
     return v != null && v !== ''
@@ -302,7 +303,8 @@ function pickSlots(obj: Record<string, unknown>): Record<string, unknown> {
 }
 
 function extractAgentSqlSlotsFromText(text: string): Record<string, unknown> | null {
-  const trimmed = (text || '').trim().replace(/【填槽】\s*/gi, '').trim()
+  const fillSection = sliceFillSlotSection(text)
+  const trimmed = (fillSection ?? text).trim().replace(/【填槽】\s*/gi, '').trim()
   if (!trimmed) return null
 
   const fencedMatches = [...trimmed.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)]
@@ -343,6 +345,23 @@ function extractAgentSqlSlotsFromText(text: string): Record<string, unknown> | n
   return null
 }
 
+function sliceSummarySection(text: string): string | null {
+  const trimmed = (text || '').trim()
+  const beforeFill = trimmed.match(/【总结】\s*([\s\S]*?)(?=【填槽】)/i)
+  if (beforeFill) return beforeFill[1].trim()
+
+  const afterFill = trimmed.match(/【填槽】[\s\S]*?\}\s*【总结】\s*([\s\S]*?)$/i)
+  if (afterFill) return afterFill[1].trim()
+
+  return null
+}
+
+/** 仅取【填槽】段，避免总结正文或 KB 分片里的 JSON 被误识别为填槽 */
+function sliceFillSlotSection(text: string): string | null {
+  const m = (text || '').match(/【填槽】\s*([\s\S]*)/i)
+  return m?.[1]?.trim() || null
+}
+
 function cleanAgentSummaryText(text: string): string {
   return (text || '')
     .replace(/```[\s\S]*?```/g, '')
@@ -353,48 +372,17 @@ function cleanAgentSummaryText(text: string): string {
     .trim()
 }
 
-function findSlotJsonStart(text: string): number {
-  const objectStrings = collectJsonObjectStrings(text)
-  for (let i = objectStrings.length - 1; i >= 0; i -= 1) {
-    const blob = objectStrings[i]
-    const parsed = tryParseJson(blob)
-    if (parsed && typeof parsed === 'object' && isSlotPayload(parsed)) {
-      const idx = text.indexOf(blob)
-      if (idx >= 0) return idx
-    }
-    const loose = parseLooseSlotObject(blob)
-    if (loose && isSlotPayload(loose)) {
-      const idx = text.indexOf(blob)
-      if (idx >= 0) return idx
-    }
-  }
-  const fillSlot = text.search(/【填槽】\s*\{/)
-  if (fillSlot >= 0) return fillSlot
-  const lastBrace = text.lastIndexOf('{')
-  return lastBrace >= 0 ? lastBrace : text.length
-}
-
 function extractAgentSummaryFromText(text: string): string | null {
-  const trimmed = (text || '').trim()
-  if (!trimmed) return null
-
-  const marked = trimmed.match(/【总结】\s*([\s\S]*?)(?=【填槽】|```(?:json)?\s*\{|\n\s*\{|$)/i)
-  if (marked) {
-    const summary = cleanAgentSummaryText(marked[1])
+  const section = sliceSummarySection(text)
+  if (section) {
+    const summary = cleanAgentSummaryText(section)
     if (summary.length >= 8) return summary
-  }
-
-  const slotStart = findSlotJsonStart(trimmed)
-  if (slotStart > 0) {
-    const before = trimmed.slice(0, slotStart)
-    const summary = cleanAgentSummaryText(before)
-    if (summary.length >= 8 && !summary.startsWith('{')) return summary
   }
 
   return null
 }
 
-/** 从 Agent 流式响应中提取知识库总结（【总结】段或填槽 JSON 前的自然语言）。 */
+/** 从 Agent 流式响应中提取【总结】（由 Agent 检索案例知识库后生成）。 */
 export function extractAgentSummary(raw: string): string | null {
   const trimmed = (raw || '').trim()
   if (!trimmed) return null

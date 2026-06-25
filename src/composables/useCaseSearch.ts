@@ -32,7 +32,7 @@ const SEARCH_MODE_LABEL: Record<SearchMode, string> = {
 }
 
 const SMART_SEARCH_LOADING_META = '【智能搜索】AI检索中…'
-const AI_SUMMARY_LOADING = '正在检索知识库并生成总结…'
+const AI_SUMMARY_LOADING = '正在检索案例知识库并生成总结…'
 
 function createEmptyFilters(): SelectedFilters {
   return {
@@ -190,7 +190,7 @@ export function useCaseSearch() {
       aiSummary.value =
         data.aiSummary ||
         (data.total > 0
-          ? `已为您匹配 ${data.total} 条相关案例，详见下方列表。`
+          ? `已匹配 ${data.total} 条案例，详见下方列表。`
           : '未找到匹配案例，可尝试放宽筛选条件或调整描述。')
       resultMeta.value = formatResultMeta('smart', data.total, data.meta.resultMeta)
     } catch (err) {
