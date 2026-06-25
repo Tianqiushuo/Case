@@ -165,8 +165,6 @@ def agent_sql_search_cases(
 
     type_label = "标准案例" if payload.type == "standard" else "非标准案例"
     action_text = "点击卡片查看详情。" if payload.type == "standard" else "仅展示信息，无详情入口。"
-    reasoning_note = f"（{payload.reasoning[:80]}）" if payload.reasoning else ""
-
     return CaseSearchResponse(
         items=page_items,
         total=total,
@@ -176,7 +174,7 @@ def agent_sql_search_cases(
         meta={
             "typeLabel": type_label,
             "actionText": action_text,
-            "resultMeta": f"当前{type_label}匹配 {total} 条{reasoning_note}",
+            "resultMeta": f"当前{type_label}匹配 {total} 条",
             "agentReasoning": payload.reasoning,
             "userText": payload.user_text,
         },
