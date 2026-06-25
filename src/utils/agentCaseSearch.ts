@@ -143,15 +143,19 @@ const SLOT_FIELDS = new Set([
   'prestige_domain',
   'customer_like',
   'keyword',
-  'sort',
-  'type',
 ])
 
 function isSlotPayload(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== 'object') return false
   const obj = value as Record<string, unknown>
   if (obj.refused) return false
-  return [...SLOT_FIELDS].some((key) => key in obj)
+  if (Array.isArray(obj.items)) return false
+  // 广场流式块常带 type:"message"，不能当作 SQL 填槽
+  if (obj.type != null && obj.type !== 'standard' && obj.type !== 'nonstandard') return false
+  return [...SLOT_FIELDS].some((key) => {
+    const v = obj[key]
+    return v != null && v !== ''
+  })
 }
 
 function pickSlots(obj: Record<string, unknown>): Record<string, unknown> {

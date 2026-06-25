@@ -264,19 +264,46 @@ export async function agentSqlSearchCases(params: {
   slots?: Record<string, unknown>
 }) {
   const payload = {
+    ...pickAgentSqlSlotFields(params.slots),
     user_text: params.userText,
     reasoning: params.reasoning,
     type: params.type,
     sort: params.sort,
     page: params.page,
     page_size: params.pageSize,
-    ...(params.slots || {}),
   }
   const data = await request<ApiSearchResponse>(CASE_API.agentSqlSearch, {
     method: 'POST',
     body: JSON.stringify(payload),
   })
   return mapSearchResponse(data)
+}
+
+/** 仅合并 SQL 填槽字段；禁止 Agent 流里的 type:message 等元数据覆盖请求体 */
+function pickAgentSqlSlotFields(slots?: Record<string, unknown>): Record<string, unknown> {
+  if (!slots) return {}
+  const allowed = [
+    'province_core',
+    'city_like',
+    'industry_like',
+    'industry_major_in',
+    'product_filter',
+    'solution_like',
+    'requirements_like',
+    'device_min',
+    'device_max',
+    'scale_bucket',
+    'prestige_l2',
+    'prestige_domain',
+    'customer_like',
+    'keyword',
+  ] as const
+  const out: Record<string, unknown> = {}
+  for (const key of allowed) {
+    const value = slots[key]
+    if (value != null && value !== '') out[key] = value
+  }
+  return out
 }
 
 export async function smartSearchCases(params: {
