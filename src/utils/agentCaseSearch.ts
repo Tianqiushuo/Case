@@ -23,6 +23,100 @@ function tryParseJson(text: string): unknown | null {
   }
 }
 
+/** 从可能含未转义引号的 Agent 输出中，宽松提取填槽字段 */
+function parseLooseSlotObject(blob: string): Record<string, unknown> | null {
+  const out: Record<string, unknown> = {}
+
+  const simpleField = (key: string) => {
+    const m = blob.match(new RegExp(`"${key}"\\s*:\\s*"([^"\\n\\r]+)"`))
+    return m?.[1]?.trim()
+  }
+
+  for (const key of [
+    'product_filter',
+    'province_core',
+    'city_like',
+    'industry_like',
+    'solution_like',
+    'requirements_like',
+    'scale_bucket',
+    'prestige_l2',
+    'prestige_domain',
+    'customer_like',
+    'keyword',
+  ]) {
+    const v = simpleField(key)
+    if (v) out[key] = v
+  }
+
+  const deviceMin = blob.match(/"device_min"\s*:\s*(\d+)/)
+  if (deviceMin) out.device_min = Number(deviceMin[1])
+
+  const deviceMax = blob.match(/"device_max"\s*:\s*(\d+)/)
+  if (deviceMax) out.device_max = Number(deviceMax[1])
+
+  const majorIn = blob.match(/"industry_major_in"\s*:\s*(\[[^\]]*\])/)
+  if (majorIn) {
+    const parsed = tryParseJson(majorIn[1])
+    if (Array.isArray(parsed) && parsed.length) out.industry_major_in = parsed
+  }
+
+  const refused = /"refused"\s*:\s*true/i.test(blob)
+  if (refused) {
+    const reason = blob.match(/"reasoning"\s*:\s*"(.+?)"\s*[,}]/s)?.[1]
+    return { refused: true, reasoning: reason?.replace(/"/g, '') || '无法检索' }
+  }
+
+  const reasoningBeforeField = blob.match(
+    /"reasoning"\s*:\s*"(.+?)"\s*,\s*"(?:product_filter|province_core|keyword|industry_like|industry_major_in|customer_like|solution_like)"/s,
+  )
+  if (reasoningBeforeField) {
+    out.reasoning = reasoningBeforeField[1].replace(/"/g, '')
+  } else {
+    const r = simpleField('reasoning')
+    if (r) out.reasoning = r
+  }
+
+  if (!Object.keys(out).length) return null
+  if (!out.reasoning) out.reasoning = 'Agent 填槽检索'
+  return out
+}
+
+function collectJsonObjectStrings(raw: string): string[] {
+  const found: string[] = []
+  let depth = 0
+  let start = -1
+  let inString = false
+  let escaped = false
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i]
+    if (inString) {
+      if (escaped) escaped = false
+      else if (ch === '\\') escaped = true
+      else if (ch === '"') inString = false
+      continue
+    }
+    if (ch === '"') {
+      inString = true
+      continue
+    }
+    if (ch === '{') {
+      if (depth === 0) start = i
+      depth += 1
+      continue
+    }
+    if (ch === '}' && depth > 0) {
+      depth -= 1
+      if (depth === 0 && start >= 0) {
+        found.push(raw.slice(start, i + 1))
+        start = -1
+      }
+    }
+  }
+  return found
+}
+
 function collectJsonObjects(raw: string): unknown[] {
   const found: unknown[] = []
   let depth = 0
@@ -148,9 +242,8 @@ const SLOT_FIELDS = new Set([
 function isSlotPayload(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== 'object') return false
   const obj = value as Record<string, unknown>
-  if (obj.refused) return false
+  if (obj.refused) return true
   if (Array.isArray(obj.items)) return false
-  // 广场流式块常带 type:"message"，不能当作 SQL 填槽
   if (obj.type != null && obj.type !== 'standard' && obj.type !== 'nonstandard') return false
   return [...SLOT_FIELDS].some((key) => {
     const v = obj[key]
@@ -172,6 +265,28 @@ export function extractAgentSqlSlots(raw: string): Record<string, unknown> | nul
   const trimmed = (raw || '').trim()
   if (!trimmed) return null
 
+  const fencedMatches = [...trimmed.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)]
+  for (let i = fencedMatches.length - 1; i >= 0; i -= 1) {
+    const block = fencedMatches[i][1].trim()
+    const parsed = tryParseJson(block)
+    if (parsed && typeof parsed === 'object' && isSlotPayload(parsed)) {
+      return pickSlots(parsed as Record<string, unknown>)
+    }
+    const loose = parseLooseSlotObject(block)
+    if (loose && isSlotPayload(loose)) return pickSlots(loose)
+  }
+
+  const objectStrings = collectJsonObjectStrings(trimmed)
+  for (let i = objectStrings.length - 1; i >= 0; i -= 1) {
+    const blob = objectStrings[i]
+    const parsed = tryParseJson(blob)
+    if (parsed && typeof parsed === 'object' && isSlotPayload(parsed)) {
+      return pickSlots(parsed as Record<string, unknown>)
+    }
+    const loose = parseLooseSlotObject(blob)
+    if (loose && isSlotPayload(loose)) return pickSlots(loose)
+  }
+
   const objects = collectJsonObjects(trimmed)
   for (let i = objects.length - 1; i >= 0; i -= 1) {
     const obj = objects[i]
@@ -179,18 +294,24 @@ export function extractAgentSqlSlots(raw: string): Record<string, unknown> | nul
     const record = obj as Record<string, unknown>
     if (isSlotPayload(record)) return pickSlots(record)
 
-    for (const key of ['arguments', 'input', 'parameters', 'payload', 'data']) {
+    for (const key of ['arguments', 'input', 'parameters', 'payload', 'data', 'text', 'content']) {
       const nested = record[key]
       if (nested && typeof nested === 'object' && isSlotPayload(nested)) {
         return pickSlots(nested as Record<string, unknown>)
       }
       if (typeof nested === 'string') {
-        const parsed = tryParseJson(nested)
-        if (parsed && typeof parsed === 'object' && isSlotPayload(parsed)) {
-          return pickSlots(parsed as Record<string, unknown>)
-        }
+        const fromText = extractAgentSqlSlots(nested)
+        if (fromText) return fromText
       }
     }
   }
+
+  const lastBrace = trimmed.lastIndexOf('{')
+  if (lastBrace >= 0) {
+    const tail = trimmed.slice(lastBrace)
+    const loose = parseLooseSlotObject(tail)
+    if (loose && isSlotPayload(loose)) return pickSlots(loose)
+  }
+
   return null
 }

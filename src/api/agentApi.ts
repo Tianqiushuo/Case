@@ -188,6 +188,9 @@ export async function agentSmartSearchCases(params: {
   if (!slots) {
     throw new Error('AI 未返回可解析的检索条件，请稍后重试')
   }
+  if (slots.refused) {
+    throw new Error(String(slots.reasoning || 'AI 无法解析该检索条件'))
+  }
 
   return agentSqlSearchCases({
     userText: query,

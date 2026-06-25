@@ -6,7 +6,7 @@ export function normalizeCaseSearchQuery(text: string): string {
 }
 
 /**
- * 将客户问题包装为「直接输出 SQL 填槽 JSON」的 Agent 提示词。
+ * 将客户问题包装为「只输出一行 SQL 填槽 JSON」的 Agent 提示词。
  * 字段与 dw_api/sql/case_query_ai_search.sql、POST /cases/agent/sql-search 对齐。
  */
 export function buildAgentSqlSearchPrompt(params: {
@@ -20,31 +20,31 @@ export function buildAgentSqlSearchPrompt(params: {
   const typeLabel = params.type === 'standard' ? '标准案例' : '非标准案例'
   const pageHint =
     params.page && params.page > 1 && params.pageSize
-      ? `\n分页：第 ${params.page} 页，每页 ${params.pageSize} 条（仅影响前端展示，填槽可忽略 page）。`
+      ? `分页：第 ${params.page} 页，每页 ${params.pageSize} 条。`
       : ''
 
-  return `你是客户案例检索 SQL 填槽器。根据下方「用户问题」解析检索意图，直接输出唯一 JSON 对象，用于拼入案例库查询 SQL（case_query_ai_search.sql 参数区）。禁止输出 markdown 代码块、禁止输出原始 SQL 字符串、禁止任何 JSON 以外的说明文字。
+  return `【任务】把用户问题转成案例库 SQL 填槽 JSON（对应 case_query_ai_search.sql 的 @变量），供程序解析。你不是聊天助手。
 
-用户问题：${query}
+【用户问题】${query}
 
-当前检索：${typeLabel}（type 填 "${params.type}"）；排序偏好 "${params.sort}"。${pageHint}
+【系统已固定，勿写入 JSON】检索范围=${typeLabel}；排序=${params.sort}。${pageHint}
 
-可用 JSON 字段（未使用可省略或 null）：
-reasoning, province_core, city_like, industry_like, industry_major_in,
-product_filter, solution_like, requirements_like,
-device_min, device_max, scale_bucket,
-prestige_l2, prestige_domain, customer_like, keyword,
-sort（"综合排序" 或 "按照规模排序"）, type（"standard" 或 "nonstandard"）
+【输出格式 — 违反则视为失败】
+1. 只输出一行 JSON，首字符 {，末字符 }；禁止 markdown、禁止代码块、禁止英文、禁止思考过程（禁止 Let me / analyze / construct）
+2. reasoning 用简短中文（1 句），禁止出现英文双引号字符 "；禁止在 reasoning 里用引号包裹产品名
+3. 不要输出 sort、type、page 字段
+4. 产品名（无线产品、国产化交换机、NAP 等）→ 只填 product_filter，禁止 keyword / solution_like
+5. 教育/学校 → industry_major_in 为 ["普教","高教"]，keyword 留空
+6. 无法检索 → {"refused":true,"reasoning":"原因"}
 
-规则：
-1. reasoning 必填，1-3 句中文说明填槽依据
-2. 教育/教育案例/学校 → industry_major_in=["普教","高教"]，keyword 留空
-3. 产品名（如国产化交换机、NAP、安视交换机）→ 必须用 product_filter；禁止写入 keyword 或 solution_like
-4. 985/世界500强 → prestige_l2 + prestige_domain
-5. 问最大/规模最大/体量最大 → sort="按照规模排序"
-6. 金融类 → industry_like:"金融" 或 customer_like，勿用 keyword 代替行业约束
-7. 禁止查询成交金额/合同额；若用户只问金额，reasoning 说明不可查
-8. 若完全无法检索，输出 {"refused": true, "reasoning": "原因"}
+【可填字段】reasoning（必填）, province_core, city_like, industry_like, industry_major_in, product_filter, solution_like, requirements_like, device_min, device_max, scale_bucket, prestige_l2, prestige_domain, customer_like, keyword
 
-只输出 JSON。`
+【正确示例】
+用户问题：应用了无线产品的案例
+{"reasoning":"产品词无线产品写入 product_filter","product_filter":"无线产品"}
+
+用户问题：河南教育行业 985 高校
+{"reasoning":"省份河南、教育大类、985知名度","province_core":"河南","industry_major_in":["普教","高教"],"prestige_l2":"985","prestige_domain":"教育"}
+
+现在只输出一行 JSON：`
 }
