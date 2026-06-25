@@ -1,6 +1,8 @@
 """Agent Skill 参数化 SQL 检索（对齐 sql/case_query_ai_search.sql，禁止执行原始 SQL 字符串）。"""
 from __future__ import annotations
 
+import logging
+
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
@@ -14,6 +16,8 @@ from app.services.case_search import (
     _product_affiliation_filter_clauses,
     _province_filter,
 )
+
+logger = logging.getLogger(__name__)
 
 _SCALE_BUCKET_MAP = {
     "100以下": (0, 99),
@@ -148,6 +152,14 @@ def agent_sql_search_cases(
     payload = augment_agent_sql_search_request(payload)
     page_size = max(payload.page_size, 1)
     office_region = user.office_region if user else None
+    logger.info(
+        "agent sql-search user=%s query=%r product_filter=%s keyword=%s type=%s",
+        user.work_no if user else "-",
+        payload.user_text,
+        payload.product_filter,
+        payload.keyword,
+        payload.type,
+    )
 
     if payload.type == "standard":
         base = select(SalesCase)
@@ -180,6 +192,12 @@ def agent_sql_search_cases(
 
     type_label = "标准案例" if payload.type == "standard" else "非标准案例"
     action_text = "点击卡片查看详情。" if payload.type == "standard" else "仅展示信息，无详情入口。"
+    logger.info(
+        "agent sql-search done query=%r total=%s page=%s",
+        payload.user_text,
+        total,
+        page,
+    )
     return CaseSearchResponse(
         items=page_items,
         total=total,
