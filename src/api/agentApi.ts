@@ -3,8 +3,9 @@ import { agentSqlSearchCases, mapApiSearchResponse } from './caseApi'
 import {
   CASE_AGENT_TEMPLATE_ID,
   clearAgentSession,
-  loadAgentSession,
-  saveAgentSession,
+  loadAgentCredentials,
+  saveAgentCredentials,
+  type AgentCredentials,
   type AgentSession,
 } from '../config/agentConfig'
 import type { SortOption, TypeFilter } from '../types/case'
@@ -43,7 +44,7 @@ function buildChatInput(text: string) {
   ]
 }
 
-async function provisionAgent(userCode: string): Promise<AgentSession> {
+async function provisionAgent(userCode: string): Promise<AgentCredentials> {
   const response = await fetch(`${API_BASE}${AGENT_API.provision}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -59,30 +60,66 @@ async function provisionAgent(userCode: string): Promise<AgentSession> {
   }
 
   const data = (await response.json()) as ProvisionResult
-  if (data.code !== 0 || !data.token || !data.workspace_id || !data.session_id) {
+  if (data.code !== 0 || !data.token || !data.workspace_id) {
     throw new Error(data.msg || `Agent 接入失败 (${data.code ?? 'unknown'})`)
   }
 
-  const session: AgentSession = {
+  const session: AgentCredentials = {
     userCode,
     token: data.token,
     workspaceId: data.workspace_id,
-    sessionId: data.session_id,
   }
-  saveAgentSession(session)
+  saveAgentCredentials(session)
   return session
+}
+
+async function createAgentSession(creds: AgentCredentials): Promise<number> {
+  const response = await fetch(`${API_BASE}${AGENT_API.session}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${creds.token}`,
+    },
+    body: JSON.stringify({ workspace_id: creds.workspaceId }),
+  })
+
+  if (response.status === 401) {
+    clearAgentSession()
+    throw new Error('AI 会话已失效，请重试')
+  }
+
+  if (!response.ok) {
+    const body = await response.text()
+    throw new Error(body || `创建 Agent 会话失败: HTTP ${response.status}`)
+  }
+
+  const data = (await response.json()) as { session_id?: number }
+  if (!data.session_id) {
+    throw new Error('创建 Agent 会话失败：未返回 session_id')
+  }
+  return data.session_id
 }
 
 export async function ensureAgentSession(userCode: string, force = false): Promise<AgentSession> {
   const code = userCode.trim()
   if (!code) throw new Error('未获取到工号，请重新登录')
 
-  if (!force) {
-    const cached = loadAgentSession(code)
-    if (cached) return cached
+  let creds = !force ? loadAgentCredentials(code) : null
+  if (!creds) {
+    creds = await provisionAgent(code)
   }
 
-  return provisionAgent(code)
+  try {
+    const sessionId = await createAgentSession(creds)
+    return { ...creds, sessionId }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('会话已失效')) {
+      creds = await provisionAgent(code)
+      const sessionId = await createAgentSession(creds)
+      return { ...creds, sessionId }
+    }
+    throw err
+  }
 }
 
 async function readAgentStreamBuffer(

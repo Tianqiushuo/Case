@@ -19,5 +19,6 @@ export const CASE_API = {
 /** 广场直用 Agent（基座 Flask 已有 provision / chat 代理，无需升级 Flask 发新接口） */
 export const AGENT_API = {
   provision: '/sf/api/agent/provision',
+  session: '/sf/api/agent/session',
   chat: '/sf/api/agent/chat',
 } as const
