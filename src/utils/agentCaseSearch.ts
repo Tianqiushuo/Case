@@ -372,6 +372,43 @@ function cleanAgentSummaryText(text: string): string {
     .trim()
 }
 
+const SUMMARY_INSTRUCTION_LEAK =
+  /\b(i must not|i should state|must not fabricate|fabricate content|common sense|intent inference|no relevant|chunks? (were|was) not found|case documents were found)\b/i
+
+function looksLikeAgentInstructionLeak(text: string): boolean {
+  const t = (text || '').trim()
+  if (!t) return true
+  if (SUMMARY_INSTRUCTION_LEAK.test(t)) return true
+  if (/^:\s/.test(t) || /\n-\s*For\s*$/i.test(t)) return true
+
+  const cjk = (t.match(/[\u4e00-\u9fff]/g) || []).length
+  const latin = (t.match(/[a-zA-Z]/g) || []).length
+  if (cjk === 0 && latin >= 8) return true
+  if (latin >= 24 && cjk < 6) return true
+  return false
+}
+
+function pickChineseSummaryLines(text: string): string | null {
+  const lines = (text || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const chinese = lines.filter((line) => {
+    const cjk = (line.match(/[\u4e00-\u9fff]/g) || []).length
+    return cjk >= 4 && !looksLikeAgentInstructionLeak(line)
+  })
+  if (!chinese.length) return null
+  return chinese.join(' ')
+}
+
+function isValidAgentSummary(text: string): boolean {
+  const summary = cleanAgentSummaryText(text)
+  if (summary.length < 8 || summary.startsWith('{')) return false
+  if (looksLikeAgentInstructionLeak(summary)) return false
+  if (!/[\u4e00-\u9fff]/.test(summary)) return false
+  return true
+}
+
 function findSlotJsonStart(text: string): number {
   const objectStrings = collectJsonObjectStrings(text)
   for (let i = objectStrings.length - 1; i >= 0; i -= 1) {
@@ -396,20 +433,28 @@ function findSlotJsonStart(text: string): number {
 function extractAgentSummaryFromText(text: string): string | null {
   const section = sliceSummarySection(text)
   if (section) {
+    const chineseOnly = pickChineseSummaryLines(section)
+    if (chineseOnly && isValidAgentSummary(chineseOnly)) return chineseOnly
     const summary = cleanAgentSummaryText(section)
-    if (summary.length >= 8) return summary
+    if (isValidAgentSummary(summary)) return summary
   }
 
   const fillMarker = text.search(/【填槽】/i)
   if (fillMarker > 0) {
-    const beforeFill = cleanAgentSummaryText(text.slice(0, fillMarker))
-    if (beforeFill.length >= 8 && !beforeFill.startsWith('{')) return beforeFill
+    const beforeFill = text.slice(0, fillMarker)
+    const chineseOnly = pickChineseSummaryLines(beforeFill)
+    if (chineseOnly && isValidAgentSummary(chineseOnly)) return chineseOnly
+    const summary = cleanAgentSummaryText(beforeFill)
+    if (isValidAgentSummary(summary)) return summary
   }
 
   const slotStart = findSlotJsonStart(text)
   if (slotStart > 0) {
-    const beforeSlots = cleanAgentSummaryText(text.slice(0, slotStart))
-    if (beforeSlots.length >= 8 && !beforeSlots.startsWith('{')) return beforeSlots
+    const beforeSlots = text.slice(0, slotStart)
+    const chineseOnly = pickChineseSummaryLines(beforeSlots)
+    if (chineseOnly && isValidAgentSummary(chineseOnly)) return chineseOnly
+    const summary = cleanAgentSummaryText(beforeSlots)
+    if (isValidAgentSummary(summary)) return summary
   }
 
   return null
