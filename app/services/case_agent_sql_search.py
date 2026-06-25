@@ -62,14 +62,24 @@ def _apply_agent_sql_filters(model, payload: CaseAgentSqlSearchRequest, *, table
     product = _text_or_none(payload.product_filter)
     if product:
         prod_clauses = _product_affiliation_filter_clauses(model.product_affiliation, [product])
-        text_clauses = [
-            _like(model.solution, product),
-            _like(model.requirements, product),
-        ]
         if prod_clauses:
-            clauses.append(or_(*prod_clauses, *text_clauses))
+            from app.services.case_ai_search import is_catalog_product_filter_term
+
+            if is_catalog_product_filter_term(product):
+                clauses.append(or_(*prod_clauses))
+            else:
+                text_clauses = [
+                    _like(model.solution, product),
+                    _like(model.requirements, product),
+                ]
+                clauses.append(or_(*prod_clauses, *text_clauses))
         else:
-            clauses.append(or_(*text_clauses))
+            clauses.append(
+                or_(
+                    _like(model.solution, product),
+                    _like(model.requirements, product),
+                )
+            )
 
     solution = _text_or_none(payload.solution_like)
     if solution:

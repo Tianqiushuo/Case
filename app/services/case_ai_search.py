@@ -31,6 +31,12 @@ _SEARCH_CONSTRAINT_KEYS = _SLOT_FIELDS - {
     "sort",
 }
 
+# 口语/写法变体 → 产品筛选树标准标签（与条件搜索 product 多选一致）
+_PRODUCT_QUERY_ALIAS_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"wifi\s*[-_]?\s*7", re.I), "Wi-Fi 7"),
+    (re.compile(r"wi[\s-]?fi\s*7", re.I), "Wi-Fi 7"),
+)
+
 _SYSTEM_PROMPT = """你是客户案例检索 SQL 填槽器。根据用户自然语言，输出唯一 JSON 对象（不要 markdown 代码块，不要额外说明）。
 
 可用字段（未使用可省略或 null）：
@@ -149,10 +155,28 @@ def _product_filter_terms() -> tuple[str, ...]:
     return tuple(sorted(terms, key=len, reverse=True))
 
 
+def _match_product_alias(text: str) -> str | None:
+    body = (text or "").strip()
+    if not body:
+        return None
+    for pattern, label in _PRODUCT_QUERY_ALIAS_PATTERNS:
+        if pattern.search(body):
+            return label
+    return None
+
+
+def is_catalog_product_filter_term(term: str) -> bool:
+    label = (term or "").strip()
+    return bool(label) and label in _product_filter_terms()
+
+
 def _find_product_term(text: str) -> str | None:
     body = (text or "").strip()
     if not body:
         return None
+    alias = _match_product_alias(body)
+    if alias:
+        return alias
     for term in _product_filter_terms():
         if term in body:
             return term
@@ -183,6 +207,10 @@ def _augment_ai_search_slots(query: str, slots: dict[str, Any]) -> dict[str, Any
         if product_in_kw:
             matched = matched or product_in_kw
             kw = kw.replace(product_in_kw, "").strip()
+        alias_in_kw = _match_product_alias(kw)
+        if alias_in_kw:
+            matched = matched or alias_in_kw
+            kw = ""
         for noise in ("案例", "的", "使用", "了", "行业", "相关", "有关"):
             kw = kw.replace(noise, "").strip()
         if matched and not out.get("product_filter"):
@@ -210,6 +238,20 @@ def _has_search_constraint(slots: dict[str, Any]) -> bool:
     return False
 
 
+def _promote_product_aliases(query: str, slots: dict[str, Any]) -> dict[str, Any]:
+    """将 wifi7 等口语映射为产品树标签，与条件搜索 product 筛选一致。"""
+    out = dict(slots)
+    for src in (query, str(out.get("keyword") or ""), str(out.get("product_filter") or "")):
+        term = _find_product_term(src)
+        if term:
+            out["product_filter"] = term
+            out.pop("keyword", None)
+            out.pop("solution_like", None)
+            out.pop("requirements_like", None)
+            return out
+    return out
+
+
 def augment_agent_sql_search_request(payload: CaseAgentSqlSearchRequest) -> CaseAgentSqlSearchRequest:
     """广场 Agent 填槽经前端转发后，补全产品树映射与 keyword 兜底（对齐 smart-search）。"""
     from app.services.case_mapper import normalize_query
@@ -220,10 +262,19 @@ def augment_agent_sql_search_request(payload: CaseAgentSqlSearchRequest) -> Case
         if getattr(payload, k, None) not in (None, "", [])
     }
     augmented = _augment_ai_search_slots(payload.user_text, slot_data)
+    augmented = _promote_product_aliases(payload.user_text, augmented)
     if not _has_search_constraint(augmented):
-        kw = normalize_query(payload.user_text)
-        if kw:
-            augmented["keyword"] = kw
+        term = _find_product_term(payload.user_text)
+        if term:
+            augmented["product_filter"] = term
+        else:
+            kw = normalize_query(payload.user_text)
+            if kw:
+                term = _find_product_term(kw)
+                if term:
+                    augmented["product_filter"] = term
+                else:
+                    augmented["keyword"] = kw
     return payload.model_copy(update=augmented)
 
 

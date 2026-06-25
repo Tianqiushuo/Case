@@ -6,6 +6,7 @@ import pytest
 from app.services.case_ai_search import (
     _augment_ai_search_slots,
     _extract_json_object,
+    _find_product_term,
     augment_agent_sql_search_request,
 )
 from app.schemas.case import CaseAgentSqlSearchRequest
@@ -53,4 +54,10 @@ def test_augment_agent_sql_request_fills_wifi7_keyword_when_slots_empty():
         reasoning="仅说明意图",
     )
     out = augment_agent_sql_search_request(payload)
-    assert out.keyword == "WIFI7"
+    assert out.product_filter == "Wi-Fi 7"
+    assert out.keyword is None
+
+
+def test_find_product_term_wifi7_alias():
+    assert _find_product_term("wifi7案例有哪些") == "Wi-Fi 7"
+    assert _find_product_term("WIFI7") == "Wi-Fi 7"
