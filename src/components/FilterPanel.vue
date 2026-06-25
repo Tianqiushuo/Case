@@ -24,6 +24,7 @@ const props = defineProps<{
   layout?: 'full' | 'search-only' | 'filters-only'
   searchMode?: 'filter' | 'smart'
   aiSummary?: string
+  aiThinking?: string
   aiSummaryLoading?: boolean
   aiSummaryLoadingText?: string
 }>()
@@ -51,10 +52,21 @@ const showAiReply = computed(
   () =>
     panelLayout.value !== 'filters-only' &&
     props.searchMode === 'smart' &&
-    Boolean(props.aiSummaryLoading || props.aiSummary),
+    Boolean(props.aiSummaryLoading || props.aiSummary || props.aiThinking),
+)
+const aiReplyMode = computed<'thinking' | 'summary' | 'loading'>(() => {
+  if (props.aiThinking) return 'thinking'
+  if (props.aiSummary) return 'summary'
+  return 'loading'
+})
+const aiReplyLabel = computed(() =>
+  aiReplyMode.value === 'thinking' ? 'AI 思考过程' : 'AI 检索总结',
 )
 const aiReplyText = computed(() => {
-  if (props.aiSummaryLoading) return props.aiSummaryLoadingText || '正在生成总结…'
+  if (props.aiThinking) return props.aiThinking
+  if (props.aiSummaryLoading && !props.aiSummary) {
+    return props.aiSummaryLoadingText || '正在检索案例…'
+  }
   return props.aiSummary || ''
 })
 
@@ -95,8 +107,14 @@ function onScaleInput(event: Event) {
         </button>
       </div>
 
-      <div v-if="showAiReply" class="ai-reply-panel" aria-live="polite" aria-label="AI 检索总结">
-        <p class="ai-reply-label">AI 检索总结</p>
+      <div
+        v-if="showAiReply"
+        class="ai-reply-panel"
+        :class="{ 'ai-reply-panel--thinking': aiReplyMode === 'thinking' }"
+        aria-live="polite"
+        :aria-label="aiReplyLabel"
+      >
+        <p class="ai-reply-label">{{ aiReplyLabel }}</p>
         <p class="ai-reply-text">{{ aiReplyText }}</p>
       </div>
 

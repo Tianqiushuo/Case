@@ -66,6 +66,7 @@ export function useCaseSearch() {
   const pageCount = ref(1)
   const resultMeta = ref('加载中…')
   const aiSummary = ref('')
+  const aiThinking = ref('')
   const aiSummaryLoading = ref(false)
 
   const provinceCities = ref<Record<string, string[]>>({})
@@ -172,6 +173,7 @@ export function useCaseSearch() {
     error.value = null
     aiSummaryLoading.value = true
     aiSummary.value = ''
+    aiThinking.value = ''
     resultMeta.value = SMART_SEARCH_LOADING_META
     try {
       const data = await agentSmartSearchCases({
@@ -181,6 +183,18 @@ export function useCaseSearch() {
         sort: sort.value,
         page: currentPage.value,
         pageSize: PAGE_SIZE,
+        onStreamProgress: (state) => {
+          if (requestSeq !== searchRequestSeq) return
+          if (state.phase === 'summary' && state.summary) {
+            aiThinking.value = ''
+            aiSummary.value = state.summary
+            return
+          }
+          if (state.thinking) {
+            aiThinking.value = state.thinking
+            aiSummary.value = ''
+          }
+        },
       })
       if (requestSeq !== searchRequestSeq) return
       pageItems.value = data.items
@@ -200,11 +214,13 @@ export function useCaseSearch() {
       totalCount.value = 0
       pageCount.value = 1
       aiSummary.value = ''
+      aiThinking.value = ''
       resultMeta.value = '【智能搜索】搜索失败，请稍后重试'
     } finally {
       if (requestSeq === searchRequestSeq) {
         loading.value = false
         aiSummaryLoading.value = false
+        aiThinking.value = ''
       }
     }
   }
@@ -271,6 +287,7 @@ export function useCaseSearch() {
     sort.value = '综合排序'
     currentPage.value = 1
     aiSummary.value = ''
+    aiThinking.value = ''
     aiSummaryLoading.value = false
     closeDrawer()
     refreshFilterResults()
@@ -280,6 +297,7 @@ export function useCaseSearch() {
     searchMode.value = 'filter'
     currentPage.value = 1
     aiSummary.value = ''
+    aiThinking.value = ''
     aiSummaryLoading.value = false
     closeDrawer()
     refreshFilterResults()
@@ -367,6 +385,7 @@ export function useCaseSearch() {
   smartSearchLoadingMeta: SMART_SEARCH_LOADING_META,
   aiSummaryLoadingText: AI_SUMMARY_LOADING,
   aiSummary,
+  aiThinking,
   aiSummaryLoading,
     queryExample: QUERY_PLACEHOLDER,
     quickChips: QUICK_CHIPS,

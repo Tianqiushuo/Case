@@ -13,6 +13,8 @@ import {
   extractAgentSqlSlots,
   extractAgentSummary,
   extractCaseSearchFromAgentStream,
+  resolveAgentStreamDisplay,
+  type AgentStreamDisplayState,
 } from '../utils/agentCaseSearch'
 import { buildAgentSqlSearchPrompt, normalizeCaseSearchQuery } from '../utils/agentSqlSearchPrompt'
 import { collectAgentStreamText } from '../utils/agentStream'
@@ -122,9 +124,12 @@ export async function ensureAgentSession(userCode: string, force = false): Promi
   }
 }
 
-async function readAgentStreamBuffer(
+export type AgentStreamProgress = AgentStreamDisplayState
+
+async function streamAgentChatRaw(
   session: AgentSession,
   message: string,
+  onProgress?: (state: AgentStreamProgress) => void,
   signal?: AbortSignal,
 ): Promise<string> {
   const text = message.trim()
@@ -159,15 +164,23 @@ async function readAgentStreamBuffer(
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
-  let buffer = ''
+  let rawBuffer = ''
 
   while (true) {
     const { done, value } = await reader.read()
     if (done) break
-    buffer += decoder.decode(value, { stream: true })
+    rawBuffer += decoder.decode(value, { stream: true })
+    if (!onProgress) continue
+    const streamText = collectAgentStreamText(rawBuffer)
+    onProgress(resolveAgentStreamDisplay(streamText))
   }
 
-  return buffer
+  if (onProgress) {
+    const streamText = collectAgentStreamText(rawBuffer)
+    onProgress(resolveAgentStreamDisplay(streamText))
+  }
+
+  return rawBuffer
 }
 
 export type AgentSmartSearchResult = ReturnType<typeof mapApiSearchResponse> & {
@@ -182,6 +195,7 @@ export async function agentSmartSearchCases(params: {
   page: number
   pageSize: number
   signal?: AbortSignal
+  onStreamProgress?: (state: AgentStreamProgress) => void
 }): Promise<AgentSmartSearchResult> {
   const userCode = params.userCode.trim()
   if (!userCode) throw new Error('未获取到工号，请重新登录')
@@ -200,11 +214,11 @@ export async function agentSmartSearchCases(params: {
   let session = await ensureAgentSession(userCode)
   let raw = ''
   try {
-    raw = await readAgentStreamBuffer(session, agentQuery, params.signal)
+    raw = await streamAgentChatRaw(session, agentQuery, params.onStreamProgress, params.signal)
   } catch (err) {
     if (err instanceof Error && err.message.includes('会话已失效')) {
       session = await ensureAgentSession(userCode, true)
-      raw = await readAgentStreamBuffer(session, agentQuery, params.signal)
+      raw = await streamAgentChatRaw(session, agentQuery, params.onStreamProgress, params.signal)
     } else {
       throw err
     }
@@ -267,8 +281,11 @@ export async function streamAgentChat(
   const text = message.trim()
   if (!text) return
 
-  const raw = await readAgentStreamBuffer(session, text, signal)
-  if (onText && raw) {
+  const raw = await streamAgentChatRaw(session, text, onText ? (state) => {
+    if (state.summary) onText(state.summary)
+    else if (state.thinking) onText(state.thinking)
+  } : undefined, signal)
+  if (onText && raw && !raw.includes('【总结】')) {
     const { extractTextFromStreamChunk } = await import('../utils/agentStream')
     for (const line of raw.split(/\r?\n/)) {
       const chunk = extractTextFromStreamChunk(line)

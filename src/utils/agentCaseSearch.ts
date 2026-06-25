@@ -409,55 +409,76 @@ function isValidAgentSummary(text: string): boolean {
   return true
 }
 
-function findSlotJsonStart(text: string): number {
-  const objectStrings = collectJsonObjectStrings(text)
-  for (let i = objectStrings.length - 1; i >= 0; i -= 1) {
-    const blob = objectStrings[i]
-    const parsed = tryParseJson(blob)
-    if (parsed && typeof parsed === 'object' && isSlotPayload(parsed)) {
-      const idx = text.indexOf(blob)
-      if (idx >= 0) return idx
-    }
-    const loose = parseLooseSlotObject(blob)
-    if (loose && isSlotPayload(loose)) {
-      const idx = text.indexOf(blob)
-      if (idx >= 0) return idx
-    }
-  }
-  const fillSlot = text.search(/【填槽】\s*\{/)
-  if (fillSlot >= 0) return fillSlot
-  const lastBrace = text.lastIndexOf('{')
-  return lastBrace >= 0 ? lastBrace : text.length
-}
-
 function extractAgentSummaryFromText(text: string): string | null {
   const section = sliceSummarySection(text)
-  if (section) {
-    const chineseOnly = pickChineseSummaryLines(section)
-    if (chineseOnly && isValidAgentSummary(chineseOnly)) return chineseOnly
-    const summary = cleanAgentSummaryText(section)
+  if (!section) {
+    const partial = text.match(/【总结】\s*([\s\S]*)$/i)
+    if (!partial) return null
+    const summary = cleanAgentSummaryText(partial[1])
     if (isValidAgentSummary(summary)) return summary
+    return null
   }
 
-  const fillMarker = text.search(/【填槽】/i)
-  if (fillMarker > 0) {
-    const beforeFill = text.slice(0, fillMarker)
-    const chineseOnly = pickChineseSummaryLines(beforeFill)
-    if (chineseOnly && isValidAgentSummary(chineseOnly)) return chineseOnly
-    const summary = cleanAgentSummaryText(beforeFill)
-    if (isValidAgentSummary(summary)) return summary
-  }
-
-  const slotStart = findSlotJsonStart(text)
-  if (slotStart > 0) {
-    const beforeSlots = text.slice(0, slotStart)
-    const chineseOnly = pickChineseSummaryLines(beforeSlots)
-    if (chineseOnly && isValidAgentSummary(chineseOnly)) return chineseOnly
-    const summary = cleanAgentSummaryText(beforeSlots)
-    if (isValidAgentSummary(summary)) return summary
-  }
-
+  const chineseOnly = pickChineseSummaryLines(section)
+  if (chineseOnly && isValidAgentSummary(chineseOnly)) return chineseOnly
+  const summary = cleanAgentSummaryText(section)
+  if (isValidAgentSummary(summary)) return summary
   return null
+}
+
+export type AgentStreamDisplayPhase = 'thinking' | 'summary' | 'slots'
+
+export interface AgentStreamDisplayState {
+  phase: AgentStreamDisplayPhase
+  thinking: string
+  summary: string | null
+}
+
+function cleanThinkingText(text: string): string {
+  return (text || '')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/^\s*【总结】[\s\S]*$/i, '')
+    .trim()
+    .slice(0, 4000)
+}
+
+/** 流式展示用：【总结】段内已有中文即展示，不要求完整校验。 */
+function extractStreamingSummary(text: string): string | null {
+  const section = sliceSummarySection(text)
+  const raw = section ?? text.match(/【总结】\s*([\s\S]*)$/i)?.[1]
+  if (!raw) return null
+  const summary = cleanAgentSummaryText(raw)
+  if (summary.length < 2 || !/[\u4e00-\u9fff]/.test(summary)) return null
+  return summary
+}
+
+/** 根据当前累积流文本，决定展示 thinking 还是正式【总结】。 */
+export function resolveAgentStreamDisplay(text: string): AgentStreamDisplayState {
+  const streamText = (text || '').trim()
+  if (!streamText) return { phase: 'thinking', thinking: '', summary: null }
+
+  const summaryMarker = streamText.search(/【总结】/i)
+  if (summaryMarker >= 0) {
+    const streamingSummary = extractStreamingSummary(streamText)
+    const finalSummary = extractAgentSummaryFromText(streamText)
+    const summary = finalSummary || streamingSummary
+    if (summary) {
+      return { phase: 'summary', thinking: '', summary }
+    }
+    return {
+      phase: 'thinking',
+      thinking: cleanThinkingText(streamText.slice(0, summaryMarker)),
+      summary: null,
+    }
+  }
+
+  const fillMarker = streamText.search(/【填槽】/i)
+  const thinking = cleanThinkingText(fillMarker >= 0 ? streamText.slice(0, fillMarker) : streamText)
+  return {
+    phase: fillMarker >= 0 ? 'slots' : 'thinking',
+    thinking,
+    summary: null,
+  }
 }
 
 /** 从 Agent 流式响应中提取【总结】（由 Agent 检索案例知识库后生成）。 */

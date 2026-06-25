@@ -629,6 +629,17 @@
       border-radius: var(--radius);
       background: #f8fbff;
     }
+    .ai-reply-panel--thinking {
+      background: #fafafa;
+      border-color: #e0e4ea;
+    }
+    .ai-reply-panel--thinking .ai-reply-label {
+      color: #6b7280;
+    }
+    .ai-reply-panel--thinking .ai-reply-text {
+      color: #4b5563;
+      font-size: 13px;
+    }
     .ai-reply-label {
       margin: 0 0 6px;
       font-size: 13px;

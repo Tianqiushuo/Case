@@ -13,6 +13,7 @@ const {
   searchMode,
   smartSearchLoadingMeta,
   aiSummary,
+  aiThinking,
   aiSummaryLoading,
   aiSummaryLoadingText,
   filterLabels,
@@ -125,6 +126,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         :query="query"
         :search-mode="searchMode"
         :ai-summary="aiSummary"
+        :ai-thinking="aiThinking"
         :ai-summary-loading="aiSummaryLoading"
         :ai-summary-loading-text="aiSummaryLoadingText"
         :filter-labels="filterLabels"
