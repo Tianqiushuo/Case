@@ -4,6 +4,7 @@ import { handleCaseAuthFailure } from '../composables/useCaseAuth'
 import { getCaseAuthToken } from '../utils/caseAuthToken'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 import { normalizeIndustryMajorIn } from '../utils/agentCaseSearch'
+import { hierarchySelectionToApiTokens } from '../utils/filterSelection'
 import { normalizeProductTree } from '../utils/productTree'
 
 const API_BASE = resolveCaseApiBase()
@@ -58,6 +59,8 @@ export interface SearchParams {
   customerName?: string
   type: TypeFilter
   selectedFilters: SelectedFilters
+  industryChildMap?: Map<string, string[]>
+  productChildMap?: Map<string, string[]>
   scaleMin?: number | null
   scaleMax?: number | null
   sort: SortOption
@@ -104,12 +107,20 @@ function filtersPayload(
   scaleMin: number | null,
   scaleMax: number | null,
   customerName?: string,
+  industryChildMap?: Map<string, string[]>,
+  productChildMap?: Map<string, string[]>,
 ) {
+  const industry = industryChildMap
+    ? hierarchySelectionToApiTokens(selected.industry, industryChildMap)
+    : [...selected.industry]
+  const product = productChildMap
+    ? hierarchySelectionToApiTokens(selected.product, productChildMap)
+    : [...selected.product]
   return {
     provinces: [...selected.provinces],
     cities: [...selected.cities],
-    industry: [...selected.industry],
-    product: [...selected.product],
+    industry,
+    product,
     scale: [...selected.scale],
     scale_min: scaleMin,
     scale_max: scaleMax,
@@ -242,6 +253,8 @@ export async function searchCases(params: SearchParams) {
       params.scaleMin ?? null,
       params.scaleMax ?? null,
       params.customerName,
+      params.industryChildMap,
+      params.productChildMap,
     ),
     sort: params.sort,
     page: params.page,

@@ -130,6 +130,8 @@ export function useCaseSearch() {
         customerName: customerName.value,
         type: activeTypeFilter.value,
         selectedFilters,
+        industryChildMap: industryChildMap.value,
+        productChildMap: productChildMap.value,
         scaleMin: scaleMin.value,
         scaleMax: scaleMax.value,
         sort: sort.value,

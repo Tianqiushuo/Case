@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FilterGroup, TreeNode } from '../types/case'
+import { hierarchyChildKey } from '../utils/filterSelection'
 
 defineOptions({ name: 'TreeNodeItem' })
 
@@ -10,6 +11,7 @@ const props = defineProps<{
   collapsedNodes: Set<string>
   selected: Record<FilterGroup, Set<string>>
   root?: boolean
+  parentLabel?: string
 }>()
 
 const emit = defineEmits<{
@@ -22,12 +24,19 @@ function isCollapsed() {
   return !props.collapsedNodes.has(props.nodeKey)
 }
 
+function selectionValue(label: string) {
+  if (props.parentLabel) return hierarchyChildKey(props.parentLabel, label)
+  return label
+}
+
 function isChecked(value: string) {
-  return props.selected[props.group]?.has(value) ?? false
+  const key = selectionValue(value)
+  if (props.parentLabel && props.selected[props.group]?.has(props.parentLabel)) return true
+  return props.selected[props.group]?.has(key) ?? false
 }
 
 function onCheck(value: string, event: Event) {
-  emit('toggle', props.group, value, (event.target as HTMLInputElement).checked)
+  emit('toggle', props.group, selectionValue(value), (event.target as HTMLInputElement).checked)
 }
 </script>
 
@@ -62,6 +71,7 @@ function onCheck(value: string, event: Event) {
           :node="child"
           :group="group"
           :node-key="`${nodeKey}/${typeof child === 'string' ? child : child.label}-${index}`"
+          :parent-label="typeof child === 'string' ? node.label : undefined"
           :collapsed-nodes="collapsedNodes"
           :selected="selected"
           @toggle="(g, v, c) => emit('toggle', g, v, c)"

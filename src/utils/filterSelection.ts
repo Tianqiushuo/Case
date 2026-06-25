@@ -1,5 +1,15 @@
 import type { FilterGroup, TreeNode } from '../types/case'
 
+export function hierarchyChildKey(parent: string, child: string): string {
+  return `${parent}/${child}`
+}
+
+export function parseHierarchyChildKey(value: string): { parent: string; child: string } | null {
+  const idx = value.indexOf('/')
+  if (idx <= 0) return null
+  return { parent: value.slice(0, idx), child: value.slice(idx + 1) }
+}
+
 export function treeToParentChildMap(nodes: TreeNode[]): Map<string, string[]> {
   const map = new Map<string, string[]>()
   for (const node of nodes) {
@@ -22,7 +32,10 @@ export function isParentFullySelected(
 ): boolean {
   const children = childMap.get(parent) ?? []
   if (!children.length) return selected.has(parent)
-  return selected.has(parent) || children.every((child) => selected.has(child))
+  return (
+    selected.has(parent) ||
+    children.every((child) => selected.has(hierarchyChildKey(parent, child)))
+  )
 }
 
 /** 选中框仅展示上级：子级全选时折叠为父级名称 */
@@ -36,15 +49,47 @@ export function collapseHierarchyLabels(
   for (const [parent, children] of childMap) {
     if (isParentFullySelected(parent, childMap, selected)) {
       labels.push(parent)
-      children.forEach((child) => covered.add(child))
+      children.forEach((child) => covered.add(hierarchyChildKey(parent, child)))
       covered.add(parent)
     }
   }
 
   for (const value of selected) {
-    if (!covered.has(value)) labels.push(value)
+    if (covered.has(value)) continue
+    const parsed = parseHierarchyChildKey(value)
+    if (parsed) labels.push(`${parsed.parent}/${parsed.child}`)
+    else labels.push(value)
   }
   return labels
+}
+
+/** 将内部复合选中键转为 API 可识别的行业/产品 token（大类名） */
+export function hierarchySelectionToApiTokens(
+  selected: Set<string>,
+  childMap: Map<string, string[]>,
+): string[] {
+  const tokens: string[] = []
+  const consumed = new Set<string>()
+
+  for (const [parent, children] of childMap) {
+    if (!isParentFullySelected(parent, childMap, selected)) continue
+    tokens.push(parent)
+    consumed.add(parent)
+    children.forEach((child) => consumed.add(hierarchyChildKey(parent, child)))
+  }
+
+  for (const value of selected) {
+    if (consumed.has(value)) continue
+    const parsed = parseHierarchyChildKey(value)
+    if (parsed) {
+      tokens.push(parsed.parent)
+      consumed.add(value)
+      continue
+    }
+    if (!childMap.has(value)) tokens.push(value)
+  }
+
+  return [...new Set(tokens)]
 }
 
 export function collapseAreaLabels(
@@ -63,32 +108,36 @@ export function toggleHierarchyValue(
   value: string,
   checked: boolean,
 ) {
-  const children = childMap.get(value)
-  if (children) {
+  const parsed = parseHierarchyChildKey(value)
+  if (parsed) {
+    const { parent } = parsed
+    const kids = childMap.get(parent) ?? []
     if (checked) {
       selected.add(value)
-      children.forEach((child) => selected.add(child))
-    } else {
-      selected.delete(value)
-      children.forEach((child) => selected.delete(child))
-    }
-    return
-  }
-
-  if (checked) {
-    selected.add(value)
-    for (const [parent, kids] of childMap) {
-      if (kids.includes(value) && kids.every((kid) => selected.has(kid))) {
+      if (kids.length > 0 && kids.every((kid) => selected.has(hierarchyChildKey(parent, kid)))) {
         selected.add(parent)
       }
+    } else {
+      selected.delete(value)
+      selected.delete(parent)
     }
     return
   }
 
-  selected.delete(value)
-  for (const [parent, kids] of childMap) {
-    if (kids.includes(value)) selected.delete(parent)
+  const children = childMap.get(value)
+  if (children !== undefined) {
+    if (checked) {
+      selected.add(value)
+      children.forEach((child) => selected.add(hierarchyChildKey(value, child)))
+    } else {
+      selected.delete(value)
+      children.forEach((child) => selected.delete(hierarchyChildKey(value, child)))
+    }
+    return
   }
+
+  if (checked) selected.add(value)
+  else selected.delete(value)
 }
 
 export function toggleAreaValue(

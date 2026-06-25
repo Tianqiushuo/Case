@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { FilterGroup, TreeNode } from '../types/case'
 import {
   areaToParentChildMap,
+  hierarchyChildKey,
   isParentFullySelected,
   matchesFilterSearch,
   treeToParentChildMap,
@@ -139,8 +140,23 @@ function selectPrimary(label: string) {
   activePrimary.value = label
 }
 
+function isChildChecked(child: string) {
+  if (props.areaData) return isChecked('cities', child)
+  const parent = activePrimary.value
+  const group = props.group!
+  return isChecked(group, hierarchyChildKey(parent, child)) || isChecked(group, parent)
+}
+
 function primaryGroup(): FilterGroup {
   return props.areaData ? 'provinces' : props.group!
+}
+
+function onChildToggle(child: string, event: Event) {
+  if (props.areaData) {
+    onToggle('cities', child, event)
+    return
+  }
+  onToggle(props.group!, hierarchyChildKey(activePrimary.value, child), event)
 }
 </script>
 
@@ -202,8 +218,8 @@ function primaryGroup(): FilterGroup {
           <label class="cascader-item cascader-item--child">
             <input
               type="checkbox"
-              :checked="isChecked(areaData ? 'cities' : group!, child)"
-              @change="onToggle(areaData ? 'cities' : group!, child, $event)"
+              :checked="isChildChecked(child)"
+              @change="onChildToggle(child, $event)"
             />
             <span class="cascader-label">{{ child }}</span>
           </label>
