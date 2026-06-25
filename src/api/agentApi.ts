@@ -194,7 +194,7 @@ export async function agentSmartSearchCases(params: {
   }
 
   // 标准路径：解析 Agent 填槽 → 前端转发 dw_api sql-search 查库
-  const slots = extractAgentSqlSlots(raw)
+  const slots = extractAgentSqlSlots(raw) ?? extractAgentSqlSlots(streamText)
   if (!slots) {
     throw new Error('AI 未返回可解析的检索条件，请稍后重试')
   }

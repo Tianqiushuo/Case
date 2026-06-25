@@ -372,11 +372,44 @@ function cleanAgentSummaryText(text: string): string {
     .trim()
 }
 
+function findSlotJsonStart(text: string): number {
+  const objectStrings = collectJsonObjectStrings(text)
+  for (let i = objectStrings.length - 1; i >= 0; i -= 1) {
+    const blob = objectStrings[i]
+    const parsed = tryParseJson(blob)
+    if (parsed && typeof parsed === 'object' && isSlotPayload(parsed)) {
+      const idx = text.indexOf(blob)
+      if (idx >= 0) return idx
+    }
+    const loose = parseLooseSlotObject(blob)
+    if (loose && isSlotPayload(loose)) {
+      const idx = text.indexOf(blob)
+      if (idx >= 0) return idx
+    }
+  }
+  const fillSlot = text.search(/【填槽】\s*\{/)
+  if (fillSlot >= 0) return fillSlot
+  const lastBrace = text.lastIndexOf('{')
+  return lastBrace >= 0 ? lastBrace : text.length
+}
+
 function extractAgentSummaryFromText(text: string): string | null {
   const section = sliceSummarySection(text)
   if (section) {
     const summary = cleanAgentSummaryText(section)
     if (summary.length >= 8) return summary
+  }
+
+  const fillMarker = text.search(/【填槽】/i)
+  if (fillMarker > 0) {
+    const beforeFill = cleanAgentSummaryText(text.slice(0, fillMarker))
+    if (beforeFill.length >= 8 && !beforeFill.startsWith('{')) return beforeFill
+  }
+
+  const slotStart = findSlotJsonStart(text)
+  if (slotStart > 0) {
+    const beforeSlots = cleanAgentSummaryText(text.slice(0, slotStart))
+    if (beforeSlots.length >= 8 && !beforeSlots.startsWith('{')) return beforeSlots
   }
 
   return null
