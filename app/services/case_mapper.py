@@ -411,6 +411,14 @@ def map_sales_case_list(row: SalesCase) -> CaseItem:
     industry = format_industry(row.industry_major, row.industry_minor, row.industry_detail)
     product = format_product_display(row, raw)
     raw_summary = row.project_scene or raw.get("project_scene") or ""
+    if raw.get("content_format") == "original_sections":
+        for item in raw.get("detail_sections") or []:
+            if not isinstance(item, dict):
+                continue
+            content = str(item.get("content") or "").strip()
+            if content:
+                raw_summary = content[:500]
+                break
     if is_foreign_customer_content(raw_summary, display_name):
         raw_summary = ""
     summary = sanitize_list_summary(raw_summary, display_name)

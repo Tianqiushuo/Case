@@ -6,7 +6,8 @@ from sqlalchemy import String, case as sql_case, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models import NonStandardSalesCase, SalesCase
-from app.schemas.case import CaseItem, CaseSearchRequest, CaseSearchResponse, TaxonomyFiltersResponse, TreeNode
+from app.schemas.case import CaseDetailSection, CaseItem, CaseSearchRequest, CaseSearchResponse, TaxonomyFiltersResponse, TreeNode
+from app.services.case_detail_sections import build_detail_sections_from_raw
 from app.services.case_mapper import (
     decode_public_id,
     map_non_standard_case,
@@ -314,7 +315,14 @@ def get_case_detail(db: Session, public_id: int) -> CaseItem | None:
             row.customer_name, row.requirements, row.solution
         ):
             return None
-        return map_sales_case(row) if row else None
+        if not row:
+            return None
+        item = map_sales_case(row)
+        raw_sections = build_detail_sections_from_raw(row)
+        if raw_sections:
+            sections = [CaseDetailSection(**section) for section in raw_sections]
+            return item.model_copy(update={"detail_sections": sections})
+        return item
     row = db.get(NonStandardSalesCase, db_id)
     return map_non_standard_case(row) if row else None
 

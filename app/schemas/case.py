@@ -111,6 +111,12 @@ class ProductAffiliationEntry(BaseModel):
     minor: str = ""
 
 
+class CaseDetailSection(BaseModel):
+    title: str
+    content: str
+    module_class: Literal["intro", "need", "solution", "effect"]
+
+
 class CaseItem(BaseModel):
     id: int
     name: str
@@ -137,6 +143,7 @@ class CaseItem(BaseModel):
     region: str = ""
     project_time: str = ""
     sales_owner: str = ""
+    detail_sections: list[CaseDetailSection] | None = None
 
 
 class CaseSearchResponse(BaseModel):

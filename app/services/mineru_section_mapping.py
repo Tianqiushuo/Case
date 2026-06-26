@@ -90,7 +90,10 @@ SKIP_LINE_RE = re.compile(
 BOLD_TITLE_RE = re.compile(r"^\*{1,3}([^*]{2,40})\*{1,3}\s*$")
 MD_TITLE_RE = re.compile(r"^#{1,4}\s+\*{0,2}([^*#]{2,40})\*{0,2}\s*$")
 BRACKET_TITLE_RE = re.compile(r"^【([^】]{2,24})】\s*$")
-BODY_LINE_RE = re.compile(r"^[\d一二三四五六七八九十]+[、.．)）]\s*|^[-•·]\s+")
+BODY_LINE_RE = re.compile(r"^[\d一二三四五六七八九十]+[、.．)）]\s+|^[-•·]\s+")
+NUMBERED_TITLE_LINE_RE = re.compile(
+    r"^(\d+)[、.．]\s*([\u4e00-\u9fff]{2,24}?)[：:]\s*$",
+)
 
 
 def mapping_reference() -> list[dict]:
@@ -144,6 +147,58 @@ def classify_section_title(title: str) -> str | None:
     if "方案" in compact or "解决" in compact:
         return "solution"
     return None
+
+
+def extract_original_title_from_line(line: str) -> str | None:
+    """识别 MinerU 行级标题，返回原始标题文本（不映射四段字段）。"""
+    stripped = line.strip()
+    if not stripped or SKIP_LINE_RE.match(stripped):
+        return None
+    num_match = NUMBERED_TITLE_LINE_RE.match(stripped)
+    if num_match:
+        return f"{num_match.group(1)}、{num_match.group(2).strip()}"
+    for regex in (BOLD_TITLE_RE, MD_TITLE_RE, BRACKET_TITLE_RE):
+        m = regex.match(stripped)
+        if m:
+            title = normalize_title(m.group(1))
+            return title or None
+    if BODY_LINE_RE.match(stripped):
+        return None
+    if len(stripped) <= 20 and not re.search(r"[，。；：、]", stripped):
+        return normalize_title(stripped) or None
+    return None
+
+
+def parse_original_sections_from_chunk(chunk: str) -> list[dict[str, str]]:
+    """按 MinerU 可见标题切分，保留原始标题，不映射四段模块名。"""
+    sections: list[dict[str, str]] = []
+    current_title: str | None = None
+    current_lines: list[str] = []
+
+    def flush() -> None:
+        nonlocal current_title, current_lines
+        body = "\n".join(current_lines).strip()
+        title = (current_title or "").strip()
+        if title or body:
+            sections.append({"title": title, "content": body})
+        current_title = None
+        current_lines = []
+
+    for raw in (chunk or "").splitlines():
+        line = raw.rstrip()
+        if not line.strip():
+            if current_lines:
+                current_lines.append("")
+            continue
+        title = extract_original_title_from_line(line)
+        if title:
+            flush()
+            current_title = title
+            continue
+        current_lines.append(line)
+
+    flush()
+    return [s for s in sections if s["title"] or s["content"]]
 
 
 def _line_is_title(line: str) -> str | None:
