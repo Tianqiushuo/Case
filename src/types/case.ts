@@ -9,6 +9,13 @@ export interface ProductAffiliationEntry {
   minor: string
 }
 
+export interface CaseDetailSection {
+  title: string
+  content: string
+  moduleClass: 'intro' | 'need' | 'solution' | 'effect'
+  showSolutionImage?: boolean
+}
+
 export interface CaseItem {
   id: number
   name: string
@@ -35,6 +42,7 @@ export interface CaseItem {
   requirements?: string
   solution?: string
   imagePath?: string
+  detailSections?: CaseDetailSection[]
 }
 
 export interface TreeNode {

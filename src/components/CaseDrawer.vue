@@ -2,14 +2,7 @@
 import { computed, toRef } from 'vue'
 import { useBodyScrollLock } from '../composables/useBodyScrollLock'
 import type { CaseItem } from '../types/case'
-import {
-  cleanEffectDisplay,
-  cleanIntroDisplay,
-  cleanRequirementsDisplay,
-  cleanSolutionDisplay,
-  isDuplicateContent,
-  shouldShowCustomerIntro,
-} from '../utils/caseContent'
+import { buildCaseDetailSections } from '../utils/caseDetailSections'
 import { displayCustomerName } from '../utils/displayName'
 import { formatProjectDate } from '../utils/formatDisplay'
 import DetailContent from './DetailContent.vue'
@@ -33,34 +26,11 @@ const drawerActions = computed(
   () => props.item?.type === 'standard' && Boolean(props.item?.imageReady),
 )
 
-const companyName = computed(() =>
-  displayCustomerName(props.item?.name, props.item?.projectBackground || props.item?.summary),
+const companyName = computed(() => displayCustomerName(props.item?.name))
+
+const detailSections = computed(() =>
+  props.item ? buildCaseDetailSections(props.item, companyName.value) : [],
 )
-
-
-const introContent = computed(() =>
-  cleanIntroDisplay(props.item?.projectBackground || props.item?.summary, companyName.value),
-)
-
-const requirementsContent = computed(() => {
-  const req = cleanRequirementsDisplay(props.item?.requirements, companyName.value)
-  if (req && introContent.value && isDuplicateContent(req, introContent.value)) return ''
-  return req
-})
-
-const solutionContent = computed(() => {
-  const raw = (props.item?.solution || '').trim()
-  if (!raw) return ''
-  return cleanSolutionDisplay(raw, companyName.value)
-})
-
-const effectContent = computed(() => {
-  const value = cleanEffectDisplay(props.item?.value, companyName.value)
-  const solution = solutionContent.value
-  if (!value) return ''
-  if (solution && isDuplicateContent(value, solution)) return ''
-  return value
-})
 
 const detailPills = computed(() => {
   if (!props.item) return []
@@ -80,10 +50,6 @@ const detailPills = computed(() => {
   }
   return pills
 })
-
-const showCustomerIntro = computed(() =>
-  shouldShowCustomerIntro(props.item?.projectBackground, props.item?.summary, companyName.value),
-)
 
 const caseBuildTime = computed(() => formatProjectDate(props.item?.projectTime))
 const salesOwner = computed(() => (props.item?.salesOwner || '').trim())
@@ -139,62 +105,29 @@ const salesOwnerLabel = computed(() => salesOwner.value || '未标注')
           </div>
 
           <div class="detail-modules">
-            <section v-if="showCustomerIntro" class="detail-module intro">
+            <section
+              v-for="(section, index) in detailSections"
+              :key="`${section.moduleClass}-${index}-${section.title}`"
+              class="detail-module"
+              :class="section.moduleClass"
+            >
               <div class="module-content">
-                <h3>客户简介</h3>
-                <DetailContent
-                  :content="introContent"
-                  :company-name="companyName"
-                />
-              </div>
-            </section>
-
-            <section v-if="requirementsContent" class="detail-module need">
-              <div class="module-content">
-                <h3>客户需求</h3>
-                <DetailContent
-                  :content="requirementsContent"
-                  :company-name="companyName"
-                  enrich="requirements"
-                />
-              </div>
-            </section>
-
-            <section v-if="solutionContent || item.imagePath" class="detail-module solution">
-              <div class="module-content">
-                <h3>方案介绍</h3>
-                <div v-if="item.imagePath" class="solution-block">
+                <h3 v-if="section.title">{{ section.title }}</h3>
+                <div
+                  v-if="section.showSolutionImage && item.imagePath"
+                  class="solution-block"
+                >
                   <div class="solution-image has-image">
                     <img :src="item.imagePath" :alt="`${companyName}解决方案页面`" />
                   </div>
-                  <div v-if="solutionContent" class="solution-text">
-                    <DetailContent
-                      :content="solutionContent"
-                      :company-name="companyName"
-                      enrich="solution"
-                    />
+                  <div v-if="section.content" class="solution-text">
+                    <DetailContent :content="section.content" />
                     <p class="solution-hint">
                       方案拓扑与部署示意已随案例资料沉淀，可用于客户沟通和内部复盘。
                     </p>
                   </div>
                 </div>
-                <DetailContent
-                  v-else
-                  :content="solutionContent"
-                  :company-name="companyName"
-                  enrich="solution"
-                />
-              </div>
-            </section>
-
-            <section v-if="effectContent" class="detail-module effect">
-              <div class="module-content">
-                <h3>方案效果</h3>
-                <DetailContent
-                  :content="effectContent"
-                  :company-name="companyName"
-                  enrich="effect"
-                />
+                <DetailContent v-else-if="section.content" :content="section.content" />
               </div>
             </section>
           </div>
@@ -211,10 +144,14 @@ const salesOwnerLabel = computed(() => salesOwner.value || '未标注')
           </div>
 
           <div class="detail-modules">
-            <section class="detail-module intro">
+            <section
+              v-for="(section, index) in detailSections"
+              :key="`nonstandard-${index}-${section.title}`"
+              class="detail-module intro"
+            >
               <div class="module-content">
-                <h3>客户简介</h3>
-                <DetailContent :content="item.summary" :company-name="companyName" />
+                <h3 v-if="section.title">{{ section.title }}</h3>
+                <DetailContent :content="section.content" />
               </div>
             </section>
           </div>

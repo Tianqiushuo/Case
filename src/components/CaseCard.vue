@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { CaseItem } from '../types/case'
-import { cleanIntroDisplay, shouldShowCustomerIntro } from '../utils/caseContent'
 import { displayCustomerName } from '../utils/displayName'
 import { formatProductTags } from '../utils/productTags'
 import { formatProjectDate } from '../utils/formatDisplay'
@@ -35,13 +34,11 @@ const mergedPills = computed(() => {
 
 const productParts = computed(() => formatProductTags(props.item))
 
-const showCardSummary = computed(() =>
-  shouldShowCustomerIntro(props.item.projectBackground, props.item.summary, customerName.value),
+const cardSummary = computed(() =>
+  (props.item.projectBackground || props.item.summary || '').trim(),
 )
 
-const customerName = computed(() =>
-  displayCustomerName(props.item.name, props.item.projectBackground || props.item.summary),
-)
+const customerName = computed(() => displayCustomerName(props.item.name))
 
 const isOpenable = computed(() => props.clickable && props.item.type === 'standard')
 
@@ -78,8 +75,8 @@ function onCardClick() {
         <span v-if="item.projectTime" class="case-meta-item">建设时间 {{ formatProjectDate(item.projectTime) }}</span>
         <span v-if="item.type === 'standard'" class="case-meta-item">销售 {{ item.salesOwner || '未标注' }}</span>
       </span>
-      <p v-if="showCardSummary" class="case-desc case-desc--clamped">
-        {{ cleanIntroDisplay(item.projectBackground || item.summary, customerName) }}
+      <p v-if="cardSummary" class="case-desc case-desc--clamped">
+        {{ cardSummary }}
       </p>
       <div v-if="productParts.length" class="product-tags">
         <span v-for="part in productParts" :key="part" class="product-tag">{{ part }}</span>

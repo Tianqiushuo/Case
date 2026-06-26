@@ -35,6 +35,11 @@ interface ApiCaseItem {
   requirements?: string | null
   solution?: string | null
   image_path?: string | null
+  detail_sections?: Array<{
+    title: string
+    content: string
+    module_class: 'intro' | 'need' | 'solution' | 'effect'
+  }> | null
 }
 
 interface ApiSearchResponse {
@@ -99,6 +104,11 @@ function mapCaseItem(raw: ApiCaseItem): CaseItem {
     requirements: raw.requirements || undefined,
     solution: raw.solution || undefined,
     imagePath: raw.image_path || undefined,
+    detailSections: (raw.detail_sections || []).map((section) => ({
+      title: section.title,
+      content: section.content,
+      moduleClass: section.module_class,
+    })),
   }
 }
 
