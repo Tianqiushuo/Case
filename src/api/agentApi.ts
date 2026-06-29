@@ -22,6 +22,7 @@ import { formatApiErrorMessage, isInvalidAgentToken } from '../utils/apiError'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 
 const API_BASE = resolveCaseApiBase()
+const AGENT_STREAM_TIMEOUT_MS = 120_000
 
 class AgentAuthError extends Error {
   constructor(message: string) {
@@ -174,22 +175,34 @@ async function streamAgentChatRaw(
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let rawBuffer = ''
+  let timedOut = false
+  const timeoutId = window.setTimeout(() => {
+    timedOut = true
+    void reader.cancel()
+  }, AGENT_STREAM_TIMEOUT_MS)
 
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    rawBuffer += decoder.decode(value, { stream: true })
-    if (!onProgress) continue
-    const streamText = collectAgentStreamText(rawBuffer)
-    onProgress(resolveAgentStreamDisplay(streamText))
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      rawBuffer += decoder.decode(value, { stream: true })
+      if (!onProgress) continue
+      const streamText = collectAgentStreamText(rawBuffer)
+      onProgress(resolveAgentStreamDisplay(streamText))
+    }
+
+    if (onProgress) {
+      const streamText = collectAgentStreamText(rawBuffer)
+      onProgress(resolveAgentStreamDisplay(streamText))
+    }
+
+    return rawBuffer
+  } catch (err) {
+    if (timedOut) throw new Error('AI 检索超时，请稍后重试')
+    throw err
+  } finally {
+    window.clearTimeout(timeoutId)
   }
-
-  if (onProgress) {
-    const streamText = collectAgentStreamText(rawBuffer)
-    onProgress(resolveAgentStreamDisplay(streamText))
-  }
-
-  return rawBuffer
 }
 
 export type SmartSearchSlotCache = {

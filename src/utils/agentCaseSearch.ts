@@ -412,15 +412,49 @@ function cleanAgentSummaryText(text: string): string {
     .replace(/^\s*【AI总结】\s*/i, '')
     .replace(/【填槽】[\s\S]*$/i, '')
     .replace(/\{[\s\S]*\}$/s, '')
+    .replace(/\\n/g, '\n')
+    .replace(/[（(]\s*仅纯中文[\s\S]*?[）)]/gi, '')
+    .replace(/再输出\s*[:：]\s*/gi, '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !looksLikePromptInstructionLeak(line))
+    .join(' ')
     .trim()
 }
 
 const SUMMARY_INSTRUCTION_LEAK =
   /\b(i must not|i should state|must not fabricate|fabricate content|common sense|intent inference|no relevant|chunks? (were|was) not found|case documents were found)\b/i
 
+const PROMPT_INSTRUCTION_LEAK = [
+  /纯中文\s*2[～~\-]4\s*句/i,
+  /勿用\s*markdown/i,
+  /勿含\s*[\{｛]/i,
+  /再输出\s*[:：]/i,
+  /首字符\s*[\{｛]/i,
+  /末字符\s*[\}｝]/i,
+  /勿输出英文/i,
+  /【输出格式/i,
+  /【填槽字段/i,
+  /【本轮：客户案例智能搜索/i,
+  /case_query_ai_search/i,
+  /勿用\s*markdown\s*代码块/i,
+]
+
+function looksLikePromptInstructionLeak(text: string): boolean {
+  const t = (text || '').trim()
+  if (!t) return true
+  for (const pattern of PROMPT_INSTRUCTION_LEAK) {
+    if (pattern.test(t)) return true
+  }
+  if (/^[（(][^）)]*(仅|勿|禁止|勿用|勿含)[^）)]*[）)]$/u.test(t)) return true
+  if (/^[:：\s\\n（()）\-—]+$/u.test(t)) return true
+  return false
+}
+
 function looksLikeAgentInstructionLeak(text: string): boolean {
   const t = (text || '').trim()
   if (!t) return true
+  if (looksLikePromptInstructionLeak(t)) return true
   if (SUMMARY_INSTRUCTION_LEAK.test(t)) return true
   if (/^:\s/.test(t) || /\n-\s*For\s*$/i.test(t)) return true
 
@@ -428,6 +462,7 @@ function looksLikeAgentInstructionLeak(text: string): boolean {
   const latin = (t.match(/[a-zA-Z]/g) || []).length
   if (cjk === 0 && latin >= 8) return true
   if (latin >= 24 && cjk < 6) return true
+  if (cjk > 0 && cjk < 12 && /[（(].*勿.*[）)]/.test(t)) return true
   return false
 }
 
@@ -446,10 +481,17 @@ function pickChineseSummaryLines(text: string): string | null {
 
 function isValidAgentSummary(text: string): boolean {
   const summary = cleanAgentSummaryText(text)
-  if (summary.length < 8 || summary.startsWith('{')) return false
+  if (summary.length < 12 || summary.startsWith('{')) return false
   if (looksLikeAgentInstructionLeak(summary)) return false
   if (!/[\u4e00-\u9fff]/.test(summary)) return false
+  const cjk = (summary.match(/[\u4e00-\u9fff]/g) || []).length
+  if (cjk < 8) return false
   return true
+}
+
+export function isUsableAgentSummary(text: string | null | undefined): boolean {
+  if (!text?.trim()) return false
+  return isValidAgentSummary(text)
 }
 
 function extractAgentSummaryFromText(text: string): string | null {
@@ -485,14 +527,29 @@ function cleanThinkingText(text: string): string {
     .slice(0, 4000)
 }
 
-/** 流式展示用：【总结】段内已有中文即展示，不要求完整校验。 */
+const THINKING_STATUS_CN = '正在分析检索意图并匹配案例知识库…'
+const SLOTS_STATUS_CN = '正在解析检索条件并查询案例库…'
+
+/** 思考过程多为英文推理，界面展示简短中文状态，避免像卡死。 */
+function formatThinkingForDisplay(text: string): string {
+  const cleaned = cleanThinkingText(text)
+  if (!cleaned) return THINKING_STATUS_CN
+  if (!/[\u4e00-\u9fff]/.test(cleaned) && cleaned.length > 20) {
+    return THINKING_STATUS_CN
+  }
+  return cleaned
+}
+
+/** 流式展示用：【总结】段内已有中文即展示，须通过总结有效性校验。 */
 function extractStreamingSummary(text: string): string | null {
   const section = sliceSummarySection(text)
   const raw = section ?? text.match(/【总结】\s*([\s\S]*)$/i)?.[1]
   if (!raw) return null
+  const chineseOnly = pickChineseSummaryLines(raw)
+  if (chineseOnly && isValidAgentSummary(chineseOnly)) return chineseOnly
   const summary = cleanAgentSummaryText(raw)
-  if (summary.length < 2 || !/[\u4e00-\u9fff]/.test(summary)) return null
-  return summary
+  if (isValidAgentSummary(summary)) return summary
+  return null
 }
 
 /** 根据当前累积流文本，决定展示 thinking 还是正式【总结】。 */
@@ -510,16 +567,22 @@ export function resolveAgentStreamDisplay(text: string): AgentStreamDisplayState
     }
     return {
       phase: 'thinking',
-      thinking: cleanThinkingText(streamText.slice(0, summaryMarker)),
+      thinking: formatThinkingForDisplay(streamText.slice(0, summaryMarker)),
       summary: null,
     }
   }
 
   const fillMarker = streamText.search(/【填槽】/i)
-  const thinking = cleanThinkingText(fillMarker >= 0 ? streamText.slice(0, fillMarker) : streamText)
+  if (fillMarker >= 0) {
+    return {
+      phase: 'slots',
+      thinking: SLOTS_STATUS_CN,
+      summary: null,
+    }
+  }
   return {
-    phase: fillMarker >= 0 ? 'slots' : 'thinking',
-    thinking,
+    phase: 'thinking',
+    thinking: formatThinkingForDisplay(streamText),
     summary: null,
   }
 }

@@ -614,6 +614,14 @@
     .ai-reply-panel--thinking .ai-reply-text {
       color: #4b5563;
       font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      animation: ai-thinking-pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes ai-thinking-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
     }
     .ai-reply-label {
       margin: 0 0 6px;

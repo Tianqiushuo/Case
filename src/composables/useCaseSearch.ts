@@ -23,6 +23,7 @@ import {
   displayScale,
   labelFromValues,
 } from '../utils/caseUtils'
+import { isUsableAgentSummary } from '../utils/agentCaseSearch'
 
 type SearchMode = 'filter' | 'smart'
 
@@ -245,12 +246,12 @@ export function useCaseSearch() {
         pageSize: PAGE_SIZE,
         onStreamProgress: (state) => {
           if (requestSeq !== searchRequestSeq) return
-          if (state.phase === 'summary' && state.summary) {
+          if (state.phase === 'summary' && state.summary && isUsableAgentSummary(state.summary)) {
             aiThinking.value = ''
             aiSummary.value = state.summary
             return
           }
-          if (state.thinking) {
+          if (state.phase === 'slots' || state.thinking) {
             aiThinking.value = state.thinking
             aiSummary.value = ''
           }
@@ -262,7 +263,7 @@ export function useCaseSearch() {
       pageCount.value = data.pageCount
       currentPage.value = data.page
       const summaryText =
-        data.aiSummary ||
+        (data.aiSummary && isUsableAgentSummary(data.aiSummary) ? data.aiSummary : null) ||
         (data.total > 0
           ? `已匹配 ${data.total} 条案例，详见下方列表。`
           : '未找到匹配案例，可尝试放宽筛选条件或调整描述。')
