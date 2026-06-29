@@ -90,7 +90,6 @@ async function onShare() {
     const result = await prepareCaseShare(activeCase.value)
     if (result.status === 'need-client') {
       pendingShareFileName.value = result.fileName
-      shareNotice.value = result.hint
       imSharePickerOpen.value = true
       return
     }
@@ -115,8 +114,23 @@ function onImSharePick(client: ImShareClient) {
   pendingShareFileName.value = null
 }
 
-function closeImSharePicker() {
+function clearShareState() {
   imSharePickerOpen.value = false
+  shareNotice.value = null
+  pendingShareFileName.value = null
+}
+
+function closeImSharePicker() {
+  clearShareState()
+}
+
+function dismissShareNotice() {
+  shareNotice.value = null
+}
+
+function onCloseDrawer() {
+  clearShareState()
+  closeDrawer()
 }
 
 function onViewSource() {
@@ -143,7 +157,7 @@ function onKeydown(event: KeyboardEvent) {
       closeMobileFilters()
       return
     }
-    closeDrawer()
+    onCloseDrawer()
   }
 }
 
@@ -154,7 +168,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <main class="page">
     <div v-if="error" class="empty-visual" style="margin-bottom: 12px">{{ error }}</div>
-    <div v-if="shareNotice" class="share-notice">{{ shareNotice }}</div>
+    <div v-if="shareNotice" class="share-notice">
+      <span>{{ shareNotice }}</span>
+      <button class="share-notice-dismiss" type="button" aria-label="关闭提示" @click="dismissShareNotice">×</button>
+    </div>
     <div class="shell">
       <h1 class="app-title">客户案例助手</h1>
       <FilterPanel
@@ -238,7 +255,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       :item="activeCase"
       :display-scale="displayScale"
       :sharing="sharing"
-      @close="closeDrawer"
+      @close="onCloseDrawer"
       @view-source="onViewSource"
       @share="onShare"
     />

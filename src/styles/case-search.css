@@ -1716,6 +1716,26 @@
       color: #1a4f7a;
       font-size: 14px;
       line-height: 1.5;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .share-notice-dismiss {
+      flex: 0 0 auto;
+      border: none;
+      background: transparent;
+      color: #1a4f7a;
+      font-size: 20px;
+      line-height: 1;
+      padding: 0 2px;
+      cursor: pointer;
+      opacity: .65;
+    }
+
+    .share-notice-dismiss:hover {
+      opacity: 1;
     }
 
     .im-share-mask {
