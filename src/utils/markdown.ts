@@ -1,6 +1,8 @@
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 
+import { normalizeCaseMarkdown } from './caseMarkdownNormalize'
+
 marked.setOptions({
   gfm: true,
   breaks: true,
@@ -27,7 +29,7 @@ const ALLOWED_TAGS = [
 ]
 
 export function renderMarkdown(content: string | null | undefined): string {
-  const text = (content || '').trim()
+  const text = normalizeCaseMarkdown(content)
   if (!text) return ''
   const html = marked.parse(text, { async: false }) as string
   return DOMPurify.sanitize(html, { ALLOWED_TAGS })

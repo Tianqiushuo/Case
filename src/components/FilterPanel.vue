@@ -115,7 +115,9 @@ function onScaleInput(event: Event) {
         :aria-label="aiReplyLabel"
       >
         <p class="ai-reply-label">{{ aiReplyLabel }}</p>
-        <p class="ai-reply-text">{{ aiReplyText }}</p>
+        <div class="ai-reply-body" :class="{ 'ai-reply-body--thinking': aiReplyMode === 'thinking' }">
+          <p class="ai-reply-text">{{ aiReplyText }}</p>
+        </div>
       </div>
 
       <div v-else-if="showChips" class="chips" aria-label="搜索提示词">

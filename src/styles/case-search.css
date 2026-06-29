@@ -584,6 +584,52 @@
     }
     .chip.active { border-color: var(--blue); color: var(--ait-primary); background: var(--blue-soft); }
 
+    .ai-reply-panel {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #f8fbff;
+    }
+    .ai-reply-panel--thinking {
+      display: flex;
+      flex-direction: column;
+      max-height: 148px;
+      overflow: hidden;
+      background: #fafafa;
+      border-color: #e0e4ea;
+    }
+    .ai-reply-panel--thinking .ai-reply-label {
+      flex-shrink: 0;
+      color: #6b7280;
+    }
+    .ai-reply-body--thinking {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-right: 2px;
+    }
+    .ai-reply-panel--thinking .ai-reply-text {
+      color: #4b5563;
+      font-size: 13px;
+    }
+    .ai-reply-label {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ait-primary);
+    }
+    .ai-reply-text {
+      margin: 0;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .content {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -620,39 +666,6 @@
       color: var(--muted);
       text-align: right;
       align-self: center;
-    }
-    .ai-reply-panel {
-      grid-column: 1 / -1;
-      margin: 0;
-      padding: 12px 14px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: #f8fbff;
-    }
-    .ai-reply-panel--thinking {
-      background: #fafafa;
-      border-color: #e0e4ea;
-    }
-    .ai-reply-panel--thinking .ai-reply-label {
-      color: #6b7280;
-    }
-    .ai-reply-panel--thinking .ai-reply-text {
-      color: #4b5563;
-      font-size: 13px;
-    }
-    .ai-reply-label {
-      margin: 0 0 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ait-primary);
-    }
-    .ai-reply-text {
-      margin: 0;
-      color: var(--text);
-      font-size: 14px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
     }
     .results-tabs-row {
       display: flex;
@@ -1684,5 +1697,90 @@
     @media (max-height: 500px) and (orientation: landscape) {
       .filter-sheet { max-height: 85vh; }
       .search-row .query { min-height: 44px; }
+    }
+
+    .share-notice {
+      margin: 0 0 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #edf7ff;
+      border: 1px solid #c8e6ff;
+      color: #1a4f7a;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .im-share-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(7, 25, 50, .36);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .im-share-sheet {
+      width: min(420px, 100%);
+      padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+      border-radius: 16px 16px 0 0;
+      background: #fff;
+      box-shadow: 0 -8px 32px rgba(7, 25, 50, .12);
+    }
+
+    .im-share-sheet h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    .im-share-sheet p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .im-share-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .im-share-option {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 88px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f8fbff;
+      color: var(--text);
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .im-share-option i {
+      font-size: 28px;
+      color: #07c160;
+    }
+
+    .im-share-option:hover {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .im-share-cancel {
+      width: 100%;
+      margin-top: 12px;
+      min-height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: #f3f5f8;
+      color: var(--muted);
+      font-size: 15px;
+      cursor: pointer;
     }
   

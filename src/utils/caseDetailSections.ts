@@ -1,6 +1,11 @@
 import type { CaseDetailSection, CaseItem } from '../types/case'
+import { normalizeCaseMarkdown } from './caseMarkdownNormalize'
 
 export type { CaseDetailSection } from '../types/case'
+
+/** 仅「1、标题：」形式拆为大段；「1. …；2. …」小分点保留在同一块内 */
+const MAJOR_NUMBERED_BLOCK_RE =
+  /(?:^|\n)\s*(\d+)、\s*([\u4e00-\u9fff]{2,24}?)[：:]\s*/gm
 
 function asStoredText(content: string | null | undefined): string {
   return content ?? ''
@@ -33,7 +38,7 @@ export function splitMarkdownSections(markdown: string): Array<{ title: string; 
       continue
     }
 
-    const numbered = trimmed.match(/^(\d+)[、.．]\s*([\u4e00-\u9fff]{2,24}?)[：:]\s*([\s\S]*)$/)
+    const numbered = trimmed.match(/^(\d+)、\s*([\u4e00-\u9fff]{2,24}?)[：:]\s*([\s\S]*)$/)
     if (numbered && numbered[3].trim()) {
       sections.push({
         title: `${numbered[1]}、${numbered[2].trim()}`,
@@ -64,7 +69,7 @@ function splitNumberedBlocks(markdown: string): Array<{ title: string; body: str
   const text = (markdown || '').trim()
   if (!text) return []
 
-  const markers = [...text.matchAll(/(?:^|\n)\s*(\d+)[、.．]\s*([\u4e00-\u9fff]{2,24}?)[：:]\s*/gm)]
+  const markers = [...text.matchAll(MAJOR_NUMBERED_BLOCK_RE)]
   if (markers.length < 2) return []
 
   const items: Array<{ title: string; body: string }> = []
@@ -85,9 +90,10 @@ function appendParsedSections(
   moduleClass: CaseDetailSection['moduleClass'],
   options?: { showSolutionImage?: boolean },
 ) {
-  const numbered = splitNumberedBlocks(markdown)
-  const parts = numbered.length >= 2 ? numbered : splitMarkdownSections(markdown)
-  const list = parts.length ? parts : markdown.trim() ? [{ title: '', body: markdown.trim() }] : []
+  const cleaned = normalizeCaseMarkdown(markdown)
+  const numbered = splitNumberedBlocks(cleaned)
+  const parts = numbered.length >= 2 ? numbered : splitMarkdownSections(cleaned)
+  const list = parts.length ? parts : cleaned.trim() ? [{ title: '', body: cleaned.trim() }] : []
   let imageAttached = false
 
   for (const part of list) {
@@ -148,7 +154,7 @@ export function buildCaseDetailSections(item: CaseItem, _companyName: string): C
       return {
         ...section,
         title: (section.title || '').trim(),
-        content: asStoredText(section.content),
+        content: normalizeCaseMarkdown(asStoredText(section.content)),
         showSolutionImage: section.showSolutionImage ?? showSolutionImage,
       }
     })

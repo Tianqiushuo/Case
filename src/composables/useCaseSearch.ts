@@ -1,5 +1,5 @@
 import { computed, onMounted, reactive, ref } from 'vue'
-import { agentSmartSearchCases } from '../api/agentApi'
+import { agentSmartSearchCases, type SmartSearchSlotCache } from '../api/agentApi'
 import { fetchCaseDetail, fetchTaxonomyFilters, searchCases } from '../api/caseApi'
 import { getCaseAiDevWorkNo } from '../config/caseAiDevMock'
 import { ensureCaseAuth, useCaseAuthState } from './useCaseAuth'
@@ -96,6 +96,23 @@ export function useCaseSearch() {
   const activeCase = ref<CaseItem | null>(null)
   let searchRequestSeq = 0
 
+  type SmartSearchSession = {
+    query: string
+    slotCache: SmartSearchSlotCache
+    aiSummary: string
+  }
+  const smartSearchSession = ref<SmartSearchSession | null>(null)
+
+  function clearSmartSearchSession() {
+    smartSearchSession.value = null
+  }
+
+  function canReuseSmartSearchSlots() {
+    const text = query.value.trim()
+    const session = smartSearchSession.value
+    return searchMode.value === 'smart' && !!text && !!session?.slotCache && session.query === text
+  }
+
   function applyProductTree(tree: TreeNode[]) {
     const normalized = normalizeProductTree(tree.length ? tree : [...PRODUCT_TREE_FALLBACK])
     productTreeData.value = normalized
@@ -164,6 +181,45 @@ export function useCaseSearch() {
     return workNo
   }
 
+  async function refreshSmartResultsPaginated() {
+    const text = query.value.trim()
+    const session = smartSearchSession.value
+    if (!text || !session?.slotCache || session.query !== text) {
+      return refreshSmartResults()
+    }
+
+    const requestSeq = ++searchRequestSeq
+    loading.value = true
+    error.value = null
+    try {
+      const data = await agentSmartSearchCases({
+        userCode: resolveAgentUserCode(),
+        query: text,
+        type: activeTypeFilter.value,
+        sort: sort.value,
+        page: currentPage.value,
+        pageSize: PAGE_SIZE,
+        slotCache: session.slotCache,
+      })
+      if (requestSeq !== searchRequestSeq) return
+      pageItems.value = data.items
+      totalCount.value = data.total
+      pageCount.value = data.pageCount
+      currentPage.value = data.page
+      aiSummary.value = session.aiSummary
+      resultMeta.value = formatResultMeta('smart', data.total, data.meta.resultMeta)
+    } catch (err) {
+      if (requestSeq !== searchRequestSeq) return
+      error.value = err instanceof Error ? err.message : '智能搜索失败'
+      pageItems.value = []
+      totalCount.value = 0
+      pageCount.value = 1
+      resultMeta.value = '【智能搜索】搜索失败，请稍后重试'
+    } finally {
+      if (requestSeq === searchRequestSeq) loading.value = false
+    }
+  }
+
   async function refreshSmartResults() {
     const text = query.value.trim()
     if (!text) {
@@ -171,6 +227,7 @@ export function useCaseSearch() {
       return refreshFilterResults()
     }
 
+    clearSmartSearchSession()
     const requestSeq = ++searchRequestSeq
     loading.value = true
     error.value = null
@@ -204,11 +261,19 @@ export function useCaseSearch() {
       totalCount.value = data.total
       pageCount.value = data.pageCount
       currentPage.value = data.page
-      aiSummary.value =
+      const summaryText =
         data.aiSummary ||
         (data.total > 0
           ? `已匹配 ${data.total} 条案例，详见下方列表。`
           : '未找到匹配案例，可尝试放宽筛选条件或调整描述。')
+      aiSummary.value = summaryText
+      if (data.slotCache) {
+        smartSearchSession.value = {
+          query: text,
+          slotCache: data.slotCache,
+          aiSummary: summaryText,
+        }
+      }
       resultMeta.value = formatResultMeta('smart', data.total, data.meta.resultMeta)
     } catch (err) {
       if (requestSeq !== searchRequestSeq) return
@@ -230,6 +295,9 @@ export function useCaseSearch() {
 
   function refreshCurrentResults() {
     if (searchMode.value === 'smart') {
+      if (canReuseSmartSearchSlots()) {
+        return refreshSmartResultsPaginated()
+      }
       return refreshSmartResults()
     }
     return refreshFilterResults()
@@ -289,6 +357,7 @@ export function useCaseSearch() {
   }
 
   function resetAll() {
+    clearSmartSearchSession()
     clearFilters()
     query.value = QUERY_PLACEHOLDER
     searchMode.value = 'filter'
@@ -304,6 +373,7 @@ export function useCaseSearch() {
   }
 
   function search() {
+    clearSmartSearchSession()
     searchMode.value = 'filter'
     currentPage.value = 1
     aiSummary.value = ''

@@ -183,8 +183,30 @@ async function streamAgentChatRaw(
   return rawBuffer
 }
 
+export type SmartSearchSlotCache = {
+  slots: Record<string, unknown>
+  reasoning: string
+  userText: string
+}
+
 export type AgentSmartSearchResult = ReturnType<typeof mapApiSearchResponse> & {
   aiSummary: string | null
+  slotCache?: SmartSearchSlotCache | null
+}
+
+function resolveSortFromSlots(slots: Record<string, unknown>, fallback: SortOption): SortOption {
+  const sortFromSlots = slots.sort
+  return sortFromSlots === '按照规模排序' || sortFromSlots === '综合排序'
+    ? sortFromSlots
+    : fallback
+}
+
+function buildSlotCache(slots: Record<string, unknown>, userText: string): SmartSearchSlotCache {
+  return {
+    slots,
+    reasoning: String(slots.reasoning || '广场 Agent 填槽检索'),
+    userText,
+  }
 }
 
 export async function agentSmartSearchCases(params: {
@@ -195,6 +217,7 @@ export async function agentSmartSearchCases(params: {
   page: number
   pageSize: number
   signal?: AbortSignal
+  slotCache?: SmartSearchSlotCache | null
   onStreamProgress?: (state: AgentStreamProgress) => void
 }): Promise<AgentSmartSearchResult> {
   const userCode = params.userCode.trim()
@@ -202,6 +225,19 @@ export async function agentSmartSearchCases(params: {
 
   const query = normalizeCaseSearchQuery(params.query)
   if (!query) throw new Error('请输入搜索描述')
+
+  if (params.slotCache) {
+    const searchResult = await agentSqlSearchCases({
+      userText: params.slotCache.userText || query,
+      reasoning: params.slotCache.reasoning,
+      type: params.type,
+      sort: params.sort,
+      page: params.page,
+      pageSize: params.pageSize,
+      slots: params.slotCache.slots,
+    })
+    return { ...searchResult, aiSummary: null, slotCache: params.slotCache }
+  }
 
   const agentQuery = buildAgentSqlSearchPrompt({
     query,
@@ -226,6 +262,7 @@ export async function agentSmartSearchCases(params: {
 
   const streamText = collectAgentStreamText(raw)
   const aiSummary = extractAgentSummary(raw) ?? extractAgentSummary(streamText)
+  const slots = extractAgentSqlSlots(raw) ?? extractAgentSqlSlots(streamText)
 
   // Agent Skill 若已在服务端调 sql-search 且返回了案例列表，流中可能直接带 items
   const embedded =
@@ -241,11 +278,12 @@ export async function agentSmartSearchCases(params: {
         Math.max(1, Math.ceil(embedded.total / (embedded.page_size ?? params.pageSize))),
       meta: embedded.meta ?? {},
     }
-    return { ...mapApiSearchResponse(normalized), aiSummary }
+    const slotCache =
+      slots && !slots.refused ? buildSlotCache(slots, query) : null
+    return { ...mapApiSearchResponse(normalized), aiSummary, slotCache }
   }
 
   // 标准路径：解析 Agent 填槽 → 前端转发 dw_api sql-search 查库
-  const slots = extractAgentSqlSlots(raw) ?? extractAgentSqlSlots(streamText)
   if (!slots) {
     throw new Error('AI 未返回可解析的检索条件，请稍后重试')
   }
@@ -253,11 +291,7 @@ export async function agentSmartSearchCases(params: {
     throw new Error(String(slots.reasoning || 'AI 无法解析该检索条件'))
   }
 
-  const sortFromSlots = slots.sort
-  const resolvedSort: SortOption =
-    sortFromSlots === '按照规模排序' || sortFromSlots === '综合排序'
-      ? sortFromSlots
-      : params.sort
+  const resolvedSort = resolveSortFromSlots(slots, params.sort)
 
   const searchResult = await agentSqlSearchCases({
     userText: query,
@@ -269,7 +303,11 @@ export async function agentSmartSearchCases(params: {
     slots,
   })
 
-  return { ...searchResult, aiSummary }
+  return {
+    ...searchResult,
+    aiSummary,
+    slotCache: buildSlotCache(slots, query),
+  }
 }
 
 export async function streamAgentChat(

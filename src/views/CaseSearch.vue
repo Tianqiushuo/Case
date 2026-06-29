@@ -3,10 +3,12 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import CaseDrawer from '../components/CaseDrawer.vue'
 import CaseResultsPanel from '../components/CaseResultsPanel.vue'
 import FilterPanel from '../components/FilterPanel.vue'
+import ImSharePicker from '../components/ImSharePicker.vue'
 import MobileFilterDrawer from '../components/MobileFilterDrawer.vue'
-import { downloadCaseAttachment, openCaseAttachmentInNewTab } from '../composables/useCaseAttachment'
+import { launchCaseShare, openCaseAttachmentInNewTab, prepareCaseShare } from '../composables/useCaseAttachment'
 import { useCaseSearch } from '../composables/useCaseSearch'
 import { useSharedBreakpoint } from '../composables/useBreakpoint'
+import type { ImShareClient } from '../utils/imShare'
 
 const {
   query,
@@ -52,7 +54,10 @@ const {
   closeDrawer,
 } = useCaseSearch()
 
-const downloading = ref(false)
+const sharing = ref(false)
+const shareNotice = ref<string | null>(null)
+const imSharePickerOpen = ref(false)
+const pendingShareFileName = ref<string | null>(null)
 const mobileFiltersOpen = ref(false)
 let viewSourceLock = false
 const { isMobile } = useSharedBreakpoint()
@@ -77,15 +82,41 @@ function onMobileReset() {
 
 async function onShare() {
   if (!activeCase.value) return
-  downloading.value = true
+  sharing.value = true
   error.value = null
+  shareNotice.value = null
+  pendingShareFileName.value = null
   try {
-    await downloadCaseAttachment(activeCase.value)
+    const result = await prepareCaseShare(activeCase.value)
+    if (result.status === 'need-client') {
+      pendingShareFileName.value = result.fileName
+      shareNotice.value = result.hint
+      imSharePickerOpen.value = true
+      return
+    }
+    const launched = launchCaseShare(result.client, result.fileName)
+    shareNotice.value = launched.hint
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'PDF 下载失败'
+    error.value = err instanceof Error ? err.message : '分享失败'
   } finally {
-    downloading.value = false
+    sharing.value = false
   }
+}
+
+function onImSharePick(client: ImShareClient) {
+  imSharePickerOpen.value = false
+  const fileName = pendingShareFileName.value
+  if (!fileName) {
+    error.value = '附件尚未就绪，请重新点击分享'
+    return
+  }
+  const launched = launchCaseShare(client, fileName)
+  shareNotice.value = launched.hint
+  pendingShareFileName.value = null
+}
+
+function closeImSharePicker() {
+  imSharePickerOpen.value = false
 }
 
 function onViewSource() {
@@ -104,6 +135,10 @@ function onViewSource() {
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
+    if (imSharePickerOpen.value) {
+      closeImSharePicker()
+      return
+    }
     if (mobileFiltersOpen.value) {
       closeMobileFilters()
       return
@@ -119,6 +154,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <main class="page">
     <div v-if="error" class="empty-visual" style="margin-bottom: 12px">{{ error }}</div>
+    <div v-if="shareNotice" class="share-notice">{{ shareNotice }}</div>
     <div class="shell">
       <h1 class="app-title">客户案例助手</h1>
       <FilterPanel
@@ -201,10 +237,16 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       :open="drawerOpen"
       :item="activeCase"
       :display-scale="displayScale"
-      :downloading="downloading"
+      :sharing="sharing"
       @close="closeDrawer"
       @view-source="onViewSource"
       @share="onShare"
+    />
+
+    <ImSharePicker
+      :open="imSharePickerOpen"
+      @close="closeImSharePicker"
+      @pick="onImSharePick"
     />
   </main>
 </template>

@@ -11,7 +11,7 @@ const props = defineProps<{
   open: boolean
   item: CaseItem | null
   displayScale: (item: CaseItem) => string
-  downloading: boolean
+  sharing?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -54,6 +54,7 @@ const detailPills = computed(() => {
 const caseBuildTime = computed(() => formatProjectDate(props.item?.projectTime))
 const salesOwner = computed(() => (props.item?.salesOwner || '').trim())
 const showCaseMeta = computed(() => Boolean(caseBuildTime.value || props.item?.type === 'standard'))
+const shareBusy = computed(() => Boolean(props.sharing))
 const salesOwnerLabel = computed(() => salesOwner.value || '未标注')
 </script>
 
@@ -172,12 +173,12 @@ const salesOwnerLabel = computed(() => salesOwner.value || '未标注')
         <button
           class="primary-button"
           type="button"
-          :disabled="!item.imageReady || downloading"
-          :title="item.imageReady ? '下载案例 PDF' : '该案例暂无原始附件'"
+          :disabled="!item.imageReady || shareBusy"
+          :title="item.imageReady ? '分享案例 PDF 至企业微信/微信' : '该案例暂无原始附件'"
           @click="emit('share')"
         >
           <i class="fa-solid fa-share-nodes" aria-hidden="true" />
-          {{ downloading ? '下载中...' : '分享' }}
+          {{ shareBusy ? '分享中...' : '分享' }}
         </button>
       </div>
     </aside>
