@@ -8,7 +8,7 @@ import MobileFilterDrawer from '../components/MobileFilterDrawer.vue'
 import { launchCaseShare, openCaseAttachmentInNewTab, prepareCaseShare } from '../composables/useCaseAttachment'
 import { useCaseSearch } from '../composables/useCaseSearch'
 import { useSharedBreakpoint } from '../composables/useBreakpoint'
-import type { ImShareClient } from '../utils/imShare'
+import { isShareSaveCancelled, type ImShareClient } from '../utils/imShare'
 
 const {
   query,
@@ -60,6 +60,7 @@ const imSharePickerOpen = ref(false)
 const pendingShareFileName = ref<string | null>(null)
 const mobileFiltersOpen = ref(false)
 let viewSourceLock = false
+let shareNoticeTimer: ReturnType<typeof window.setTimeout> | null = null
 const { isMobile } = useSharedBreakpoint()
 
 function toggleMobileFilters() {
@@ -76,16 +77,31 @@ function onMobileSearch() {
 }
 
 function onMobileReset() {
-  resetAll()
+  onResetAll()
   closeMobileFilters()
+}
+
+function showShareNotice(message: string) {
+  if (shareNoticeTimer) window.clearTimeout(shareNoticeTimer)
+  shareNotice.value = message
+  shareNoticeTimer = window.setTimeout(() => {
+    shareNotice.value = null
+    shareNoticeTimer = null
+  }, 8000)
+}
+
+function onResetAll() {
+  clearShareState()
+  resetAll()
 }
 
 async function onShare() {
   if (!activeCase.value) return
   sharing.value = true
   error.value = null
-  shareNotice.value = null
+  clearShareNotice()
   pendingShareFileName.value = null
+  imSharePickerOpen.value = false
   try {
     const result = await prepareCaseShare(activeCase.value)
     if (result.status === 'need-client') {
@@ -94,8 +110,12 @@ async function onShare() {
       return
     }
     const launched = launchCaseShare(result.client, result.fileName)
-    shareNotice.value = launched.hint
+    showShareNotice(launched.hint)
   } catch (err) {
+    if (isShareSaveCancelled(err)) {
+      clearShareState()
+      return
+    }
     error.value = err instanceof Error ? err.message : '分享失败'
   } finally {
     sharing.value = false
@@ -105,19 +125,27 @@ async function onShare() {
 function onImSharePick(client: ImShareClient) {
   imSharePickerOpen.value = false
   const fileName = pendingShareFileName.value
+  pendingShareFileName.value = null
   if (!fileName) {
     error.value = '附件尚未就绪，请重新点击分享'
     return
   }
   const launched = launchCaseShare(client, fileName)
-  shareNotice.value = launched.hint
-  pendingShareFileName.value = null
+  showShareNotice(launched.hint)
+}
+
+function clearShareNotice() {
+  if (shareNoticeTimer) {
+    window.clearTimeout(shareNoticeTimer)
+    shareNoticeTimer = null
+  }
+  shareNotice.value = null
 }
 
 function clearShareState() {
   imSharePickerOpen.value = false
-  shareNotice.value = null
   pendingShareFileName.value = null
+  clearShareNotice()
 }
 
 function closeImSharePicker() {
@@ -125,7 +153,7 @@ function closeImSharePicker() {
 }
 
 function dismissShareNotice() {
-  shareNotice.value = null
+  clearShareNotice()
 }
 
 function onCloseDrawer() {
@@ -162,7 +190,10 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+  clearShareNotice()
+})
 </script>
 
 <template>
@@ -192,7 +223,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         :scale-max="scaleMax"
         :active-chip="activeChip"
         :searching="loading"
-        @reset="resetAll"
+        @reset="onResetAll"
         @search="search"
         @smart-search="smartSearch"
         @update:query="query = $event"
@@ -262,6 +293,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     <ImSharePicker
       :open="imSharePickerOpen"
+      :file-name="pendingShareFileName"
       @close="closeImSharePicker"
       @pick="onImSharePick"
     />

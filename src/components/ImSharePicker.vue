@@ -3,6 +3,7 @@ import type { ImShareClient } from '../utils/imShare'
 
 defineProps<{
   open: boolean
+  fileName?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -15,7 +16,8 @@ const emit = defineEmits<{
   <div v-if="open" class="im-share-mask" @click.self="emit('close')">
     <div class="im-share-sheet" role="dialog" aria-modal="true" aria-labelledby="imShareTitle">
       <h3 id="imShareTitle">选择分享方式</h3>
-      <p>将案例 PDF 发送至联系人</p>
+      <p v-if="fileName">PDF 已保存（{{ fileName }}），请选择要打开的 IM 客户端</p>
+      <p v-else>将案例 PDF 发送至联系人</p>
       <div class="im-share-actions">
         <button class="im-share-option" type="button" @click="emit('pick', 'wecom')">
           <i class="fa-brands fa-weixin" aria-hidden="true" />

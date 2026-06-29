@@ -4,7 +4,7 @@ import { displayCustomerName } from './displayName'
 export type ImShareClient = 'wecom' | 'wechat'
 
 export type ImSharePrepareResult =
-  | { status: 'need-client'; fileName: string; hint: string }
+  | { status: 'need-client'; fileName: string }
   | { status: 'ready'; client: ImShareClient; fileName: string; hint: string }
 
 export type ImShareLaunchResult = {
@@ -39,11 +39,54 @@ export function buildCaseAttachmentFile(item: CaseItem, blob: Blob): File {
   return new File([blob], buildCaseAttachmentFileName(item), { type: 'application/pdf' })
 }
 
+export class ShareSaveCancelledError extends Error {
+  constructor() {
+    super('已取消保存')
+    this.name = 'ShareSaveCancelledError'
+  }
+}
+
+export function isShareSaveCancelled(err: unknown): err is ShareSaveCancelledError {
+  return err instanceof ShareSaveCancelledError
+}
+
 function delay(ms: number) {
   return new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 }
 
+async function saveShareFileWithPicker(file: File) {
+  const picker = (
+    window as Window & {
+      showSaveFilePicker?: (options: {
+        suggestedName?: string
+        types?: Array<{ description?: string; accept: Record<string, string[]> }>
+      }) => Promise<FileSystemFileHandle>
+    }
+  ).showSaveFilePicker
+  if (typeof picker !== 'function') return false
+
+  try {
+    const handle = await picker({
+      suggestedName: file.name,
+      types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }],
+    })
+    const writable = await handle.createWritable()
+    await writable.write(file)
+    await writable.close()
+    await delay(300)
+    return true
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ShareSaveCancelledError()
+    }
+    return false
+  }
+}
+
 export async function saveShareFile(file: File) {
+  const savedWithPicker = await saveShareFileWithPicker(file)
+  if (savedWithPicker) return
+
   const url = URL.createObjectURL(file)
   const link = document.createElement('a')
   link.href = url
@@ -91,11 +134,7 @@ export async function prepareCaseShareFile(file: File): Promise<ImSharePrepareRe
   const fileName = file.name
 
   if (!isWeComBrowser() && !isWeChatBrowser()) {
-    return {
-      status: 'need-client',
-      fileName,
-      hint: `PDF 已保存（${fileName}），请选择要打开的 IM 客户端`,
-    }
+    return { status: 'need-client', fileName }
   }
 
   const client = defaultClient()
