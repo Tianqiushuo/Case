@@ -3,6 +3,7 @@ import type { CaseItem, FilterGroup, SelectedFilters, SortOption, TreeNode, Type
 import { handleCaseAuthFailure } from '../composables/useCaseAuth'
 import { getCaseAuthToken } from '../utils/caseAuthToken'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
+import { formatApiErrorMessage } from '../utils/apiError'
 import { normalizeIndustryMajorIn } from '../utils/agentCaseSearch'
 import { hierarchySelectionToApiTokens } from '../utils/filterSelection'
 import { normalizeProductTree } from '../utils/productTree'
@@ -146,35 +147,7 @@ function formatApiError(status: number, text: string): string {
     }
     return `案例 API 异常（${status}），请稍后重试或联系管理员`
   }
-  try {
-    const json = JSON.parse(body) as {
-      detail?: string | { message?: string }
-      hint?: string
-      dw_case_api_base?: string
-    }
-    if (status === 502) {
-      const detail =
-        typeof json.detail === 'string'
-          ? json.detail
-          : json.detail && typeof json.detail === 'object' && json.detail.message
-            ? json.detail.message
-            : ''
-      const base = json.dw_case_api_base ? `（转发目标 ${json.dw_case_api_base}）` : ''
-      if (detail.includes('案例 API 不可用') || detail.includes('Connection refused')) {
-        return `案例 API 后端不可达（502）${base}：请确认 dw-case-api 流水线已部署，且 Flask 环境变量 DW_CASE_API_BASE 指向集群 Service`
-      }
-      return detail
-        ? `案例 API 后端异常（502）${base}：${detail}`
-        : `案例 API 后端异常（502）${base}：请确认 dw-case-api 已部署且 DW_CASE_API_BASE 已配置`
-    }
-    if (typeof json.detail === 'string') return json.detail
-    if (json.detail && typeof json.detail === 'object' && json.detail.message) {
-      return json.detail.message
-    }
-  } catch {
-    // not json
-  }
-  return body || `请求失败: ${status}`
+  return formatApiErrorMessage(status, text)
 }
 
 export class CaseApiError extends Error {

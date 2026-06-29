@@ -18,9 +18,31 @@ import {
 } from '../utils/agentCaseSearch'
 import { buildAgentSqlSearchPrompt, normalizeCaseSearchQuery } from '../utils/agentSqlSearchPrompt'
 import { collectAgentStreamText } from '../utils/agentStream'
+import { formatApiErrorMessage, isInvalidAgentToken } from '../utils/apiError'
 import { resolveCaseApiBase } from '../utils/caseApiBase'
 
 const API_BASE = resolveCaseApiBase()
+
+class AgentAuthError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AgentAuthError'
+  }
+}
+
+async function throwAgentHttpError(response: Response, fallback: string): Promise<never> {
+  const body = await response.text()
+  const message = formatApiErrorMessage(response.status, body) || `${fallback}: HTTP ${response.status}`
+  if (isInvalidAgentToken(response.status, message) || isInvalidAgentToken(response.status, body)) {
+    clearAgentSession()
+    throw new AgentAuthError(message)
+  }
+  throw new Error(message)
+}
+
+function isAgentAuthError(err: unknown): err is AgentAuthError {
+  return err instanceof AgentAuthError
+}
 
 export interface ProvisionResult {
   code: number
@@ -57,8 +79,7 @@ async function provisionAgent(userCode: string): Promise<AgentCredentials> {
   })
 
   if (!response.ok) {
-    const body = await response.text()
-    throw new Error(body || `Agent 接入失败: HTTP ${response.status}`)
+    await throwAgentHttpError(response, 'Agent 接入失败')
   }
 
   const data = (await response.json()) as ProvisionResult
@@ -85,14 +106,8 @@ async function createAgentSession(creds: AgentCredentials): Promise<number> {
     body: JSON.stringify({ workspace_id: creds.workspaceId }),
   })
 
-  if (response.status === 401) {
-    clearAgentSession()
-    throw new Error('AI 会话已失效，请重试')
-  }
-
   if (!response.ok) {
-    const body = await response.text()
-    throw new Error(body || `创建 Agent 会话失败: HTTP ${response.status}`)
+    await throwAgentHttpError(response, '创建 Agent 会话失败')
   }
 
   const data = (await response.json()) as { session_id?: number }
@@ -115,7 +130,7 @@ export async function ensureAgentSession(userCode: string, force = false): Promi
     const sessionId = await createAgentSession(creds)
     return { ...creds, sessionId }
   } catch (err) {
-    if (err instanceof Error && err.message.includes('会话已失效')) {
+    if (isAgentAuthError(err)) {
       creds = await provisionAgent(code)
       const sessionId = await createAgentSession(creds)
       return { ...creds, sessionId }
@@ -150,14 +165,8 @@ async function streamAgentChatRaw(
     signal,
   })
 
-  if (response.status === 401) {
-    clearAgentSession()
-    throw new Error('AI 会话已失效，请重试')
-  }
-
   if (!response.ok) {
-    const body = await response.text()
-    throw new Error(body || `AI 对话失败: HTTP ${response.status}`)
+    await throwAgentHttpError(response, 'AI 对话失败')
   }
 
   if (!response.body) throw new Error('AI 对话无流式响应')
@@ -252,7 +261,7 @@ export async function agentSmartSearchCases(params: {
   try {
     raw = await streamAgentChatRaw(session, agentQuery, params.onStreamProgress, params.signal)
   } catch (err) {
-    if (err instanceof Error && err.message.includes('会话已失效')) {
+    if (isAgentAuthError(err)) {
       session = await ensureAgentSession(userCode, true)
       raw = await streamAgentChatRaw(session, agentQuery, params.onStreamProgress, params.signal)
     } else {
@@ -342,7 +351,7 @@ export async function askAgent(
   try {
     await streamAgentChat(session, message, onText, signal)
   } catch (err) {
-    if (err instanceof Error && err.message.includes('会话已失效')) {
+    if (isAgentAuthError(err)) {
       session = await ensureAgentSession(userCode, true)
       await streamAgentChat(session, message, onText, signal)
       return
